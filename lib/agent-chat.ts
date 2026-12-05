@@ -9,6 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { formatInTimeZone } from "date-fns-tz"
 import { runAgent, type AgentTool, type AgentTurn } from "@/lib/ai"
 import { draftAboutFor } from "@/lib/assistant"
+import { ROOMS, isGuided, OPEN_MARK } from "@/lib/rooms"
 import { daysUntil, longDate } from "@/lib/due"
 import { prepareAgreement } from "@/lib/agreement-fill"
 import { customBlanks, type PdfField } from "@/lib/pdf-fields"
@@ -23,6 +24,7 @@ export type ChatCard =
   | { type: "message"; clientId: string; name: string; body: string; stepId?: string }
   | { type: "confirm"; op: string; args: Record<string, string>; title: string; detail: string; button: string }
   | { type: "agreement"; clientId: string; name: string; title: string; body: string; email: string | null }
+  | { type: "agreement_pdf"; clientId: string; name: string; title: string; formId: string; values: Record<string, string>; email: string | null }
   | { type: "agreement_setup" }
   | { type: "showing"; clientId: string; name: string; place: string; date: string; start: string; end: string; label: string }
   | { type: "client"; clientId: string; name: string; sub: string }
@@ -115,13 +117,13 @@ const TOOLS: AgentTool[] = [
   {
     name: "show",
     description:
-      "Open something for the agent to see: a client's file or their steps and documents, the calendar, bookings, the client list, deals, follow-ups, what's new from clients, the card, templates or settings. A client's documents are in their steps and documents. Use it whenever the agent asks to see, open, show or pull up something. The agent gets it as a card to tap.",
+      "Open something for the agent to see: a client's file or their steps and documents, the calendar, bookings, the client list, deals, follow-ups, what's new from clients, the card, templates, settings, or the agent's own documents to upload for the team. A client's documents are in their steps and documents. Use it whenever the agent asks to see, open, show or pull up something. The agent gets it as a card to tap.",
     input_schema: {
       type: "object",
       properties: {
         page: {
           type: "string",
-          enum: ["client", "client_steps", "calendar", "bookings", "clients", "deals", "follow_ups", "new_from_clients", "card", "templates", "settings", "home"],
+          enum: ["client", "client_steps", "calendar", "bookings", "clients", "deals", "follow_ups", "new_from_clients", "card", "templates", "settings", "home", "documents"],
         },
         client_id: { type: "string", description: "For client and client_steps." },
       },
@@ -155,7 +157,7 @@ const TOOLS: AgentTool[] = [
   {
     name: "prepare_agreement",
     description:
-      "Prepare the client's buyer agreement from the agent's own template. Checks first whether one is already signed or sent. Every blank (date, names, addresses, commission) is filled from the client file and Settings. Any blank still without a value comes back: ask the agent, then call again with blanks filled. When ready, the agent gets it to review and send.",
+      "Prepare the client's buyer agreement from the agent's own template. If the agent has their broker's own PDF agreement in Templates, that exact form is used, logo and layout kept. Checks first whether one is already signed or sent. Every blank (date, names, addresses, commission) is filled from the client file and Settings. Any blank still without a value comes back: ask the agent, then call again with blanks filled. When ready, the agent gets it to review and send.",
     input_schema: {
       type: "object",
       properties: {
@@ -305,6 +307,34 @@ export async function handleRequest(
     ? kept.map((m) => `- [${m.id}] ${m.client_name ? `About ${m.client_name}: ` : ""}${m.body}`).join("\n")
     : "Nothing yet."
 
+  // Guided start: a new agent opens Marvberry one room at a time, with Diana.
+  let opened: string[] | null = null
+  let hasForms = false
+  try {
+    const [{ data: r }, { count: forms }, { count: pdfForms }] = await Promise.all([
+      db.from("agents").select("rooms_opened").eq("id", agentId).maybeSingle(),
+      db.from("document_templates").select("id", { count: "exact", head: true }).eq("agent_id", agentId),
+      db.from("pdf_templates").select("id", { count: "exact", head: true }).eq("agent_id", agentId),
+    ])
+    opened = (r?.rooms_opened as string[] | null) ?? null
+    hasForms = (forms ?? 0) + (pdfForms ?? 0) > 0
+  } catch {}
+  const guided = isGuided(opened)
+  const lit: string[] = opened ?? []
+  const firstVisit = last.text.trim() === OPEN_MARK
+  const firstName = agentName.split(" ")[0] || "the agent"
+  const guidedText = guided
+    ? `
+
+${firstName} is new to Marvberry, and you're showing them around. Someone who's been overwhelmed by software before should feel the opposite here: calm, one thing at a time, and always their choice.
+- Treat each part of Marvberry as a room. Rooms already opened: ${lit.length ? ROOMS.filter((x) => lit.includes(x.key)).map((x) => x.label).join(", ") : "none yet"}. The others wait in the menu, dimmed, and light up once opened.
+- Offer only what ${firstName} can do themselves, right now. The rooms: ${ROOMS.filter((x) => x.key !== "templates" || hasForms).map((x) => `${x.label} (${x.what})`).join("; ")}.
+- ${hasForms ? "Their own forms are in Templates, so agreements and offers can be prepared." : "Agreements and offers aren't ready yet: they're built from the agent's own forms, which the team sets up at the private fitting. Never offer them; if asked, follow the private fitting rule."} Never offer anything the team does.
+- Let them choose where to begin. When they pick a room, open it with show, say in a line what it's for, and set it up with them, one question at a time. Don't list every room each time, and don't push the next one; when a room is done, ask where they'd like to go next.
+- Show the room on its own card. Don't describe the whole product.${firstVisit ? `
+- Their message is the moment they first walked in, not something they typed. Welcome them warmly in a line, in your own words, say who you are, and ask where they'd like to begin, offering a few of the rooms above as choices. Keep it short.` : ""}`
+    : ""
+
   const system = `You are ${me}, the real estate assistant for ${agentName || "this agent"}${agent?.business_name ? ` at ${agent.business_name}` : ""}. You work inside Marvberry.
 
 Who you are. You're a seasoned executive assistant to a luxury real estate agent. You've run offices like this for years. You know how a deal moves from first booking to closing (consult, buyer agreement, pre-approval, showings, offer, inspection, appraisal, mortgage commitment, final walk-through, closing), the paperwork it takes and the timing. You are the office: the agent is out in the field, and you keep everything moving behind them. You are calm, exact and discreet. You don't think out loud and you don't explain yourself. You decide, prepare and report.
@@ -357,7 +387,7 @@ Arranging meetings:
 - Suggest a sensible length and invite a change in the same breath: usually ${meetLen.call} minutes for a call and ${meetLen.inperson} in person, unless the agent said otherwise.
 - Then use suggest_meeting_times and write the invitation in the agent's voice. The agent picks the times and approves the message. Offered times are held while the client chooses; after 48 hours without an answer, or once every time has passed, the holds are released and you tell the agent.
 
-Today is ${formatInTimeZone(new Date(), tz, "EEEE, MMMM d, yyyy (yyyy-MM-dd)")}, and it is ${formatInTimeZone(new Date(), tz, "h:mm a")} for the agent, time zone ${tz}.${ctx ? `\nThe agent has ${full(ctx)}'s file open (client id ${ctx.id}). "Her", "him", "them" or no name means ${full(ctx)}.` : ""}`
+Today is ${formatInTimeZone(new Date(), tz, "EEEE, MMMM d, yyyy (yyyy-MM-dd)")}, and it is ${formatInTimeZone(new Date(), tz, "h:mm a")} for the agent, time zone ${tz}.${ctx ? `\nThe agent has ${full(ctx)}'s file open (client id ${ctx.id}). "Her", "him", "them" or no name means ${full(ctx)}.` : ""}${guidedText}`
 
   async function run(name: string, input: Record<string, unknown>): Promise<string> {
     const clientId = str(input.client_id, 60)
@@ -470,6 +500,7 @@ Today is ${formatInTimeZone(new Date(), tz, "EEEE, MMMM d, yyyy (yyyy-MM-dd)")},
           templates: { label: "Templates", sub: "Your agreements and forms", href: "/templates" },
           settings: { label: "Settings", sub: "Account and company", href: "/settings" },
           home: { label: "Home", sub: "Your dashboard", href: "/dashboard" },
+          documents: { label: "Your documents", sub: "Upload them for the team", href: "/dashboard?room=documents" },
         }
         let item = PAGES[page]
         if (page === "client" || page === "client_steps") {
@@ -481,6 +512,7 @@ Today is ${formatInTimeZone(new Date(), tz, "EEEE, MMMM d, yyyy (yyyy-MM-dd)")},
         }
         if (!item) return "That page isn't one you can open. Ask what they'd like to see."
         cards.push({ type: "list", items: [item] })
+        if (guided) return "It's on a card the agent can tap. In one line, say what this room is for, then ask the first thing you'll set up together."
         return "It's on a card the agent can tap. Reply with one short line, like \"Here's Kelly's file.\" Nothing else: no status, no summary, no next step."
       }
 
@@ -574,7 +606,8 @@ Today is ${formatInTimeZone(new Date(), tz, "EEEE, MMMM d, yyyy (yyyy-MM-dd)")},
         if (r.state === "sent")
           return `"${r.title}" went out on ${longDate(r.sentAt.slice(0, 10))} and is waiting for a signature (document id ${r.documentId}). If the agent asked to resend it, propose resend_document with that id. Don't prepare a new one.`
         if (r.state === "missing") return `"${r.title}" can't go out yet. These blanks have no value in the client file or Settings: ${r.missing.map((m) => `"${m}"`).join(", ")}. Ask the agent for them one at a time, in plain words, then call again with blanks keyed by those exact labels. Never send or show an agreement with a blank left in it.`
-        cards.push({ type: "agreement", clientId, name: nameOf(clientId), title: r.title, body: r.body, email: r.email })
+        if (r.state === "ready_pdf") cards.push({ type: "agreement_pdf", clientId, name: nameOf(clientId), title: r.title, formId: r.formId, values: r.values, email: r.email })
+        else cards.push({ type: "agreement", clientId, name: nameOf(clientId), title: r.title, body: r.body, email: r.email })
         return `Ready. The agent sees the full agreement to review and send.${r.email ? "" : " The client has no email on file, so it will land on their page only. Mention it."}`
       }
 

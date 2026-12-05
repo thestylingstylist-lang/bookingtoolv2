@@ -6,7 +6,8 @@ import { BTN, LINE, SuiteFooter, initialsOf } from "../../suite-ui"
 import SignBlock from "./sign-block"
 import SignatureLines, { whenLabel } from "../signature-lines"
 import { cleanDoc } from "@/lib/doc-text"
-import { clientRoleOf, signersOf } from "@/lib/signing"
+import { clientRoleOf, signersOf, sourcePdfOf } from "@/lib/signing"
+import PdfPages from "@/app/pdf-pages"
 
 export const dynamic = "force-dynamic"
 export const metadata = { robots: { index: false, follow: false } }
@@ -31,6 +32,8 @@ export default async function SignPage({
     .eq("sign_token", token)
     .maybeSingle()
   if (!doc) notFound()
+  // Sent on the broker's own PDF: show that exact form.
+  const onForm = !!(await sourcePdfOf(doc.id as string))
 
   const { data: agent } = await admin
     .from("agents")
@@ -110,7 +113,11 @@ export default async function SignPage({
           </p>
         ) : (
           <>
-            <article className="whitespace-pre-wrap font-lux text-[18px] leading-[1.6] text-lxink">{cleanDoc(doc.body ?? "")}</article>
+            {onForm ? (
+              <PdfPages src={`/sign/${token}/original`} label={doc.title} />
+            ) : (
+              <article className="whitespace-pre-wrap font-lux text-[18px] leading-[1.6] text-lxink">{cleanDoc(doc.body ?? "")}</article>
+            )}
 
             <div className={`mt-8 border-t ${LINE} pt-[22px]`}>
               <SignatureLines lines={lines} />

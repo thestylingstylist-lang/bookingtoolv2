@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr"
+import { roomsCookie, ROOMS_COOKIE } from "@/lib/rooms"
 import { NextResponse, type NextRequest } from "next/server"
 import { isAdminEmail } from "@/lib/admin"
 
@@ -87,6 +88,12 @@ export async function proxy(request: NextRequest) {
       }
       return response
     }
+    // Guided start: tell the menu which rooms are lit. (A room lights up from the page
+    // itself once it's actually on screen: link prefetches look like visits here.)
+    try {
+      const { data: r } = await supabase.from("agents").select("rooms_opened").eq("id", user.id).maybeSingle()
+      response.cookies.set(ROOMS_COOKIE, roomsCookie((r?.rooms_opened as string[] | null) ?? null), { path: "/", sameSite: "lax" })
+    } catch {}
     const ended = !!agent?.trial_ends_at && new Date(agent.trial_ends_at).getTime() <= Date.now()
     const paid = ["active", "trialing", "past_due"].includes(agent?.subscription_status ?? "")
     if (ended && !paid) {

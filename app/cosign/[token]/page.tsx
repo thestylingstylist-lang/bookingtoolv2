@@ -5,7 +5,8 @@ import { LINE, SuiteFooter, initialsOf } from "../../suite-ui"
 import SignBlock from "../../sign/[token]/sign-block"
 import SignatureLines, { whenLabel } from "../../sign/signature-lines"
 import { cleanDoc } from "@/lib/doc-text"
-import { clientRoleOf, signersOf } from "@/lib/signing"
+import { clientRoleOf, signersOf, sourcePdfOf } from "@/lib/signing"
+import PdfPages from "@/app/pdf-pages"
 import { cosignDocument } from "./actions"
 
 export const dynamic = "force-dynamic"
@@ -26,6 +27,8 @@ export default async function CosignPage({ params, searchParams }: { params: Pro
     .eq("broker_token", token)
     .maybeSingle()
   if (!doc) notFound()
+  // Sent on the broker's own PDF: show that exact form.
+  const onForm = !!(await sourcePdfOf(doc.id as string))
 
   const [{ data: agent }, { data: client }] = await Promise.all([
     admin.from("agents").select("full_name, business_name, timezone").eq("id", doc.agent_id).maybeSingle(),
@@ -62,7 +65,11 @@ export default async function CosignPage({ params, searchParams }: { params: Pro
           </p>
         )}
 
-        <article className="whitespace-pre-wrap font-lux text-[18px] leading-[1.6] text-lxink">{cleanDoc(doc.body ?? "")}</article>
+        {onForm ? (
+              <PdfPages src={`/cosign/${token}/original`} label={doc.title} />
+            ) : (
+              <article className="whitespace-pre-wrap font-lux text-[18px] leading-[1.6] text-lxink">{cleanDoc(doc.body ?? "")}</article>
+            )}
 
         <div className={`mt-8 border-t ${LINE} pt-[22px]`}>
           <SignatureLines lines={lines} />

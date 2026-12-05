@@ -1,4 +1,5 @@
 import "server-only"
+import { OPEN_MARK } from "@/lib/rooms"
 import { addDays } from "date-fns"
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz"
 
@@ -64,7 +65,7 @@ export async function openConversation(db: Db, agentId: string): Promise<{ id: s
 export async function saveConversation(db: Db, agentId: string, lines: SavedLine[]) {
   const clean = lines.filter((l) => l.text?.trim()).slice(-80).map((l) => ({ me: !!l.me, text: String(l.text).slice(0, 6000) }))
   if (!clean.length) return
-  const title = (clean.find((l) => l.me)?.text ?? "Conversation").replace(/\s+/g, " ").slice(0, 70)
+  const title = (clean.find((l) => l.me && l.text !== OPEN_MARK)?.text ?? "Getting started").replace(/\s+/g, " ").slice(0, 70)
   const cur = await openConversation(db, agentId)
   if (cur) await db.from("assistant_conversations").update({ lines: clean, last_at: new Date().toISOString() }).eq("id", cur.id)
   else await db.from("assistant_conversations").insert({ agent_id: agentId, lines: clean, title })

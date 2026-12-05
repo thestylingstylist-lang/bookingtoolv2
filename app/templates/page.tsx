@@ -42,9 +42,9 @@ export default async function TemplatesPage({
   const templates = (data ?? []) as Template[]
   const { data: pdfData } = await supabase
     .from("pdf_templates")
-    .select("id, title, created_at, fields")
+    .select("id, title, created_at, fields, kind")
     .order("created_at", { ascending: false })
-  const pdfs = (pdfData ?? []) as (Template & { fields: unknown[] })[]
+  const pdfs = (pdfData ?? []) as (Template & { fields: unknown[]; kind?: string })[]
 
   return (
     <AppShell agent={agent}>
@@ -103,7 +103,10 @@ export default async function TemplatesPage({
             <div className="mt-4 divide-y divide-lxink/5 overflow-hidden rounded-2xl border border-lxink/10 bg-card">
               {pdfs.map((t) => (
                 <Link key={t.id} href={`/templates/pdf/${t.id}`} className="flex items-center justify-between px-5 py-4 hover:bg-lxink/5">
-                  <span className="font-medium">{t.title}</span>
+                  <span className="font-medium">
+                    {t.title}
+                    <span className="ml-2 text-xs font-normal text-lxink/45">{t.kind === "agreement" ? "Client agreement" : "Offer"}</span>
+                  </span>
                   <span className="text-sm text-lxink/40">
                     {Array.isArray(t.fields) && t.fields.length ? `${t.fields.length} blanks · Edit` : "Place the blanks"}
                   </span>

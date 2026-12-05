@@ -64,6 +64,16 @@ export async function savePdfFields(id: string, fields: PdfField[]): Promise<{ o
   return { ok: true }
 }
 
+// What the form is for: offers, or the agent's agreement (signed by the client).
+export async function setPdfKind(id: string, kind: "offer" | "agreement"): Promise<{ ok: boolean; error?: string }> {
+  const { supabase, userId } = await me()
+  if (!userId) return { ok: false }
+  const { error } = await supabase.from("pdf_templates").update({ kind: kind === "agreement" ? "agreement" : "offer" }).eq("id", id).eq("agent_id", userId)
+  if (error) return { ok: false, error: (error as { code?: string }).code === "23514" ? "Agreements on PDF forms aren’t switched on yet." : "That didn’t save. Try again." }
+  revalidatePath("/templates")
+  return { ok: true }
+}
+
 export async function deletePdfTemplate(id: string): Promise<void> {
   const { supabase, userId } = await me()
   if (!userId) return

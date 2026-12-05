@@ -22,6 +22,8 @@ import SeenMarker from "./seen-marker"
 import { createAdminClient } from "@/lib/supabase/admin"
 import SupportThread, { type Msg } from "@/app/support/support-thread"
 import SetupUpload from "./setup-upload"
+import GuidedStart from "./guided-start"
+import { isGuided } from "@/lib/rooms"
 
 // The client's outstanding item, said about them (agent-facing, calm, no blame).
 function theirThing(title: string, first: string) {
@@ -52,7 +54,7 @@ type DueStep = {
 
 export const dynamic = "force-dynamic"
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ nudge?: string; welcome?: string }> }) {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ nudge?: string; welcome?: string; room?: string }> }) {
   const sp = await searchParams
   const supabase = await createClient()
   const {
@@ -233,6 +235,55 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     }
   }
   const sentCount = setupDocs.filter((d) => d.file_path).length
+
+  // Guided start: a new agent sees a calm, empty frame and Diana asking where to begin.
+  // The rest of Marvberry opens one room at a time (see lib/rooms.ts).
+  let opened: string[] | null = null
+  try {
+    const { data: r } = await supabase.from("agents").select("rooms_opened").eq("id", user.id).maybeSingle()
+    opened = (r?.rooms_opened as string[] | null) ?? null
+  } catch {}
+  if (isGuided(opened)) {
+    // Diana opened "Your documents": that room lights up.
+    if (sp.room === "documents" && !opened.includes("documents")) {
+      opened = [...opened, "documents"]
+      await supabase.from("agents").update({ rooms_opened: opened }).eq("id", user.id)
+    }
+    const docsLit = opened.includes("documents")
+    return (
+      <AppShell agent={agent}>
+        <main className="mx-auto flex min-h-[70vh] max-w-2xl flex-col justify-center px-6 pb-32 pt-12 sm:px-10">
+          <h1 className="font-lux text-4xl font-normal tracking-tight text-lxink sm:text-5xl">
+            Welcome{firstName ? `, ${firstName}` : ""}.
+          </h1>
+          <p className="mt-3 text-lxink/60">This is your new suite. {assistantName} will show you around, one room at a time.</p>
+          <GuidedStart name={assistantName} />
+          {docsLit && onboarding && (
+            <section id="setup-card" className="mt-12">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="font-serif font-semibold tracking-tight text-xl text-lxink">Your documents</h2>
+                {setupDocs.length > 0 && <span className="text-sm text-lxink/55">{sentCount} of {setupDocs.length} sent</span>}
+              </div>
+              <p className="mt-1 text-sm text-lxink/60">Upload these, and our team will set them up before your private fitting.</p>
+              {setupDocs.length > 0 && (
+                <ul className="mt-3 divide-y divide-lxink/[0.07] border-y border-lxink/[0.07]">
+                  {setupDocs.map((d) => (
+                    <li key={d.id} className="flex items-center justify-between gap-4 py-3.5">
+                      <div className="min-w-0">
+                        <p>{d.title}</p>
+                        <p className="text-xs text-lxink/55">{!d.file_path ? "Waiting for your file" : d.template_built ? "Ready" : "Received"}</p>
+                      </div>
+                      {d.file_path ? <span className="text-sm text-lxink/70">Sent</span> : <SetupUpload docId={d.id} title={d.title} />}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+        </main>
+      </AppShell>
+    )
+  }
 
   // The four numbers across the top, and the two panels underneath.
   const weekAhead = new Date(Date.now() + 7 * 86400000).toISOString()

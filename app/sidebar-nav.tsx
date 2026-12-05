@@ -1,7 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
+import { ROOMS } from "@/lib/rooms"
+import { showEverything } from "./rooms-actions"
 
 // Thin line icons, 24px grid, drawn with the current text color
 const ICONS: Record<string, React.ReactNode> = {
@@ -100,13 +102,23 @@ const ITEMS: { href: string; label: string }[] = [
 // Free card accounts see their card, calendar, clients and settings.
 const CARD_PLAN = ["/my-card", "/calendar", "/clients", "/settings"]
 
-export default function SidebarNav({ collapsed = false, plan = "full" }: { collapsed?: boolean; plan?: string }) {
+export default function SidebarNav({ collapsed = false, plan = "full", lit = "all" }: { collapsed?: boolean; plan?: string; lit?: string }) {
   const pathname = usePathname()
+  const router = useRouter()
+  // Guided start: rooms not opened yet wait in the menu, dimmed. Each lights up once opened.
+  const guided = plan !== "card" && lit !== "all"
+  const litSet = new Set(lit.split(","))
+  const isLit = (href: string) => {
+    if (!guided) return true
+    const room = ROOMS.find((r) => r.href === href)
+    return !room || litSet.has(room.key)
+  }
 
   return (
     <nav className={collapsed ? "flex flex-col items-center gap-3" : "space-y-1"}>
-      {ITEMS.filter((i) => plan !== "card" || CARD_PLAN.includes(i.href)).map((item) => {
+      {ITEMS.filter((i) => (plan !== "card" || CARD_PLAN.includes(i.href)) && !(guided && i.href === "/start-here")).map((item) => {
         const active = pathname === item.href || pathname.startsWith(item.href + "/")
+        const dim = !isLit(item.href) && !active
 
         if (collapsed) {
           return (
@@ -116,7 +128,7 @@ export default function SidebarNav({ collapsed = false, plan = "full" }: { colla
               aria-label={item.label}
               className={
                 "group relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors " +
-                (active ? "bg-lxink text-white shadow-sm" : "text-lxink/60 hover:bg-white/70 hover:text-lxink")
+                (active ? "bg-lxink text-white shadow-sm" : dim ? "text-lxink/25 hover:text-lxink/50" : "text-lxink/60 hover:bg-white/70 hover:text-lxink")
               }
             >
               <Icon href={item.href} />
@@ -135,7 +147,9 @@ export default function SidebarNav({ collapsed = false, plan = "full" }: { colla
               "relative flex items-center gap-3 rounded-[2px] px-3 py-2 text-[13.5px] transition-colors " +
               (active
                 ? "bg-white text-lxink before:absolute before:inset-y-1.5 before:left-0 before:w-px before:bg-lxgold"
-                : "text-lxink/60 hover:bg-white/60 hover:text-lxink")
+                : dim
+                  ? "text-lxink/25 hover:text-lxink/50"
+                  : "text-lxink/60 hover:bg-white/60 hover:text-lxink")
             }
           >
             <Icon href={item.href} size={18} />
@@ -143,6 +157,20 @@ export default function SidebarNav({ collapsed = false, plan = "full" }: { colla
           </Link>
         )
       })}
+      {guided && !collapsed && (
+        <button
+          type="button"
+          onClick={async () => {
+            await showEverything().catch(() => {})
+            document.cookie = "mb-rooms=all; path=/"
+            window.dispatchEvent(new Event("mb:rooms"))
+            router.refresh()
+          }}
+          className="mt-3 px-3 text-left text-[12px] text-lxink/45 underline-offset-4 hover:text-lxink hover:underline"
+        >
+          Show everything
+        </button>
+      )}
     </nav>
   )
 }

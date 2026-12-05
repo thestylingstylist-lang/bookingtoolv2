@@ -5,11 +5,15 @@
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { usePathname, useRouter } from "next/navigation"
-import { askMarvberry, sendFromChat, addShowingFromChat, assistantName, sendAgreementFromChat, sendOfferFromChat, sendMeetingFromChat, confirmOp, loadConversation, endChat, chatHistory, chatFromHistory } from "./assistant-actions"
+import { askMarvberry, sendFromChat, addShowingFromChat, assistantName, sendAgreementFromChat, sendPdfAgreementFromChat, previewPdfAgreement, sendOfferFromChat, sendMeetingFromChat, confirmOp, loadConversation, endChat, chatHistory, chatFromHistory } from "./assistant-actions"
 import type { ChatAnswer, ChatCard } from "@/lib/agent-chat"
 import { cleanDoc, leftoverBlanks, listLabels } from "@/lib/doc-text"
 
 export const ASK_EVENT = "mb-ask"
+// Guided start: Diana opens the conversation herself on a new agent's first visit.
+export const GUIDED_EVENT = "mb-guided"
+import { OPEN_MARK } from "@/lib/rooms"
+import PdfPages from "./pdf-pages"
 const START_CHIPS = ["What’s waiting on me?", "Prepare an agreement", "Prepare an offer", "Send a client an update"]
 
 type Line = { id: number; me: boolean; text: string; cards?: ChatCard[]; chips?: string[] }
@@ -17,7 +21,7 @@ type Line = { id: number; me: boolean; text: string; cards?: ChatCard[]; chips?:
 // What a card was, in words, so the assistant remembers it on the next turn.
 const cardNote = (c: ChatCard) =>
   c.type === "message" ? `[Drafted a message to ${c.name}: "${c.body.slice(0, 300)}"]`
-  : c.type === "agreement" ? `[Prepared ${c.name}'s ${c.title} for review]`
+  : c.type === "agreement" || c.type === "agreement_pdf" ? `[Prepared ${c.name}'s ${c.title} for review]`
   : c.type === "offer" ? `[Prepared an offer for ${c.name}: ${c.rows.map((r) => `${r.k} ${r.v}`).join("; ")}]`
   : c.type === "showing" ? `[Prepared a showing for ${c.name}: ${c.label} ${c.place}]`
   : c.type === "client" ? `[Added ${c.name}, client id ${c.clientId}]`
@@ -125,6 +129,23 @@ export default function Assistant({ onOpenChange }: { onOpenChange?: (open: bool
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thinking, ctxClientId])
 
+  // Guided start: open the panel, and if nothing has been said yet, Diana speaks first.
+  useEffect(() => {
+    const on = async () => {
+      show(true)
+      if (linesRef.current.length || thinking) return
+      setLoaded(true)
+      const c = await loadConversation().catch(() => null)
+      if (c) setKeep(c.keep)
+      if (linesRef.current.length) return
+      if (c?.lines.length) return setLines(c.lines.map((l, i) => ({ id: i + 1, me: l.me, text: l.text })))
+      ask(OPEN_MARK)
+    }
+    window.addEventListener(GUIDED_EVENT, on)
+    return () => window.removeEventListener(GUIDED_EVENT, on)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [thinking, ctxClientId])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && open && show(false)
     window.addEventListener("keydown", onKey)
@@ -190,7 +211,7 @@ export default function Assistant({ onOpenChange }: { onOpenChange?: (open: bool
         {view === "read" && reading && (
           <div className="mba-feed">
             <p className="mba-read">{reading.title}</p>
-            {reading.lines.map((l, i) => (
+            {reading.lines.filter((l) => l.text !== OPEN_MARK).map((l, i) => (
               <p key={i} className={`b ${l.me ? "me" : "bot"}`}>{l.me ? l.text : <Plain text={l.text} />}</p>
             ))}
           </div>
@@ -216,7 +237,7 @@ export default function Assistant({ onOpenChange }: { onOpenChange?: (open: bool
               </div>
             </div>
           )}
-          {lines.map((l) => (
+          {lines.filter((l) => l.text !== OPEN_MARK).map((l) => (
             <div key={l.id} className="mba-line">
               <p className={`b ${l.me ? "me" : "bot"}`}>{l.me ? l.text : <Plain text={l.text} />}</p>
               {l.cards?.map((c, i) => <Card key={i} card={c} close={() => show(false)} />)}
@@ -355,6 +376,32 @@ function Card({ card, close }: { card: ChatCard; close: () => void }) {
       </div>
     )
 
+  if (card.type === "agreement_pdf")
+    return (
+      <div className="card">
+        <p className="ck">{card.title} · {card.name}</p>
+        <p className="cs">{card.email ? `On your broker’s own form. Goes to ${card.email} to sign.` : "On your broker’s own form. No email on file, so it goes on their page."}</p>
+        {state === "done" ? (
+          <p className="ok">{note}</p>
+        ) : (
+          <div className="btns">
+            <button type="button" className="a" onClick={() => setEdit(true)}>Review agreement</button>
+          </div>
+        )}
+        {edit && (
+          <PdfAgreementReview
+            card={card}
+            close={() => setEdit(false)}
+            sent={(msg) => {
+              setNote(msg)
+              setState("done")
+              setEdit(false)
+            }}
+          />
+        )}
+      </div>
+    )
+
   if (card.type === "offer")
     return (
       <div className="card">
@@ -445,6 +492,71 @@ function Card({ card, close }: { card: ChatCard; close: () => void }) {
 }
 
 // The full-size review: the whole agreement, readable, editable, and sent from here.
+// The broker's own PDF, filled in: the agent reads it page by page, signs, and sends.
+function PdfAgreementReview({ card, close, sent }: { card: Extract<ChatCard, { type: "agreement_pdf" }>; close: () => void; sent: (msg: string) => void }) {
+  const [data, setData] = useState("")
+  const [loadErr, setLoadErr] = useState(false)
+  const [signed, setSigned] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState("")
+  useEffect(() => {
+    previewPdfAgreement(card.formId, card.values)
+      .then((r) => (r ? setData(r) : setLoadErr(true)))
+      .catch(() => setLoadErr(true))
+  }, [card.formId, card.values])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close()
+    window.addEventListener("keydown", onKey)
+    document.body.style.overflow = "hidden"
+    return () => {
+      window.removeEventListener("keydown", onKey)
+      document.body.style.overflow = ""
+    }
+  }, [close])
+  return createPortal(
+    <div className="mbr" role="dialog" aria-modal="true" aria-label={`${card.title} for ${card.name}`} onClick={close}>
+      <div className="mbr-box" onClick={(e) => e.stopPropagation()}>
+        <div className="mbr-head">
+          <div>
+            <p className="t">{card.title}</p>
+            <p className="s">{card.name}{card.email ? ` · goes to ${card.email} to sign` : " · no email on file, it goes on their page"}</p>
+          </div>
+          <button type="button" className="x" onClick={close} aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+        <div className="mbr-body">
+          {loadErr ? <p className="err">The form couldn&rsquo;t open. Try again in a moment.</p> : data ? <PdfPages data={data} label={card.title} /> : <p className="cs">Filling in the form…</p>}
+        </div>
+        <div className="mbr-foot">
+          {err && <p className="err">{err}</p>}
+          <label className="sg">
+            <input type="checkbox" checked={signed} onChange={(e) => setSigned(e.target.checked)} autoComplete="off" />
+            <span>Add my signature and today&rsquo;s date</span>
+          </label>
+          <button
+            type="button"
+            className="a"
+            disabled={busy || !data || !signed}
+            onClick={async () => {
+              if (!signed) return
+              setBusy(true)
+              setErr("")
+              const r = await sendPdfAgreementFromChat(card.clientId, card.formId, card.values, signed).catch(() => ({ ok: false, message: "That didn’t send. Try again." }))
+              setBusy(false)
+              if (r.ok) sent(r.message)
+              else setErr(r.message)
+            }}
+          >
+            {busy ? "Sending…" : "Sign and send"}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
 function AgreementReview({ card, close, sent }: { card: Extract<ChatCard, { type: "agreement" }>; close: () => void; sent: (msg: string) => void }) {
   const [body, setBody] = useState(cleanDoc(card.body))
   const [editing, setEditing] = useState(false)

@@ -6,6 +6,8 @@ import { signOut } from "@/app/login/actions"
 import { type AgentRow } from "@/lib/agent"
 import { PRODUCT_NAME, SUPPORT_EMAIL } from "@/lib/support"
 import SidebarNav from "./sidebar-nav"
+import { roomFor } from "@/lib/rooms"
+import { openRoom } from "./rooms-actions"
 import FeedbackWidget from "./feedback-widget"
 import Assistant from "./assistant"
 import "./suite-fonts"
@@ -26,8 +28,21 @@ export default function AppShell({
   const [asst, setAsst] = useState(false) // the Marvberry chat panel
   const pathname = usePathname()
   const [plan, setPlan] = useState("full")
+  const [lit, setLit] = useState("all") // guided start: which rooms are lit
   useEffect(() => {
     if (/(^|; )mb-plan=card/.test(document.cookie)) setPlan("card")
+    const read = () => setLit(decodeURIComponent(/(?:^|; )mb-rooms=([^;]*)/.exec(document.cookie)?.[1] ?? "all"))
+    read()
+    // Guided start: this room is on screen now, so it lights up.
+    const now = decodeURIComponent(/(?:^|; )mb-rooms=([^;]*)/.exec(document.cookie)?.[1] ?? "all")
+    const room = roomFor(pathname, window.location.search)
+    if (now !== "all" && room && !now.split(",").includes(room)) {
+      openRoom(room)
+        .then((v) => setLit(v))
+        .catch(() => {})
+    }
+    window.addEventListener("mb:rooms", read)
+    return () => window.removeEventListener("mb:rooms", read)
   }, [pathname])
 
   // Remember the desktop choice between pages
@@ -83,7 +98,7 @@ export default function AppShell({
         </div>
 
         <div className="mt-8 flex-1">
-          <SidebarNav plan={plan} />
+          <SidebarNav plan={plan} lit={lit} />
           <div className="mt-2">
             <FeedbackWidget />
           </div>
@@ -175,7 +190,7 @@ export default function AppShell({
           <>
             <a href="/dashboard" aria-label="Marvberry home" className="font-lux text-[22px] italic leading-none text-lxgold no-underline">mb</a>
             <div className="mt-8 flex-1">
-              <SidebarNav collapsed plan={plan} />
+              <SidebarNav collapsed plan={plan} lit={lit} />
               <div className="mt-2">
                 <FeedbackWidget collapsed />
               </div>

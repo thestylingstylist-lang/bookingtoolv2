@@ -5,6 +5,8 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { AUTO_FILL, parsePlaceholders } from "@/lib/placeholders"
 import { agreementAuto, toAgreementSettings } from "@/lib/agreement"
 import { startSigning, type StartResult } from "@/lib/signing"
+import { agreementPdfFor, pdfAgreementValues, filledAgreementPdf, saveSourcePdf } from "@/lib/pdf-agreement"
+import { isSignKey } from "@/lib/pdf-fields"
 import { cleanDoc, leftoverBlanks, normalizeBlanks } from "@/lib/doc-text"
 
 // The buyer agreement, filled from the agent's own template, the same way the
@@ -69,6 +71,8 @@ export type AgreementStatus =
   | { state: "sent"; title: string; sentAt: string; documentId: string }
   | { state: "missing"; title: string; templateId: string; missing: string[] }
   | { state: "ready"; title: string; templateId: string; body: string; email: string | null }
+  // The broker's own PDF form, filled in and ready for the agent to review.
+  | { state: "ready_pdf"; title: string; formId: string; values: Record<string, string>; email: string | null }
 
 export async function prepareAgreement(
   db: SupabaseClient,
@@ -108,6 +112,18 @@ export async function prepareAgreement(
   if (signed) return { state: "signed", title: signed.title as string, signedAt: (signed.signed_at as string) || (signed.created_at as string), documentId: signed.id }
   const sent = opts.ignoreExisting ? undefined : (docs ?? []).find((d) => d.status === "sent" || d.status === "draft")
   if (sent) return { state: "sent", title: sent.title as string, sentAt: sent.created_at as string, documentId: sent.id }
+
+  // The broker's own PDF agreement comes first when the agent has one: their paperwork stays theirs.
+  const wantPdf = opts.templateId?.startsWith("pdf:") ? opts.templateId.slice(4) : undefined
+  if (wantPdf || !opts.templateId) {
+    const form = await agreementPdfFor(db, agentId, wantPdf)
+    if (form) {
+      const r = await pdfAgreementValues(db, agentId, clientId, form, deal)
+      if (!r) return { state: "no_client" }
+      if (!r.ok) return { state: "missing", title: form.title, templateId: `pdf:${form.id}`, missing: r.missing }
+      return { state: "ready_pdf", title: form.title, formId: form.id, values: r.values, email: r.email }
+    }
+  }
 
   const list = (tpls ?? []) as { id: string; title: string; body: string }[]
   // Always the agent's own agreement from their Templates.
@@ -169,4 +185,32 @@ export async function deliverAgreement(
   body: string,
 ): Promise<StartResult> {
   return startSigning(db, { agentId, clientId, kind: "agreement", title, body, origin, replyTo })
+}
+
+// The agent reviewed the broker's PDF and tapped Sign and send: fill it, keep it, start signing.
+export async function deliverPdfAgreement(
+  db: SupabaseClient,
+  agentId: string,
+  replyTo: string | undefined,
+  origin: string,
+  clientId: string,
+  formId: string,
+  values: Record<string, string>,
+): Promise<StartResult> {
+  const form = await agreementPdfFor(db, agentId, formId)
+  if (!form) return { state: "error" }
+  const bytes = await filledAgreementPdf(form, values)
+  if (!bytes) return { state: "error" }
+  const path = await saveSourcePdf(agentId, clientId, bytes)
+  if (!path) return { state: "error" }
+  return startSigning(db, {
+    agentId,
+    clientId,
+    kind: "agreement",
+    title: form.title,
+    body: "",
+    origin,
+    replyTo,
+    pdf: { path, fields: form.fields.filter((f) => isSignKey(f.key)) },
+  })
 }

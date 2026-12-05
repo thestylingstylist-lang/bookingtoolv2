@@ -73,6 +73,12 @@ export async function signUp(
     return fail("Couldn't finish setting up your account. Please try again.")
   }
 
+  // Guided start: a new agent meets Diana first, and Marvberry opens one room at a time.
+  // (Quietly skipped if the guided-start columns aren't in the database yet.)
+  try {
+    await admin.from("agents").update({ rooms_opened: [] }).eq("id", created.user.id)
+  } catch {}
+
   // "Try Diana for 7 days": the full back office for 7 days (a partner's longer trial still wins below).
   if (String(formData.get("trial") ?? "") === "diana") {
     try {

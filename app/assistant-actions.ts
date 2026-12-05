@@ -7,7 +7,8 @@ import { headers } from "next/headers"
 import { fromZonedTime } from "date-fns-tz"
 import { createClient } from "@/lib/supabase/server"
 import { handleRequest, type ChatAnswer, type ChatTurn, type OfferDraft } from "@/lib/agent-chat"
-import { deliverAgreement } from "@/lib/agreement-fill"
+import { deliverAgreement, deliverPdfAgreement } from "@/lib/agreement-fill"
+import { agreementPdfFor, filledAgreementPdf } from "@/lib/pdf-agreement"
 import { listLabels } from "@/lib/doc-text"
 import { sendOffer } from "./clients/[id]/homes-actions"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -49,6 +50,43 @@ export async function assistantName(): Promise<string> {
   if (!user) return "Marvberry"
   const { data } = await supabase.from("agents").select("assistant_name").eq("id", user.id).maybeSingle()
   return assistantDisplayName(data?.assistant_name)
+}
+
+// The broker's own PDF agreement, filled in, for the agent to read before signing.
+export async function previewPdfAgreement(formId: string, values: Record<string, string>): Promise<string | null> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return null
+  const form = await agreementPdfFor(supabase, user.id, formId)
+  if (!form) return null
+  const bytes = await filledAgreementPdf(form, values ?? {})
+  return bytes ? Buffer.from(bytes).toString("base64") : null
+}
+
+// The agent read the broker's PDF, signed it, and tapped Sign and send.
+export async function sendPdfAgreementFromChat(clientId: string, formId: string, values: Record<string, string>, agentSigned = false): Promise<{ ok: boolean; message: string }> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user || !clientId || !formId) return { ok: false, message: "Your session ended. Sign in again." }
+  if (!agentSigned) return { ok: false, message: "Sign it first: tick the box to add your signature and today’s date." }
+  const h = await headers()
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`
+  const r = await deliverPdfAgreement(supabase, user.id, user.email ?? undefined, origin, clientId, formId, values ?? {})
+  revalidatePath(`/clients/${clientId}`)
+  if (r.state === "broker")
+    return r.mailed
+      ? { ok: true, message: `Signed. It’s with ${r.brokerName} to co-sign, and goes to your client as soon as they do.` }
+      : { ok: true, message: `Signed and saved, but the email to ${r.brokerName} didn’t go out. Resend it from your client’s file.` }
+  if (r.state === "client") {
+    if (r.result === "sent") return { ok: true, message: "Signed and sent for signature." }
+    if (r.result === "noemail") return { ok: true, message: "Signed. It’s on their page. Add their email so they get the link." }
+    return { ok: true, message: "Signed and saved to their page, but the email didn’t go out. Resend it from their file." }
+  }
+  return { ok: false, message: "That didn’t send. Try again." }
 }
 
 // The agent reviewed the agreement in the chat, signed it, and tapped Sign and send.

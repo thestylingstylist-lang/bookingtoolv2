@@ -323,7 +323,7 @@ export const OPS_TOOLS: AgentTool[] = [
   {
     name: "update_settings",
     description:
-      "The agent's own settings. Only the fields given change: booking days (1=Mon..7=Sun) and hours, call length, booking window, notice, public email, phone, brokerage, video meeting link, tagline, the agent's own name, the assistant's name, meeting lengths, notification switches.",
+      "The agent's own settings. Only the fields given change: booking days (1=Mon..7=Sun) and hours, call length, booking window, notice, public email, phone, brokerage, business name, broker's name and email, video meeting link, tagline, the agent's own name, the assistant's name, meeting lengths, notification switches.",
     input_schema: obj({
       weekdays: { type: "array", items: { type: "number" } },
       day_start: { type: "number", description: "Hour, 0-23" },
@@ -334,6 +334,9 @@ export const OPS_TOOLS: AgentTool[] = [
       public_email: id(),
       public_phone: id(),
       business_name: id("Brokerage"),
+      company_name: id("The agent's own business name, if different from the brokerage"),
+      broker_name: id("The agent's broker (the person who co-signs their agreements)"),
+      broker_email: id("The broker's email"),
       meeting_link: id("Video meeting link"),
       tagline: id(),
       first_name: id("The agent's own first name"),
@@ -866,6 +869,21 @@ async function updateSettings(ctx: Ctx, input: Record<string, unknown>): Promise
   if (Object.keys(direct).length) {
     const { error } = await db.from("agents").update(direct).eq("id", agentId)
     error ? bad.push("booking settings") : changed.push("booking settings")
+  }
+  if (has("broker_name") || has("broker_email")) {
+    const be = S(input.broker_email, 200)
+    if (has("broker_email") && !EMAIL.test(be)) bad.push("broker's email")
+    else {
+      const up: Record<string, string> = {}
+      if (has("broker_name")) up.broker_name = S(input.broker_name, 120)
+      if (has("broker_email")) up.broker_email = be
+      const { error } = await db.from("agents").update(up).eq("id", agentId)
+      error ? bad.push("broker") : changed.push("broker")
+    }
+  }
+  if (has("company_name")) {
+    const { error } = await db.from("agents").update({ company_name: S(input.company_name, 120) }).eq("id", agentId)
+    error ? bad.push("business name") : changed.push("business name")
   }
   if (has("public_phone")) (await returns(savePhone(S(input.public_phone, 40)))).ok ? changed.push("phone") : bad.push("phone")
   if (has("business_name")) (await returns(saveBrokerage(S(input.business_name, 120)))).ok ? changed.push("brokerage") : bad.push("brokerage")

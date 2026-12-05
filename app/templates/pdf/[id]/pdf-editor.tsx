@@ -4,15 +4,17 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { PDF_AUTO, guessKey, isCustom, labelFor, type PdfField } from "@/lib/pdf-fields"
-import { savePdfFields, deletePdfTemplate } from "../../pdf-actions"
+import { PDF_AUTO, PDF_SIGN, guessKey, isCustom, isSignKey, labelFor, type PdfField } from "@/lib/pdf-fields"
+import { savePdfFields, deletePdfTemplate, setPdfKind } from "../../pdf-actions"
 
 type PageInfo = { w: number; h: number; url: string }
 type PdfJs = typeof import("pdfjs-dist")
 const VIEW_W = 720
 const uid = () => Math.random().toString(36).slice(2, 10)
 
-export default function PdfEditor({ id, title, url, initial, assistantName = "Diana" }: { id: string; title: string; url: string; initial: PdfField[]; assistantName?: string }) {
+export default function PdfEditor({ id, title, url, initial, kind: kind0 = "offer", assistantName = "Diana" }: { id: string; title: string; url: string; initial: PdfField[]; kind?: "offer" | "agreement"; assistantName?: string }) {
+  const [kind, setKind] = useState<"offer" | "agreement">(kind0)
+  const [kindErr, setKindErr] = useState("")
   const router = useRouter()
   const [pages, setPages] = useState<PageInfo[]>([])
   const [fields, setFields] = useState<PdfField[]>(initial)
@@ -154,6 +156,30 @@ export default function PdfEditor({ id, title, url, initial, assistantName = "Di
         <div>
           <h1 className="font-semibold tracking-tight text-3xl">{title}</h1>
           <p className="mt-1 text-sm text-lxink/55">Place the blanks where {assistantName} should write. Your form keeps its logo and layout.</p>
+          <div className="mt-3 flex items-center gap-2 text-sm">
+            <span className="text-lxink/55">Use this form for</span>
+            {(["offer", "agreement"] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={async () => {
+                  const prev = kind
+                  setKind(k)
+                  setKindErr("")
+                  const r = await setPdfKind(id, k).catch(() => ({ ok: false, error: "That didn’t save. Try again." }))
+                  if (!r.ok) {
+                    setKind(prev)
+                    setKindErr(r.error || "That didn’t save. Try again.")
+                  }
+                }}
+                className={`rounded-full border px-3 py-1 ${kind === k ? "border-lxink bg-lxink text-lxbg" : "border-lxink/15 text-lxink/70 hover:bg-lxink/5"}`}
+              >
+                {k === "offer" ? "Offers" : "Client agreements"}
+              </button>
+            ))}
+          </div>
+          {kindErr && <p className="mt-2 text-sm text-red-700">{kindErr}</p>}
+          {kind === "agreement" && <p className="mt-2 text-sm text-lxink/55">Mark where each signature and date goes. Clients sign this exact form.</p>}
         </div>
         <div className="flex items-center gap-2">
           <button type="button" onClick={findBlanks} disabled={state !== "ready"} className="rounded-lg border border-lxink/15 bg-white px-4 py-2.5 text-sm font-medium hover:bg-lxink/5 disabled:opacity-50">
@@ -165,7 +191,7 @@ export default function PdfEditor({ id, title, url, initial, assistantName = "Di
         </div>
       </div>
       {found && <p className="mt-3 text-sm text-lxgolddeep">{found}</p>}
-      {saved === "saved" && <p className="mt-3 text-sm text-green-700">Saved. Pick this form when you send an offer.</p>}
+      {saved === "saved" && <p className="mt-3 text-sm text-green-700">{kind === "agreement" ? `Saved. ${assistantName} uses this form for your client agreements.` : "Saved. Pick this form when you send an offer."}</p>}
       {saved === "error" && <p className="mt-3 text-sm text-red-700">That didn’t save. Try again.</p>}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
@@ -188,7 +214,7 @@ export default function PdfEditor({ id, title, url, initial, assistantName = "Di
                     onPointerDown={(e) => down(e, f, "move")}
                     onClick={(e) => e.stopPropagation()}
                     className={`absolute flex cursor-move items-center overflow-hidden rounded-[3px] border px-1 text-[10px] leading-none ${
-                      sel === f.id ? "border-lxgold bg-white/90 text-lxgolddeep" : isCustom(f.key) ? "border-amber-400 bg-amber-50/85 text-amber-800" : "border-emerald-400 bg-emerald-50/85 text-emerald-800"
+                      sel === f.id ? "border-lxgold bg-white/90 text-lxgolddeep" : isSignKey(f.key) ? "border-sky-400 bg-sky-50/85 text-sky-800" : isCustom(f.key) ? "border-amber-400 bg-amber-50/85 text-amber-800" : "border-emerald-400 bg-emerald-50/85 text-emerald-800"
                     }`}
                     style={{ left: `${f.x * 100}%`, top: `${f.y * 100}%`, width: `${f.w * 100}%`, height: `${f.h * 100}%` }}
                     title={f.label}
@@ -215,9 +241,18 @@ export default function PdfEditor({ id, title, url, initial, assistantName = "Di
                   }}
                   className="mt-1 w-full rounded-lg border border-lxink/15 bg-white px-3 py-2"
                 >
-                  {PDF_AUTO.map((a) => (
-                    <option key={a.key} value={a.key}>{a.label}</option>
-                  ))}
+                  <optgroup label="Filled in for you">
+                    {PDF_AUTO.map((a) => (
+                      <option key={a.key} value={a.key}>{a.label}</option>
+                    ))}
+                  </optgroup>
+                  {kind === "agreement" && (
+                    <optgroup label="Signed by each person">
+                      {PDF_SIGN.map((a) => (
+                        <option key={a.key} value={a.key}>{a.label}</option>
+                      ))}
+                    </optgroup>
+                  )}
                   <option value="custom">Something else (you fill it in)</option>
                 </select>
               </label>
@@ -257,7 +292,7 @@ export default function PdfEditor({ id, title, url, initial, assistantName = "Di
             <div className="space-y-3 text-sm text-lxink/65">
               <p className="font-semibold text-lxink">How it works</p>
               <p>Click anywhere on the form to add a blank, drag it into place, and pull the corner to fit the line.</p>
-              <p><span className="rounded bg-emerald-50 px-1 text-emerald-800">Green</span> blanks fill in on their own. <span className="rounded bg-amber-50 px-1 text-amber-800">Amber</span> ones you type when you send.</p>
+              <p><span className="rounded bg-emerald-50 px-1 text-emerald-800">Green</span> blanks fill in on their own. <span className="rounded bg-amber-50 px-1 text-amber-800">Amber</span> ones you type when you send.{kind === "agreement" && <> <span className="rounded bg-sky-50 px-1 text-sky-800">Blue</span> ones are signatures and dates, written in as each person signs.</>}</p>
               <p className="pt-2 text-lxink/45">{fields.length} blank{fields.length === 1 ? "" : "s"} on this form.</p>
               <form
                 action={async () => {

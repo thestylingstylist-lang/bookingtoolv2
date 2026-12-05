@@ -30,10 +30,26 @@ export const PDF_AUTO: { key: string; label: string }[] = [
   { key: "closing_date", label: "Closing date" },
   { key: "good_until", label: "Offer good until" },
   { key: "listing_agent", label: "Listing agent’s name" },
+  // Agreements
+  { key: "end_date", label: "Agreement end date" },
+  { key: "commission", label: "Commission" },
+  { key: "exclusive", label: "Exclusive or non-exclusive" },
+  { key: "broker_name", label: "Your broker’s name" },
 ]
 
+// Signatures and signing dates: written in when each person signs, not before.
+export const PDF_SIGN: { key: string; label: string }[] = [
+  { key: "sig_client", label: "Client’s signature" },
+  { key: "sig_client_date", label: "Client’s signing date" },
+  { key: "sig_agent", label: "Your signature" },
+  { key: "sig_agent_date", label: "Your signing date" },
+  { key: "sig_broker", label: "Broker’s signature" },
+  { key: "sig_broker_date", label: "Broker’s signing date" },
+]
+export const isSignKey = (key: string) => key.startsWith("sig_")
+
 export const isCustom = (key: string) => key.startsWith("custom:")
-export const labelFor = (key: string) => (isCustom(key) ? key.slice(7) : PDF_AUTO.find((a) => a.key === key)?.label ?? key)
+export const labelFor = (key: string) => (isCustom(key) ? key.slice(7) : [...PDF_AUTO, ...PDF_SIGN].find((a) => a.key === key)?.label ?? key)
 
 // Custom blanks the agent fills in when sending, once each.
 export function customBlanks(fields: PdfField[]): string[] {
@@ -43,6 +59,9 @@ export function customBlanks(fields: PdfField[]): string[] {
 // Guess a field from the wording printed on the form, like "(client's name)".
 export function guessKey(text: string): string {
   const t = text.toLowerCase().replace(/[()’'.:]/g, " ").replace(/\s+/g, " ").trim()
+  if (/buyer.?s? signature|client.?s? signature/.test(t)) return "sig_client"
+  if (/broker.?s? signature/.test(t)) return "sig_broker"
+  if (/agent.?s? signature/.test(t)) return "sig_agent"
   if (/seller.?s? agent|listing agent/.test(t)) return "listing_agent"
   if (/client.?s? name|buyer.?s? name/.test(t)) return "client_name"
   if (/offer amount|offer price|purchase price/.test(t)) return "offer_amount"

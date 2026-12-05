@@ -18,7 +18,7 @@ export default async function PdfTemplatePage({ params }: { params: Promise<{ id
   if (!user) redirect("/login")
   const [{ data: agentData }, { data: t }] = await Promise.all([
     supabase.from("agents").select(AGENT_SELECT).eq("id", user.id).maybeSingle(),
-    supabase.from("pdf_templates").select("id, title, file_path, fields").eq("id", id).maybeSingle(),
+    supabase.from("pdf_templates").select("id, title, file_path, fields, kind").eq("id", id).maybeSingle(),
   ])
   const agent = agentData as AgentRow | null
   if (!agent) redirect("/login")
@@ -27,7 +27,7 @@ export default async function PdfTemplatePage({ params }: { params: Promise<{ id
 
   return (
     <AppShell agent={agent}>
-      <PdfEditor id={t.id as string} title={t.title as string} url={signed?.signedUrl ?? ""} initial={(t.fields as PdfField[]) ?? []} assistantName={await loadAssistantName(supabase, user.id)} />
+      <PdfEditor id={t.id as string} title={t.title as string} url={signed?.signedUrl ?? ""} initial={(t.fields as PdfField[]) ?? []} kind={(t.kind as string) === "agreement" ? "agreement" : "offer"} assistantName={await loadAssistantName(supabase, user.id)} />
     </AppShell>
   )
 }
