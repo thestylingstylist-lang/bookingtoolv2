@@ -5,6 +5,8 @@
 import "@fontsource/cormorant-garamond/400.css"
 import "@fontsource/cormorant-garamond/400-italic.css"
 import "@fontsource/cutive-mono/400.css"
+import "@fontsource/ibm-plex-mono/300.css"
+import "@fontsource/ibm-plex-mono/400.css"
 import { useActionState, useEffect, useRef, useState } from "react"
 import { HV3_CSS } from "./styles"
 import { claimSignature, type SignatureClaim } from "./claim-actions"
@@ -86,10 +88,9 @@ export default function HomeV3({ luxury, luxuryVideo = false, luxuryPoster = fal
     const root = document.querySelector(".hv3") as HTMLElement
     const px = (v: string) => parseFloat(getComputedStyle(root).getPropertyValue(v))
     const timers: number[] = []
-    timers.push(window.setTimeout(() => $("hgl").classList.add("in"), still ? 0 : 1100))
 
     // the hero stays; the video rises over it; the slim bar sticks once it is covered
-    const hin = $("hin"), art = $("art"), cue = $("hcue"), menu = $("menu"), bar = $("bar")
+    const hin = $("hin"), cue = $("hcue"), menu = $("menu"), bar = $("bar")
     function fold() {
       const H = innerHeight, y = Math.min(scrollY, H)
       if (!still) {
@@ -102,25 +103,31 @@ export default function HomeV3({ luxury, luxuryVideo = false, luxuryPoster = fal
       menu.classList.toggle("show", on)
     }
 
-    // desktop: the city drifts a few pixels with the mouse
-    let tx = 0, ty = 0, x = 0, yy = 0, run = false
-    const step = () => {
-      x += (tx - x) * 0.045
-      yy += (ty - yy) * 0.045
-      art.style.transform = `translate3d(${x.toFixed(2)}px,${yy.toFixed(2)}px,0)`
-      run = Math.abs(tx - x) > 0.05 || Math.abs(ty - yy) > 0.05
-      if (run) requestAnimationFrame(step)
+    // desktop: the sketch tilts slightly toward the cursor, the labels drift a bit more.
+    // Off on touch screens and for people who turn on "reduce motion".
+    const heroEl = $("mv-hero"), far = $("mv-far"), near = $("mv-near")
+    let mx = 0, my = 0, raf = 0
+    const apply = () => {
+      raf = 0
+      far.style.transform = `perspective(1400px) rotateY(${mx * 3}deg) rotateX(${-my * 3}deg) translate(${mx * -10}px,${my * -8}px)`
+      near.style.transform = `translate(${mx * -20}px,${my * -14}px)`
     }
     const onMove = (e: MouseEvent) => {
-      if (innerWidth <= 860 || scrollY > innerHeight) return
-      tx = -(e.clientX / innerWidth - 0.5) * 16
-      ty = -(e.clientY / innerHeight - 0.5) * 8
-      if (!run) {
-        run = true
-        requestAnimationFrame(step)
-      }
+      const r = heroEl.getBoundingClientRect()
+      mx = (e.clientX - r.left) / r.width - 0.5
+      my = (e.clientY - r.top) / r.height - 0.5
+      if (!raf) raf = requestAnimationFrame(apply)
     }
-    if (!still && matchMedia("(pointer: fine)").matches) addEventListener("mousemove", onMove, { passive: true })
+    const onLeave = () => {
+      mx = 0
+      my = 0
+      if (!raf) raf = requestAnimationFrame(apply)
+    }
+    const tilt = !still && matchMedia("(hover: hover) and (pointer: fine)").matches
+    if (tilt) {
+      heroEl.addEventListener("mousemove", onMove)
+      heroEl.addEventListener("mouseleave", onLeave)
+    }
 
     // each sheet sticks under the menu; a tall sheet scrolls to its end first
     const sheets = [...document.querySelectorAll<HTMLElement>(".hv3 .sheet")]
@@ -198,12 +205,23 @@ export default function HomeV3({ luxury, luxuryVideo = false, luxuryPoster = fal
       removeEventListener("scroll", fold)
       removeEventListener("scroll", zoom)
       removeEventListener("resize", layout)
-      removeEventListener("mousemove", onMove)
+      heroEl.removeEventListener("mousemove", onMove)
+      heroEl.removeEventListener("mouseleave", onLeave)
       io.disconnect()
       ro.disconnect()
       vios.forEach((v) => v.disconnect())
     }
   }, [])
+
+  // "Discover Marvberry": glide to the first section, landing just under the menu.
+  function discover(e: React.MouseEvent<HTMLAnchorElement>) {
+    e.preventDefault()
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches
+    const root = document.querySelector(".hv3") as HTMLElement
+    const px = (v: string) => parseFloat(getComputedStyle(root).getPropertyValue(v))
+    const s4 = document.getElementById("s4")!, stack = document.getElementById("stack")!
+    scrollTo({ top: stack.offsetTop + s4.offsetTop - (px("--bar") + px("--menu")), behavior: still ? "auto" : "smooth" })
+  }
 
   async function pickLogo(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -239,19 +257,61 @@ export default function HomeV3({ luxury, luxuryVideo = false, luxuryPoster = fal
   return (
     <div className="hv3">
       <header className="top" id="top">
-        <div className="art" id="art" />
-        <div className="vig" />
-        <div className="wm" role="img" aria-label="Marvberry" />
-        <div className="house">HOUSE OF MARVBERRY</div>
-        <div className="hin" id="hin">
-          <h1 className="hh fadeup">Built for where you&rsquo;re going. Without losing what got you here.</h1>
-          <p className="hs fadeup d2">Custom systems that run your luxury real estate business, so your mind stays with the client in front of you.</p>
-          <div className="gl" id="hgl" />
-          <a className="hbtn fadeup d3" href="/chat">
-            Book your private fitting
-          </a>
-        </div>
-        <div className="hcue" id="hcue" aria-hidden="true" />
+        {/* The approved "frosted sketch" hero. Colours, fonts, copy and spacing as designed. */}
+        <section className="mv-hero" id="mv-hero">
+          <svg className="mv-layer mv-grain" aria-hidden="true">
+            <filter id="mvGrain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves={2} stitchTiles="stitch" /><feColorMatrix type="saturate" values="0" /></filter>
+            <rect width="100%" height="100%" filter="url(#mvGrain)" />
+          </svg>
+          <svg className="mv-layer mv-sketch" id="mv-far" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+            <line className="s k c1" pathLength={1} x1="720" y1="-10" x2="720" y2="910" />
+            <line className="s f c1" pathLength={1} x1="30" y1="262" x2="1410" y2="262" />
+            <line className="s f c1" pathLength={1} x1="100" y1="254" x2="100" y2="270" />
+            <line className="s f c1" pathLength={1} x1="1340" y1="254" x2="1340" y2="270" />
+            <line className="s f c2" pathLength={1} x1="250" y1="256" x2="250" y2="268" />
+            <line className="s f c2" pathLength={1} x1="560" y1="256" x2="560" y2="268" />
+            <line className="s f c2" pathLength={1} x1="880" y1="256" x2="880" y2="268" />
+            <line className="s f c2" pathLength={1} x1="1180" y1="256" x2="1180" y2="268" />
+            <circle className="dt g c2" cx="560" cy="262" r="3" />
+            <line className="s f c2" pathLength={1} x1="250" y1="212" x2="330" y2="212" />
+            <circle className="dt f c2" cx="330" cy="212" r="2.5" />
+            <path className="s f dash c2" pathLength={1} d="M1150 372 h176 v132 h-176 Z" />
+            <line className="s f c3" pathLength={1} x1="1150" y1="394" x2="1326" y2="394" />
+            <line className="s f thin c3" pathLength={1} x1="1166" y1="412" x2="1300" y2="412" />
+            <line className="s f thin c3" pathLength={1} x1="1166" y1="426" x2="1270" y2="426" />
+            <line className="s f c3" pathLength={1} x1="1340" y1="384" x2="1400" y2="384" />
+            <circle className="dt f c3" cx="1400" cy="384" r="2.5" />
+            <path className="s f c3" pathLength={1} d="M320 640 h150 v160 h-150 Z" />
+            <line className="s f thin c4" pathLength={1} x1="395" y1="640" x2="395" y2="800" />
+            <line className="s f thin c4" pathLength={1} x1="320" y1="692" x2="470" y2="692" />
+            <line className="s f c4" pathLength={1} x1="490" y1="720" x2="560" y2="720" />
+            <circle className="dt f c4" cx="560" cy="720" r="2.5" />
+            <path className="s f c4" pathLength={1} d="M70 640 L150 560 L250 560" />
+            <path className="s f c4" pathLength={1} d="M250 553 h14 v14 h-14 Z" />
+          </svg>
+          <div className="mv-layer mv-labels" id="mv-near" aria-hidden="true">
+            <svg className="mv-layer" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" style={{ width: "100%", height: "100%" }}>
+              <text className="lab" x="250" y="202">Deals</text>
+              <text className="lab" x="1150" y="528">Clients</text>
+              <text className="lab" x="490" y="746">Showings</text>
+              <text className="lab" x="272" y="564">Signatures</text>
+            </svg>
+            <p className="mv-corner mv-tl">Marvberry, New York.<br />40.7128° N, 74.0060° W</p>
+            <p className="mv-corner mv-tr">The Marvberry Suite<br />Designed around you.</p>
+            <p className="mv-corner mv-bl">Deals · Paperwork<br />Client communication</p>
+            <p className="mv-corner mv-br">01 / 12</p>
+          </div>
+          <div className="mv-layer mv-fog" aria-hidden="true" />
+          <p className="mv-house">House of Marvberry</p>
+          <div className="mv-content" id="hin">
+            <h1 className="mv-h1">More time being the agent<br /><em>your clients chose.</em></h1>
+            <p className="mv-sub">Marvberry brings your deals, paperwork and client communication into one private deal suite, so your time goes where it matters most.</p>
+            <a className="mv-btn" href="#s4" onClick={discover}>Discover Marvberry</a>
+          </div>
+          <span className="mv-cue" id="hcue">
+            <svg className="mv-arrow" aria-hidden="true" width="14" height="26" viewBox="0 0 14 26" fill="none" stroke="#B39762" strokeWidth="1"><path d="M7 1v23M1 18l6 6 6-6" /></svg>
+          </span>
+        </section>
       </header>
 
       <div className="bar" id="bar">
