@@ -60,7 +60,8 @@ export async function runAgent(opts: {
   system: string
   history: AgentTurn[]
   tools: AgentTool[]
-  run: (name: string, input: Record<string, unknown>) => Promise<string>
+  // A tool answers in words, or in words plus a file (a PDF or photo) for Diana to read.
+  run: (name: string, input: Record<string, unknown>) => Promise<string | { text: string; blocks: unknown[] }>
   maxSteps?: number
   // Filled with the real reason when Claude can't be reached, in plain words.
   diag?: { reason?: string }
@@ -98,13 +99,14 @@ export async function runAgent(opts: {
     messages.push({ role: "assistant", content: blocks })
     const results = []
     for (const u of uses) {
-      let out: string
+      let out: string | { text: string; blocks: unknown[] }
       try {
         out = await opts.run(u.name ?? "", u.input ?? {})
       } catch {
         out = "That didn't work. Tell the agent plainly and offer another way."
       }
-      results.push({ type: "tool_result", tool_use_id: u.id, content: out.slice(0, 12000) })
+      if (typeof out === "string") results.push({ type: "tool_result", tool_use_id: u.id, content: out.slice(0, 12000) })
+      else results.push({ type: "tool_result", tool_use_id: u.id, content: [{ type: "text", text: out.text.slice(0, 4000) }, ...out.blocks] })
     }
     messages.push({ role: "user", content: results })
   }

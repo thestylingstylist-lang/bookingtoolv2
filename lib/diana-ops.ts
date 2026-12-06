@@ -171,7 +171,7 @@ export const OPS_TOOLS: AgentTool[] = [
     description: "Create a written template, or edit one by id. Placeholders in {{double braces}} fill in per client.",
     input_schema: obj({ template_id: id("To edit"), title: id(), body: id() }, ["title", "body"]),
   },
-  { name: "list_templates", description: "The agent's written and PDF templates, with ids.", input_schema: obj({}) },
+  { name: "list_templates", description: "Everything the agent has added: written templates with their blanks, their own PDF forms (for offers or client agreements) with the blanks marked on each, and documents they uploaded for the team.", input_schema: obj({}) },
   {
     name: "add_home",
     description: "Add a home a buying client is considering, by address or listing link. Skipped if it's already on their list.",

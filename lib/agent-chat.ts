@@ -115,6 +115,12 @@ const TOOLS: AgentTool[] = [
     input_schema: { type: "object", properties: { client_id: { type: "string" } }, required: ["client_id"] },
   },
   {
+    name: "read_document",
+    description:
+      "Open a file and read what's in it: a document a client uploaded (pre-approval letter, pay stub, bank statement, ID), one of the agent's own PDF forms, or a document the agent uploaded for the team. Give client_id for a client's document, and the document's title as it appears on their file. Use it whenever the agent asks what a document says, or when a detail you need is inside one (an approval amount, a lender, a balance).",
+    input_schema: { type: "object", properties: { client_id: { type: "string" }, title: { type: "string" } }, required: ["title"] },
+  },
+  {
     name: "show",
     description:
       "Open something for the agent to see: a client's file or their steps and documents, the calendar, bookings, the client list, deals, follow-ups, what's new from clients, the card, templates, settings, or the agent's own documents to upload for the team. A client's documents are in their steps and documents. Use it whenever the agent asks to see, open, show or pull up something. The agent gets it as a card to tap.",
@@ -390,8 +396,12 @@ Arranging meetings:
 
 Today is ${formatInTimeZone(new Date(), tz, "EEEE, MMMM d, yyyy (yyyy-MM-dd)")}, and it is ${formatInTimeZone(new Date(), tz, "h:mm a")} for the agent, time zone ${tz}.${ctx ? `\nThe agent has ${full(ctx)}'s file open (client id ${ctx.id}). "Her", "him", "them" or no name means ${full(ctx)}.` : ""}${guidedText}`
 
-  async function run(name: string, input: Record<string, unknown>): Promise<string> {
+  async function run(name: string, input: Record<string, unknown>): Promise<string | { text: string; blocks: unknown[] }> {
     const clientId = str(input.client_id, 60)
+    if (name === "read_document") {
+      if (clientId && !clients.some((c) => c.id === clientId)) return "No client with that id. Use find_client first."
+      return readDocument(db, agentId, clientId || null, str(input.title, 200))
+    }
     if (["client_file", "prepare_agreement", "draft_message", "schedule_showing", "prepare_offer", "suggest_meeting_times", "save_client_email"].includes(name) && !clients.some((c) => c.id === clientId))
       return "No client with that id. Use find_client first."
 
@@ -811,4 +821,42 @@ function clock(t: string) {
   const ap = h >= 12 ? "PM" : "AM"
   const hh = h % 12 || 12
   return m ? `${hh}:${String(m).padStart(2, "0")} ${ap}` : `${hh} ${ap}`
+}
+
+// Open a file for Diana to read: a client's upload, the agent's own PDF form, or a document
+// they uploaded for the team. PDFs and photos only; anything else is named, not read.
+async function readDocument(db: SupabaseClient, agentId: string, clientId: string | null, title: string): Promise<string | { text: string; blocks: unknown[] }> {
+  const k = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "")
+  const want = k(title)
+  type Hit = { title: string; path: string; bucket: string; name?: string | null }
+  const hits: Hit[] = []
+  const add = (rows: unknown, bucket: string, t: string, f: string, n?: string) => {
+    for (const r of (rows as Record<string, unknown>[] | null) ?? []) if (r[f]) hits.push({ title: String(r[t] ?? ""), path: String(r[f]), bucket, name: n ? (r[n] as string | null) : null })
+  }
+  if (clientId) {
+    const { data } = await db.from("collected_docs").select("title, file_path").eq("client_id", clientId).not("file_path", "is", null)
+    add(data, "client-docs", "title", "file_path")
+  }
+  const [{ data: forms }, onboarding] = await Promise.all([
+    db.from("pdf_templates").select("title, file_path").eq("agent_id", agentId),
+    db.from("onboarding_docs").select("title, file_path, file_name").eq("agent_id", agentId).not("file_path", "is", null).then((r) => r.data ?? [], () => []),
+  ])
+  if (!clientId) {
+    add(forms, "client-docs", "title", "file_path")
+    add(onboarding, "onboarding-docs", "title", "file_path", "file_name")
+  }
+  const hit = hits.find((h) => k(h.title) === want) ?? hits.find((h) => k(h.title).includes(want) || want.includes(k(h.title)) || (h.name && k(h.name).includes(want)))
+  if (!hit) return hits.length ? `No file called that. The files here: ${hits.map((h) => `"${h.title}"`).join(", ")}.` : "There's no file on hand for that yet."
+  const { createAdminClient } = await import("@/lib/supabase/admin")
+  const { data: file } = await createAdminClient().storage.from(hit.bucket).download(hit.path)
+  if (!file) return `"${hit.title}" couldn't be opened just now. Say so in one line.`
+  if (file.size > 9_000_000) return `"${hit.title}" is too large to read here. Say so in one line.`
+  const data = Buffer.from(await file.arrayBuffer()).toString("base64")
+  const ext = hit.path.toLowerCase().split(".").pop() ?? ""
+  const type = file.type || ""
+  const text = `This is "${hit.title}". Read it and answer what the agent asked, plainly. Quote figures and names exactly as written.`
+  if (type === "application/pdf" || ext === "pdf") return { text, blocks: [{ type: "document", source: { type: "base64", media_type: "application/pdf", data } }] }
+  const img = type.startsWith("image/") ? type : ext === "png" ? "image/png" : ext === "jpg" || ext === "jpeg" ? "image/jpeg" : ext === "webp" ? "image/webp" : ext === "gif" ? "image/gif" : ""
+  if (img && ["image/png", "image/jpeg", "image/webp", "image/gif"].includes(img)) return { text, blocks: [{ type: "image", source: { type: "base64", media_type: img, data } }] }
+  return `"${hit.title}" is a file type that can't be read here. Say so in one line.`
 }
