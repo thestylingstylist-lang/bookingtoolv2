@@ -253,7 +253,8 @@ function HomePanel({
     const fd = new FormData()
     fd.set("homeId", home.id)
     fd.set("photo", new File([blob], "photo.jpg", { type: "image/jpeg" }))
-    const r = await uploadHomePhoto(fd).catch(() => ({ ok: false, message: "Couldn't upload the photo. Please try again.", url: undefined }))
+    // A page left open across an update can't reach the new version: a refresh fixes it.
+    const r = await uploadHomePhoto(fd).catch(() => ({ ok: false, message: "That didn't go through. Refresh the page and upload the photo again.", url: undefined }))
     setPhotoBusy(false)
     if (r.ok && r.url) set("photoUrl", r.url)
     setPhotoMsg(r.ok ? "" : r.message)

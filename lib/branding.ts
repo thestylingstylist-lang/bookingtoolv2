@@ -81,6 +81,9 @@ export async function uploadHomePhoto(userId: string, homeId: string, file: File
   const path = `${userId}/homes/${homeId}-${Date.now()}.jpg`
   const admin = createAdminClient()
   const { error } = await admin.storage.from("branding").upload(path, bytes, { contentType: "image/jpeg", upsert: true })
-  if (error) throw new Error("Couldn't upload the photo. Please try again.")
+  if (error) {
+    console.error("[branding] home photo upload failed:", error.message)
+    throw new Error("Couldn't save the photo just now. Try again in a moment.")
+  }
   return admin.storage.from("branding").getPublicUrl(path).data.publicUrl
 }
