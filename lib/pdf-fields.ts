@@ -25,6 +25,7 @@ export const PDF_AUTO: { key: string; label: string }[] = [
   { key: "property_address", label: "Property address" },
   { key: "offer_amount", label: "Offer amount" },
   { key: "deposit", label: "Deposit" },
+  { key: "down_payment", label: "Down payment" },
   { key: "financing", label: "Financing" },
   { key: "contingencies", label: "Contingencies" },
   { key: "closing_date", label: "Closing date" },

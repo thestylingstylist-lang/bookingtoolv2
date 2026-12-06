@@ -55,6 +55,7 @@ export function OfferForm({
     agentPhone: home.agentPhone,
     amount: "",
     deposit: "",
+    downPayment: "",
     closingOn: "",
     goodDate: "",
     goodTime: "17:00",
@@ -96,6 +97,7 @@ export function OfferForm({
         <div className="grid grid-cols-2 gap-3">
           <label><span className={label}>Offer price</span><input name="amount" inputMode="numeric" value={f.amount} onChange={(e) => set("amount", money(e.target.value))} placeholder="$545,000" className={input} /></label>
           <label><span className={label}>Earnest money</span><input name="deposit" inputMode="numeric" value={f.deposit} onChange={(e) => set("deposit", money(e.target.value))} placeholder="$10,000" className={input} /></label>
+          <label><span className={label}>Down payment</span><input name="down_payment" inputMode="numeric" value={f.downPayment} onChange={(e) => set("downPayment", money(e.target.value))} placeholder="$109,000" className={input} /></label>
           <label><span className={label}>Closing date</span><input name="closingOn" type="date" value={f.closingOn} onChange={(e) => set("closingOn", e.target.value)} className={input} /></label>
           <label className="col-span-2"><span className={label}>Offer good until</span>
             <div className="flex gap-2">

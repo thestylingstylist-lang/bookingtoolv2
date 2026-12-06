@@ -248,6 +248,7 @@ export async function sendOffer(_prev: HomeResult | null, formData: FormData): P
   const amount = num(formData.get("amount"))
   if (!amount) return { ok: false, message: "Add the offer price." }
   const deposit = num(formData.get("deposit"))
+  const downPayment = num(formData.get("down_payment"))
   const financing = FINANCING.includes(s(formData.get("financing"), 20)) ? s(formData.get("financing"), 20) : "Conventional"
   const contingencies = formData.getAll("contingency").map(String).filter((c) => CONTINGENCIES.includes(c))
   const closingOn = s(formData.get("closingOn"), 10) || null
@@ -327,6 +328,7 @@ export async function sendOffer(_prev: HomeResult | null, formData: FormData): P
         property_address: terms.address,
         offer_amount: terms.amount,
         deposit: terms.deposit,
+        down_payment: downPayment ? usd(downPayment) : "",
         financing: terms.financing,
         contingencies: terms.contingencies,
         closing_date: terms.closing,

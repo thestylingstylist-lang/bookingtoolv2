@@ -46,6 +46,7 @@ export type OfferDraft = {
   address: string
   amount: number
   deposit: number | null
+  downPayment: number | null
   financing: string
   contingencies: string[]
   closingOn: string
@@ -194,6 +195,7 @@ const TOOLS: AgentTool[] = [
         address: { type: "string" },
         amount: { type: "number" },
         deposit: { type: "number", description: "Earnest money" },
+        down_payment: { type: "number", description: "The buyer's down payment, in dollars" },
         financing: { type: "string", enum: FINANCING },
         contingencies: { type: "array", items: { type: "string", enum: CONTINGENCIES } },
         closing_date: { type: "string", description: "YYYY-MM-DD" },
@@ -768,6 +770,7 @@ async function prepareOffer(db: SupabaseClient, clientId: string, input: Record<
   const missing: string[] = []
   if (!address) missing.push("the home's address")
   if (!amount) missing.push("the offer price")
+  if (form && (form.fields ?? []).some((f) => f.key === "down_payment") && !num(input.down_payment)) missing.push("the down payment")
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(listingEmail)) missing.push("the seller's agent's email")
   const formMissing = blanksNeeded.filter((b) => !(b.toLowerCase() in givenKeyed))
   if (missing.length || formMissing.length)
@@ -787,6 +790,7 @@ async function prepareOffer(db: SupabaseClient, clientId: string, input: Record<
     address: (home?.address as string) || address,
     amount: amount!,
     deposit: num(input.deposit),
+    downPayment: num(input.down_payment),
     financing,
     contingencies,
     closingOn,
@@ -805,6 +809,7 @@ async function prepareOffer(db: SupabaseClient, clientId: string, input: Record<
     { k: "Home", v: offer.address },
     { k: "Price", v: usd(offer.amount) },
     offer.deposit ? { k: "Earnest money", v: usd(offer.deposit) } : null,
+    offer.downPayment ? { k: "Down payment", v: usd(offer.downPayment) } : null,
     { k: "Financing", v: financing },
     { k: "Contingencies", v: contingencies.join(", ") || "None" },
     closingOn ? { k: "Closing", v: longDate(closingOn) } : null,
