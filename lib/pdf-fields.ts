@@ -29,7 +29,7 @@ export const PDF_AUTO: { key: string; label: string }[] = [
   { key: "contingencies", label: "Contingencies" },
   { key: "closing_date", label: "Closing date" },
   { key: "good_until", label: "Offer good until" },
-  { key: "listing_agent", label: "Listing agent’s name" },
+  { key: "listing_agent", label: "Seller’s agent’s name" },
   // Agreements
   { key: "end_date", label: "Agreement end date" },
   { key: "commission", label: "Commission" },

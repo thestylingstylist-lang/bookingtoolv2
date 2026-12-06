@@ -106,8 +106,8 @@ export default function PdfEditor({ id, title, url, initial, kind: kind0 = "offe
       page,
       x: (e.clientX - r.left) / r.width,
       y: (e.clientY - r.top) / r.height - 0.012,
-      w: 0.3,
-      h: 0.024,
+      w: 0.16,
+      h: 0.022,
       size: 11,
       cover: false,
     }
@@ -121,7 +121,8 @@ export default function PdfEditor({ id, title, url, initial, kind: kind0 = "offe
     const r = box.getBoundingClientRect()
     drag.current = { id: f.id, mode, sx: e.clientX, sy: e.clientY, f: { ...f }, pw: r.width, ph: r.height }
     setSel(f.id)
-    ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+    e.preventDefault()
   }
   function move(e: React.PointerEvent) {
     const d = drag.current
@@ -140,6 +141,32 @@ export default function PdfEditor({ id, title, url, initial, kind: kind0 = "offe
   }
   const up = () => (drag.current = null)
   const patch = (fid: string, p: Partial<PdfField>) => setFields((xs) => xs.map((f) => (f.id === fid ? { ...f, ...p } : f)))
+  // Small, exact moves: arrows move the selected blank, Shift + arrows resize it.
+  const nudge = (fid: string, dx: number, dy: number, resize = false) =>
+    setFields((xs) =>
+      xs.map((f) =>
+        f.id !== fid
+          ? f
+          : resize
+            ? { ...f, w: Math.min(1 - f.x, Math.max(0.03, f.w + dx)), h: Math.min(1 - f.y, Math.max(0.012, f.h + dy)) }
+            : { ...f, x: Math.min(1 - f.w, Math.max(0, f.x + dx)), y: Math.min(1 - f.h, Math.max(0, f.y + dy)) },
+      ),
+    )
+  useEffect(() => {
+    if (!sel) return
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA") return
+      const step = 0.003
+      const m: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }
+      const d = m[e.key]
+      if (!d) return
+      e.preventDefault()
+      nudge(sel, d[0], d[1], e.shiftKey)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [sel])
 
   async function save() {
     setSaved("saving")
@@ -213,14 +240,19 @@ export default function PdfEditor({ id, title, url, initial, kind: kind0 = "offe
                     key={f.id}
                     onPointerDown={(e) => down(e, f, "move")}
                     onClick={(e) => e.stopPropagation()}
-                    className={`absolute flex cursor-move items-center overflow-hidden rounded-[3px] border px-1 text-[10px] leading-none ${
+                    className={`absolute flex cursor-move touch-none select-none items-center overflow-visible rounded-[3px] border px-1 text-[10px] leading-none ${
                       sel === f.id ? "border-lxgold bg-white/90 text-lxgolddeep" : isSignKey(f.key) ? "border-sky-400 bg-sky-50/85 text-sky-800" : isCustom(f.key) ? "border-amber-400 bg-amber-50/85 text-amber-800" : "border-emerald-400 bg-emerald-50/85 text-emerald-800"
                     }`}
                     style={{ left: `${f.x * 100}%`, top: `${f.y * 100}%`, width: `${f.w * 100}%`, height: `${f.h * 100}%` }}
                     title={f.label}
                   >
-                    <span className="truncate">{f.label}</span>
-                    <span onPointerDown={(e) => down(e, f, "size")} className="absolute bottom-0 right-0 h-2 w-2 cursor-nwse-resize bg-lxink" />
+                    <span className="pointer-events-none truncate">{f.label}</span>
+                    {/* Pull this corner to make the blank wider, narrower, taller or shorter. */}
+                    <span
+                      onPointerDown={(e) => down(e, f, "size")}
+                      title="Drag to resize"
+                      className="absolute -bottom-2 -right-2 h-4 w-4 cursor-nwse-resize rounded-full border-2 border-white bg-lxink shadow"
+                    />
                   </div>
                 ))}
             </div>
@@ -266,6 +298,24 @@ export default function PdfEditor({ id, title, url, initial, kind: kind0 = "offe
                   />
                 </label>
               )}
+              <div className="text-sm">
+                <span className="text-lxink/60">Width</span>
+                <input type="range" min={3} max={90} step={0.5} value={Math.round(cur.w * 1000) / 10} onChange={(e) => patch(cur.id, { w: Math.min(1 - cur.x, Number(e.target.value) / 100) })} className="mt-1 w-full accent-[#16151a]" aria-label="Width" />
+                <span className="mt-2 block text-lxink/60">Height</span>
+                <input type="range" min={1.2} max={12} step={0.1} value={Math.round(cur.h * 1000) / 10} onChange={(e) => patch(cur.id, { h: Math.min(1 - cur.y, Number(e.target.value) / 100) })} className="mt-1 w-full accent-[#16151a]" aria-label="Height" />
+              </div>
+              <div className="text-sm">
+                <span className="text-lxink/60">Move it</span>
+                <div className="mt-1 grid w-28 grid-cols-3 gap-1">
+                  <span />
+                  <button type="button" onClick={() => nudge(cur.id, 0, -0.003)} className="rounded border border-lxink/15 py-1" aria-label="Move up">&uarr;</button>
+                  <span />
+                  <button type="button" onClick={() => nudge(cur.id, -0.003, 0)} className="rounded border border-lxink/15 py-1" aria-label="Move left">&larr;</button>
+                  <button type="button" onClick={() => nudge(cur.id, 0, 0.003)} className="rounded border border-lxink/15 py-1" aria-label="Move down">&darr;</button>
+                  <button type="button" onClick={() => nudge(cur.id, 0.003, 0)} className="rounded border border-lxink/15 py-1" aria-label="Move right">&rarr;</button>
+                </div>
+                <p className="mt-1 text-xs text-lxink/45">Or drag it on the form. Arrow keys move it; Shift + arrows resize it.</p>
+              </div>
               <label className="block text-sm">
                 <span className="text-lxink/60">Text size</span>
                 <input type="number" min={6} max={24} value={cur.size} onChange={(e) => patch(cur.id, { size: Number(e.target.value) || 11 })} className="mt-1 w-24 rounded-lg border border-lxink/15 bg-white px-3 py-2" />
@@ -291,7 +341,7 @@ export default function PdfEditor({ id, title, url, initial, kind: kind0 = "offe
           ) : (
             <div className="space-y-3 text-sm text-lxink/65">
               <p className="font-semibold text-lxink">How it works</p>
-              <p>Click anywhere on the form to add a blank, drag it into place, and pull the corner to fit the line.</p>
+              <p>Click anywhere on the form to add a blank, drag it into place, and pull the round corner to fit the line. Select a blank to fine-tune its size and spot here.</p>
               <p><span className="rounded bg-emerald-50 px-1 text-emerald-800">Green</span> blanks fill in on their own. <span className="rounded bg-amber-50 px-1 text-amber-800">Amber</span> ones you type when you send.{kind === "agreement" && <> <span className="rounded bg-sky-50 px-1 text-sky-800">Blue</span> ones are signatures and dates, written in as each person signs.</>}</p>
               <p className="pt-2 text-lxink/45">{fields.length} blank{fields.length === 1 ? "" : "s"} on this form.</p>
               <form
