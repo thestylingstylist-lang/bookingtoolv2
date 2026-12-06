@@ -12,7 +12,7 @@ import { draftAboutFor } from "@/lib/assistant"
 import { ROOMS, isGuided, OPEN_MARK } from "@/lib/rooms"
 import { daysUntil, longDate } from "@/lib/due"
 import { prepareAgreement } from "@/lib/agreement-fill"
-import { customBlanks, type PdfField } from "@/lib/pdf-fields"
+import { customBlanks, type PdfField, BUYER_FIELDS, BUYER_KEYS } from "@/lib/pdf-fields"
 import { loadStepFacts, doneByFacts } from "@/lib/auto-steps"
 
 // The assistant in the chat. Claude gets the tools below and works step by step
@@ -47,6 +47,8 @@ export type OfferDraft = {
   amount: number
   deposit: number | null
   downPayment: number | null
+  // The buyer's details for forms that ask for them (income, net worth, attorney...).
+  buyer: Record<string, string>
   financing: string
   contingencies: string[]
   closingOn: string
@@ -196,6 +198,12 @@ const TOOLS: AgentTool[] = [
         amount: { type: "number" },
         deposit: { type: "number", description: "Earnest money" },
         down_payment: { type: "number", description: "The buyer's down payment, in dollars" },
+        buyer_details: {
+          type: "object",
+          description:
+            "The buyer's details, only for blanks the agent's offer form has: lender (or Cash), annual_income, employment_length, net_worth, liquid_assets, attorney_name, attorney_email, attorney_phone. Read the client's documents first (pre-approval, pay stubs, bank statements) with read_document for what's in them; ask the agent for anything they don't show, one at a time.",
+          properties: Object.fromEntries(BUYER_KEYS.map((k) => [k, { type: "string" }])),
+        },
         financing: { type: "string", enum: FINANCING },
         contingencies: { type: "array", items: { type: "string", enum: CONTINGENCIES } },
         closing_date: { type: "string", description: "YYYY-MM-DD" },
@@ -771,10 +779,19 @@ async function prepareOffer(db: SupabaseClient, clientId: string, input: Record<
   if (!address) missing.push("the home's address")
   if (!amount) missing.push("the offer price")
   if (form && (form.fields ?? []).some((f) => f.key === "down_payment") && !num(input.down_payment)) missing.push("the down payment")
+  // The buyer's details the form asks for: each one comes from the client's documents or the agent.
+  const bd = (input.buyer_details && typeof input.buyer_details === "object" ? input.buyer_details : {}) as Record<string, unknown>
+  const buyerGiven: Record<string, string> = {}
+  for (const b of BUYER_FIELDS) {
+    if (!(form?.fields ?? []).some((f) => f.key === b.key)) continue
+    const v = str(bd[b.key], 200)
+    if (v) buyerGiven[b.key] = v
+    else if (!(b.key === "lender" && str(input.financing) === "Cash")) missing.push(`the ${b.label.toLowerCase().replace("buyer’s ", "buyer's ")}`)
+  }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(listingEmail)) missing.push("the seller's agent's email")
   const formMissing = blanksNeeded.filter((b) => !(b.toLowerCase() in givenKeyed))
   if (missing.length || formMissing.length)
-    return `Still missing: ${[...missing, ...formMissing.map((b) => `"${b}" for the offer form`)].join(", ")}. Ask the agent for all of it in one question. (If the agent says to leave a form blank empty, pass it as an empty string.)`
+    return `Still missing: ${[...missing, ...formMissing.map((b) => `"${b}" for the offer form`)].join(", ")}. First read the client's documents with read_document for any of these they show (income on a pay stub, balances on a bank statement, the lender on a pre-approval), and use what's there. Then ask the agent for whatever is left, in one question. (If the agent says to leave a form blank empty, pass it as an empty string.)`
 
   const financing = FINANCING.includes(str(input.financing)) ? str(input.financing) : "Conventional"
   const contingencies = Array.isArray(input.contingencies) ? (input.contingencies as unknown[]).map(String).filter((x) => CONTINGENCIES.includes(x)) : ["Inspection", "Appraisal", "Mortgage"]
@@ -791,6 +808,7 @@ async function prepareOffer(db: SupabaseClient, clientId: string, input: Record<
     amount: amount!,
     deposit: num(input.deposit),
     downPayment: num(input.down_payment),
+    buyer: buyerGiven,
     financing,
     contingencies,
     closingOn,
@@ -810,6 +828,7 @@ async function prepareOffer(db: SupabaseClient, clientId: string, input: Record<
     { k: "Price", v: usd(offer.amount) },
     offer.deposit ? { k: "Earnest money", v: usd(offer.deposit) } : null,
     offer.downPayment ? { k: "Down payment", v: usd(offer.downPayment) } : null,
+    ...BUYER_FIELDS.filter((b) => offer.buyer[b.key]).map((b) => ({ k: b.label, v: offer.buyer[b.key] })),
     { k: "Financing", v: financing },
     { k: "Contingencies", v: contingencies.join(", ") || "None" },
     closingOn ? { k: "Closing", v: longDate(closingOn) } : null,

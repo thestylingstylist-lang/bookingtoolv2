@@ -1,11 +1,12 @@
 "use client"
 
+import { BUYER_FIELDS } from "@/lib/pdf-fields"
 import { useActionState, useEffect, useState } from "react"
 import { sendOffer, followUpOffer, type HomeResult } from "./homes-actions"
 
 export type DocView = { id: string; title: string }
 // The agent's own PDF offer form, and the blanks they type in when sending.
-export type FormView = { id: string; title: string; custom: string[] }
+export type FormView = { id: string; title: string; custom: string[]; keys?: string[] }
 export type OfferView = {
   id: string
   amount: string
@@ -151,6 +152,16 @@ export function OfferForm({
               ))}
               <option value="">Don&rsquo;t attach a form</option>
             </select>
+            {form && BUYER_FIELDS.some((b) => form.keys?.includes(b.key)) && (
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                {BUYER_FIELDS.filter((b) => form.keys?.includes(b.key)).map((b) => (
+                  <label key={b.key}>
+                    <span className={label}>{b.label}</span>
+                    <input name={`buyer:${b.key}`} inputMode={b.money ? "numeric" : undefined} placeholder={b.hint ?? (b.money ? "$" : "")} className={input} />
+                  </label>
+                ))}
+              </div>
+            )}
             {form && form.custom.length > 0 && (
               <div className="mt-3 grid grid-cols-2 gap-3">
                 {form.custom.map((k) => (

@@ -137,6 +137,7 @@ export async function sendOfferFromChat(clientId: string, o: OfferDraft): Promis
   f.set("amount", String(o.amount))
   if (o.deposit) f.set("deposit", String(o.deposit))
   if (o.downPayment) f.set("down_payment", String(o.downPayment))
+  for (const [k, v] of Object.entries(o.buyer ?? {})) f.set(`buyer:${k}`, v)
   f.set("financing", o.financing)
   for (const c of o.contingencies) f.append("contingency", c)
   f.set("closingOn", o.closingOn)

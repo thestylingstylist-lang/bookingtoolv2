@@ -354,6 +354,7 @@ export default async function ClientJacket({
     id: f.id,
     title: f.title,
     custom: customBlanks(f.fields ?? []),
+    keys: [...new Set((f.fields ?? []).map((x) => x.key))],
   }))
 
   const name = `${client.first_name} ${client.last_name}`.trim() || "Client"

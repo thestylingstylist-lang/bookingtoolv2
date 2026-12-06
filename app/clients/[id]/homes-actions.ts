@@ -10,6 +10,7 @@ import { sendEmail } from "@/lib/email"
 import { agentCard } from "@/lib/agent-card"
 import { offerEmail, type OfferTerms } from "@/lib/offer-email"
 import { fillPdf } from "@/lib/pdf-fill"
+import { BUYER_FIELDS } from "@/lib/pdf-fields"
 import { isCustom, type PdfField } from "@/lib/pdf-fields"
 import { readListing } from "@/lib/listing-preview"
 import { uploadHomePhoto as storeHomePhoto } from "@/lib/branding"
@@ -329,6 +330,8 @@ export async function sendOffer(_prev: HomeResult | null, formData: FormData): P
         offer_amount: terms.amount,
         deposit: terms.deposit,
         down_payment: downPayment ? usd(downPayment) : "",
+        // The buyer's details, as typed for this offer.
+        ...buyerValues(formData, { amount, downPayment, financing }),
         financing: terms.financing,
         contingencies: terms.contingencies,
         closing_date: terms.closing,
@@ -439,4 +442,24 @@ export async function removeHomePhoto(homeId: string): Promise<{ ok: boolean; me
   if (error) return { ok: false, message: "Couldn't remove the photo. Please try again." }
   revalidatePath(`/clients/${home.client_id}`)
   return { ok: true, message: "Removed." }
+}
+
+// The buyer's details for forms that ask for them. Money is written as dollars; the amount of
+// financing and the YES/NO boxes are worked out from the price, down payment and financing.
+function buyerValues(formData: FormData, o: { amount: number; downPayment: number | null; financing: string }): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const b of BUYER_FIELDS) {
+    const v = String(formData.get(`buyer:${b.key}`) ?? "").trim().slice(0, 200)
+    if (!v) continue
+    const n = Number(v.replace(/[^0-9.]/g, ""))
+    out[b.key] = b.money && n ? usd(n) : v
+  }
+  const cash = /cash/i.test(o.financing)
+  out.financing_yes = cash ? "" : "X"
+  out.financing_no = cash ? "X" : ""
+  if (cash) {
+    out.financing_amount = "None"
+    if (!out.lender) out.lender = "Cash"
+  } else if (o.downPayment && o.amount > o.downPayment) out.financing_amount = usd(o.amount - o.downPayment)
+  return out
 }

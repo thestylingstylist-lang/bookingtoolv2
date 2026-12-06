@@ -31,6 +31,18 @@ export const PDF_AUTO: { key: string; label: string }[] = [
   { key: "closing_date", label: "Closing date" },
   { key: "good_until", label: "Offer good until" },
   { key: "listing_agent", label: "Seller’s agent’s name" },
+  // The buyer's details, on forms that ask for them
+  { key: "financing_yes", label: "Contingent on financing: YES box" },
+  { key: "financing_no", label: "Contingent on financing: NO box" },
+  { key: "financing_amount", label: "Amount of financing" },
+  { key: "lender", label: "Mortgage company" },
+  { key: "annual_income", label: "Total annual compensation" },
+  { key: "employment_length", label: "Length of employment" },
+  { key: "net_worth", label: "Estimated net worth" },
+  { key: "liquid_assets", label: "Liquid assets" },
+  { key: "attorney_name", label: "Buyer’s attorney name" },
+  { key: "attorney_email", label: "Buyer’s attorney email" },
+  { key: "attorney_phone", label: "Buyer’s attorney phone" },
   // Agreements
   { key: "end_date", label: "Agreement end date" },
   { key: "commission", label: "Commission" },
@@ -48,6 +60,20 @@ export const PDF_SIGN: { key: string; label: string }[] = [
   { key: "sig_broker_date", label: "Broker’s signing date" },
 ]
 export const isSignKey = (key: string) => key.startsWith("sig_")
+
+// Buyer details typed in for each offer (by the agent, or by Diana from the client's documents).
+// Amount of financing and the YES/NO boxes are worked out from the price, down payment and financing.
+export const BUYER_FIELDS: { key: string; label: string; money?: boolean; hint?: string }[] = [
+  { key: "lender", label: "Mortgage company", hint: "Cash, or the lender’s name" },
+  { key: "annual_income", label: "Total annual compensation", money: true },
+  { key: "employment_length", label: "Length of employment", hint: "e.g. 6 years" },
+  { key: "net_worth", label: "Estimated net worth", money: true },
+  { key: "liquid_assets", label: "Liquid assets", money: true },
+  { key: "attorney_name", label: "Buyer’s attorney name" },
+  { key: "attorney_email", label: "Buyer’s attorney email" },
+  { key: "attorney_phone", label: "Buyer’s attorney phone" },
+]
+export const BUYER_KEYS = BUYER_FIELDS.map((b) => b.key)
 
 export const isCustom = (key: string) => key.startsWith("custom:")
 export const labelFor = (key: string) => (isCustom(key) ? key.slice(7) : [...PDF_AUTO, ...PDF_SIGN].find((a) => a.key === key)?.label ?? key)

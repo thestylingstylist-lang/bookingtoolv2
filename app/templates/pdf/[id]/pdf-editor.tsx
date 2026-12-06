@@ -10,6 +10,32 @@ import { savePdfFields, deletePdfTemplate, setPdfKind } from "../../pdf-actions"
 type PageInfo = { w: number; h: number; url: string }
 type PdfJs = typeof import("pdfjs-dist")
 const VIEW_W = 720
+// Wording printed on forms, and the blank that goes after it. true = the label is a whole cell.
+const LABELS: [string, string, boolean][] = [
+  ["formal purchase offer -", "date", false],
+  ["date:", "date", false],
+  ["dear", "listing_agent", false],
+  ["re:", "property_address", false],
+  ["located at", "property_address", false],
+  ["my client,", "client_name", false],
+  ["informed that the", "client_name", false],
+  ["following offer of", "offer_amount", false],
+  ["purchase price:", "offer_amount", false],
+  ["down payment:", "down_payment", false],
+  ["deposit:", "deposit", false],
+  ["commission of", "commission", false],
+  ["current address", "client_address", true],
+  ["name", "client_name", true],
+  ["amount of financing", "financing_amount", true],
+  ["mortgage company", "lender", true],
+  ["total annual compensation", "annual_income", true],
+  ["length of employment", "employment_length", true],
+  ["estimated net worth", "net_worth", true],
+  ["liquid assets", "liquid_assets", true],
+  ["attorney name", "attorney_name", true],
+  ["attorney email address", "attorney_email", true],
+  ["attorney phone number", "attorney_phone", true],
+]
 const uid = () => Math.random().toString(36).slice(2, 10)
 
 export default function PdfEditor({ id, title, url, initial, kind: kind0 = "offer", assistantName = "Diana" }: { id: string; title: string; url: string; initial: PdfField[]; kind?: "offer" | "agreement"; assistantName?: string }) {
@@ -17,7 +43,20 @@ export default function PdfEditor({ id, title, url, initial, kind: kind0 = "offe
   const [kindErr, setKindErr] = useState("")
   const router = useRouter()
   const [pages, setPages] = useState<PageInfo[]>([])
+  // Blanks placed but not saved yet come back after a refresh.
+  const draftKey = `mb-pdf-fields:${id}`
   const [fields, setFields] = useState<PdfField[]>(initial)
+  useEffect(() => {
+    try {
+      const d = localStorage.getItem(draftKey)
+      if (d) setFields(JSON.parse(d) as PdfField[])
+    } catch {}
+  }, [draftKey])
+  useEffect(() => {
+    try {
+      localStorage.setItem(draftKey, JSON.stringify(fields))
+    } catch {}
+  }, [draftKey, fields])
   const [sel, setSel] = useState<string | null>(null)
   const [state, setState] = useState<"loading" | "ready" | "error">("loading")
   const [saved, setSaved] = useState<"" | "saving" | "saved" | "error">("")
@@ -90,6 +129,67 @@ export default function PdfEditor({ id, title, url, initial, kind: kind0 = "offe
           const dup = fields.concat(add).some((f) => f.page === i && Math.abs(f.x - nf.x) < 0.01 && Math.abs(f.y - nf.y) < 0.01)
           if (!dup) add.push(nf)
         }
+      }
+    }
+    // Labels printed on the form, like "Date:", "Dear" or "Liquid Assets": the blank goes right after.
+    for (let i = 0; i < pages.length; i++) {
+      const p = await d.getPage(i + 1)
+      const { w: W, h: H } = pages[i]
+      const tc = await p.getTextContent()
+      const items = tc.items.filter((it): it is Extract<typeof it, { str: string }> => "str" in it && !!it.str.trim())
+      const hits: { key: string; x: number; top: number; fs: number; left: number }[] = []
+      for (const it of items) {
+        const str = it.str
+        const fs = Math.hypot(it.transform[2], it.transform[3]) || it.height || 11
+        const charW = it.width / Math.max(1, str.length)
+        const low = str.toLowerCase()
+        for (const [phrase, key, whole] of LABELS) {
+          const at = low.indexOf(phrase)
+          if (at < 0) continue
+          // Whole-cell labels ("Name") must be the entire text; phrases ("located at") can sit mid-line,
+          // but only where the line ends there or a gap follows.
+          const rest = low.slice(at + phrase.length)
+          if (whole && (low.replace(/[:\s]+$/, "").trim() !== phrase.replace(/:$/, "") || it.transform[4] > W * 0.4)) continue
+          // A phrase must end at a word break ("located at" then a space or the line's end).
+          if (!whole && rest && !/^[\s:,]/.test(rest)) continue
+          const end = it.transform[4] + (at + phrase.length) * charW
+          hits.push({ key, x: end + fs * 0.6, top: H - (it.transform[5] + fs * 0.95), fs, left: it.transform[4] })
+          break
+        }
+        // A YES or NO box for financing: mark the box just before the word.
+        if (/^\s*(yes|no)\s*$/i.test(str)) {
+          const yes = /yes/i.test(str)
+          hits.push({ key: yes ? "financing_yes" : "financing_no", x: it.transform[4] - fs * 1.1, top: H - (it.transform[5] + fs * 0.95), fs, left: -1 })
+        }
+      }
+      // Rows of a table (labels lined up on the left): their blanks line up in one column.
+      const rows = hits.filter((h) => h.left >= 0)
+      const byLeft = new Map<number, typeof rows>()
+      for (const h of rows) {
+        const k = Math.round(h.left / 4)
+        byLeft.set(k, [...(byLeft.get(k) ?? []), h])
+      }
+      for (const group of byLeft.values()) {
+        if (group.length < 3) continue
+        const col = Math.max(...group.map((g) => g.x)) + 12
+        for (const g of group) g.x = col
+      }
+      for (const h of hits) {
+        const box = h.key === "financing_yes" || h.key === "financing_no"
+        const nf: PdfField = {
+          id: uid(),
+          key: h.key,
+          label: labelFor(h.key),
+          page: i,
+          x: Math.max(0, h.x / W),
+          y: Math.max(0, h.top / H),
+          w: box ? (h.fs * 1.1) / W : Math.min(0.32, Math.max(0.12, (W * 0.9 - h.x) / W)),
+          h: (h.fs * 1.3) / H,
+          size: Math.round(Math.min(13, Math.max(8, h.fs))),
+          cover: h.key === "lender",
+        }
+        const dup = fields.concat(add).some((f) => f.page === i && (f.key === nf.key ? Math.abs(f.y - nf.y) < 0.02 : Math.abs(f.x - nf.x) < 0.01 && Math.abs(f.y - nf.y) < 0.01))
+        if (!dup) add.push(nf)
       }
     }
     setFields((x) => [...x, ...add])
@@ -172,6 +272,10 @@ export default function PdfEditor({ id, title, url, initial, kind: kind0 = "offe
     setSaved("saving")
     const r = await savePdfFields(id, fields).catch(() => ({ ok: false }))
     setSaved(r.ok ? "saved" : "error")
+    if (r.ok)
+      try {
+        localStorage.removeItem(draftKey)
+      } catch {}
   }
 
   const cur = fields.find((f) => f.id === sel) ?? null
@@ -219,7 +323,7 @@ export default function PdfEditor({ id, title, url, initial, kind: kind0 = "offe
       </div>
       {found && <p className="mt-3 text-sm text-lxgolddeep">{found}</p>}
       {saved === "saved" && <p className="mt-3 text-sm text-green-700">{kind === "agreement" ? `Saved. ${assistantName} uses this form for your client agreements.` : "Saved. Pick this form when you send an offer."}</p>}
-      {saved === "error" && <p className="mt-3 text-sm text-red-700">That didn’t save. Try again.</p>}
+      {saved === "error" && <p className="mt-3 text-sm text-red-700">That didn’t save. Refresh the page and press Save again; your blanks come back.</p>}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="space-y-6" onPointerMove={move} onPointerUp={up}>
