@@ -75,14 +75,6 @@ export async function finishUpload(
     .eq("id", docId)
   if (error) return { ok: false }
 
-  // Drop a note in the conversation so the realtor sees it came in.
-  await found.admin.from("messages").insert({
-    agent_id: found.client.agent_id,
-    client_id: found.client.id,
-    sender: "client",
-    body: `Uploaded: ${found.doc.title}`,
-  })
-
   // Every document for its step is in: the step is done.
   const cid = found.client.id as string
   const [{ data: rest }, { data: stepRows }, docSteps] = await Promise.all([

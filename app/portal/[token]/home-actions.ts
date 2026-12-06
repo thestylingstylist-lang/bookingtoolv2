@@ -69,13 +69,6 @@ export async function askForOffer(_: PortalHomeResult | null, formData: FormData
   if (error) return { ok: false, message: "That didn't go through. Please try again." }
 
   const street = (home.address as string).split(",")[0]
-  await admin.from("messages").insert({
-    agent_id: client.agent_id,
-    client_id: client.id,
-    sender: "client",
-    body: `I'd like to make an offer on ${street}.`,
-  })
-
   await recordActivity(admin, {
     agentId: client.agent_id as string,
     clientId: client.id as string,

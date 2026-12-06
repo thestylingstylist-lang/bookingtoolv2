@@ -39,13 +39,6 @@ export async function signDocument(formData: FormData): Promise<void> {
   if (error) redirect(`/sign/${token}?error=save`)
   if (!updated || updated.length === 0) redirect(`/sign/${token}`)
 
-  await admin.from("messages").insert({
-    agent_id: doc.agent_id,
-    client_id: doc.client_id,
-    sender: "client",
-    body: `Signed the ${doc.title}.`,
-  })
-
   const host = h.get("x-forwarded-host") ?? h.get("host")
   const proto = h.get("x-forwarded-proto") ?? "https"
   // Everyone has signed: keep the final PDF in the client's file and send both sides a copy.
