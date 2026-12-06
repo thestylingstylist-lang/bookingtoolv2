@@ -610,9 +610,18 @@ export async function runOp(ctx: Ctx, name: string, input: Record<string, unknow
     }
 
     case "list_templates": {
-      const { data: t } = await db.from("document_templates").select("id, title").eq("agent_id", agentId)
-      const { data: p } = await db.from("pdf_templates").select("id, title, kind").eq("agent_id", agentId)
-      return JSON.stringify({ written: t ?? [], pdf: p ?? [] })
+      // Everything the agent has added: written templates, their own PDF forms with the blanks
+      // marked on each, and the documents they uploaded for the team.
+      const [{ data: t }, { data: p }, docs] = await Promise.all([
+        db.from("document_templates").select("id, title, body").eq("agent_id", agentId),
+        db.from("pdf_templates").select("id, title, kind, fields").eq("agent_id", agentId),
+        db.from("onboarding_docs").select("title, file_name, uploaded_at, template_built").eq("agent_id", agentId).then((r) => r.data ?? [], () => []),
+      ])
+      return JSON.stringify({
+        written: (t ?? []).map((x) => ({ id: x.id, title: x.title, blanks: [...new Set(String(x.body ?? "").match(/\[\[([^\]]+)\]\]/g) ?? [])].map((b) => b.slice(2, -2)), opening: String(x.body ?? "").slice(0, 400) })),
+        pdf_forms: (p ?? []).map((x) => ({ id: x.id, title: x.title, for: x.kind === "agreement" ? "client agreements" : "offers", blanks_marked: [...new Set(((x.fields as { label?: string }[]) ?? []).map((f) => f.label).filter(Boolean))] })),
+        uploaded_for_team: (docs as { title: string; file_name: string | null; uploaded_at: string | null; template_built: boolean | null }[]).map((d) => ({ title: d.title, file: d.file_name, uploaded: !!d.uploaded_at, set_up: !!d.template_built })),
+      })
     }
 
     case "add_home": {
