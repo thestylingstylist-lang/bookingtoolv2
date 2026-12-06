@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { usePathname, useRouter } from "next/navigation"
-import { askMarvberry, sendFromChat, addShowingFromChat, assistantName, sendAgreementFromChat, sendPdfAgreementFromChat, previewPdfAgreement, sendOfferFromChat, sendMeetingFromChat, confirmOp, loadConversation, endChat, chatHistory, chatFromHistory } from "./assistant-actions"
+import { askMarvberry, sendFromChat, addShowingFromChat, assistantName, sendAgreementFromChat, sendPdfAgreementFromChat, previewPdfAgreement, startChatUpload, sendOfferFromChat, sendMeetingFromChat, confirmOp, loadConversation, endChat, chatHistory, chatFromHistory } from "./assistant-actions"
 import type { ChatAnswer, ChatCard } from "@/lib/agent-chat"
 import { cleanDoc, leftoverBlanks, listLabels } from "@/lib/doc-text"
 
@@ -14,6 +14,7 @@ export const ASK_EVENT = "mb-ask"
 export const GUIDED_EVENT = "mb-guided"
 import { OPEN_MARK } from "@/lib/rooms"
 import PdfPages from "./pdf-pages"
+import { createClient as createSupabase } from "@supabase/supabase-js"
 const START_CHIPS = ["What’s waiting on me?", "Prepare an agreement", "Prepare an offer", "Send a client an update"]
 
 type Line = { id: number; me: boolean; text: string; cards?: ChatCard[]; chips?: string[] }
@@ -101,6 +102,33 @@ export default function Assistant({ onOpenChange }: { onOpenChange?: (open: bool
   useEffect(() => {
     assistantName().then(setName).catch(() => {})
   }, [])
+
+  // A file dropped into the chat: uploaded privately, then sent to Diana with the message.
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [uploading, setUploading] = useState(false)
+  async function attach(f: File) {
+    setUploading(true)
+    try {
+      const st = await startChatUpload(f.name, f.size, f.type)
+      if (!st.ok) {
+        setLines((x) => [...x, { id: Date.now(), me: false, text: st.error }])
+        return
+      }
+      const sb = createSupabase(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
+      const { error } = await sb.storage.from("client-docs").uploadToSignedUrl(st.path, st.token, f, { contentType: f.type || "application/octet-stream" })
+      if (error) {
+        setLines((x) => [...x, { id: Date.now(), me: false, text: "That file didn’t upload. Try again." }])
+        return
+      }
+      const said = draft.trim()
+      setDraft("")
+      ask(`${said ? said + "\n" : ""}[Attached: ${f.name} | ${st.path}]`)
+    } catch {
+      setLines((x) => [...x, { id: Date.now(), me: false, text: "That file didn’t upload. Try again." }])
+    } finally {
+      setUploading(false)
+    }
+  }
 
   async function ask(text: string) {
     const t = text.trim()
@@ -212,7 +240,7 @@ export default function Assistant({ onOpenChange }: { onOpenChange?: (open: bool
           <div className="mba-feed">
             <p className="mba-read">{reading.title}</p>
             {reading.lines.filter((l) => l.text !== OPEN_MARK).map((l, i) => (
-              <p key={i} className={`b ${l.me ? "me" : "bot"}`}>{l.me ? l.text : <Plain text={l.text} />}</p>
+              <p key={i} className={`b ${l.me ? "me" : "bot"}`}>{l.me ? <Mine text={l.text} /> : <Plain text={l.text} />}</p>
             ))}
           </div>
         )}
@@ -239,7 +267,7 @@ export default function Assistant({ onOpenChange }: { onOpenChange?: (open: bool
           )}
           {lines.filter((l) => l.text !== OPEN_MARK).map((l) => (
             <div key={l.id} className="mba-line">
-              <p className={`b ${l.me ? "me" : "bot"}`}>{l.me ? l.text : <Plain text={l.text} />}</p>
+              <p className={`b ${l.me ? "me" : "bot"}`}>{l.me ? <Mine text={l.text} /> : <Plain text={l.text} />}</p>
               {l.cards?.map((c, i) => <Card key={i} card={c} close={() => show(false)} />)}
               {l.chips && (
                 <div className="chips">
@@ -261,6 +289,27 @@ export default function Assistant({ onOpenChange }: { onOpenChange?: (open: bool
             ask(draft)
           }}
         >
+          <button
+            type="button"
+            className="clip"
+            aria-label="Attach a file"
+            title="Attach a file"
+            disabled={uploading || thinking}
+            onClick={() => fileRef.current?.click()}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden><path d="M21 11.5 12.6 19.9a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" /></svg>
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            hidden
+            accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.heic,.doc,.docx,application/pdf,image/*"
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ""
+              if (f) attach(f)
+            }}
+          />
           <textarea
             ref={input}
             rows={1}
@@ -279,6 +328,25 @@ export default function Assistant({ onOpenChange }: { onOpenChange?: (open: bool
           </button>
         </form>
       </aside>
+    </>
+  )
+}
+
+// The agent's own message: an attached file shows as its name, not the note behind it.
+function Mine({ text }: { text: string }) {
+  const parts = text.split(/\[Attached: ([^|\]]+) \| [^\]]+\]/)
+  return (
+    <>
+      {parts.map((p, i) =>
+        i % 2 ? (
+          <span key={i} className="att">
+            <svg viewBox="0 0 24 24" aria-hidden><path d="M21 11.5 12.6 19.9a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" /></svg>
+            {p.trim()}
+          </span>
+        ) : (
+          p.trim() && <span key={i}>{p.trim()}</span>
+        ),
+      )}
     </>
   )
 }
@@ -711,6 +779,11 @@ const CSS = `
 .mba-input textarea{flex:1;font:inherit;font-size:14px;line-height:1.45;border:0;outline:none;resize:none;max-height:120px;padding:6px 0;background:transparent;color:#16151a}
 .mba-input button{width:34px;height:34px;border-radius:50%;border:0;background:#16151a;color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
 .mba-input button:disabled{opacity:.35;cursor:default}
+.mba-input button.clip{background:transparent;color:#16151a;width:30px;height:34px;margin-left:-8px}
+.mba-input button.clip svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.b.me .att{display:inline-flex;align-items:center;gap:6px;margin-top:2px;font-size:13px;opacity:.9}
+.b.me .att svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6}
+.b.me span+span{display:block}
 .mba-fab{position:fixed;right:22px;bottom:22px;z-index:55;width:60px;height:60px;border-radius:50%;border:1px solid rgba(22,21,26,.06);background:#fff;box-shadow:0 14px 34px -14px rgba(188,85,158,.55);display:grid;place-items:center;cursor:pointer;transition:transform .2s}
 .mba-fab:hover{transform:translateY(-2px)}
 .mba-fab img{width:42px;height:42px;object-fit:contain;animation:mbaFloat 5s ease-in-out infinite}

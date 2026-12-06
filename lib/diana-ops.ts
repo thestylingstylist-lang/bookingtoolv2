@@ -1,4 +1,5 @@
 import "server-only"
+import { AGREEMENT_LENGTHS } from "@/lib/agreement"
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { BUY_PHASES, SELL_PHASES, journeyOf, stageLabel, type Phase } from "@/lib/phases"
@@ -24,7 +25,9 @@ import { sendPortalLink } from "@/app/clients/[id]/portal-actions"
 import { saveAccount } from "@/app/settings/actions"
 import { saveMeetingLengths } from "@/app/settings/meeting-actions"
 import { saveNotifySettings } from "@/app/notify-actions"
-import { markReplied, makeClient, saveCardDetails } from "@/app/dashboard/card-actions"
+import { markReplied, makeClient, saveCardDetails, saveGuide } from "@/app/dashboard/card-actions"
+import { setFollowUp } from "@/app/clients/[id]/activity-actions"
+import { rescheduleBooking } from "@/app/manage/[token]/actions"
 import { sendNudge } from "@/app/dashboard/nudge-actions"
 import { draftReply, draftReminder } from "@/app/clients/[id]/draft-actions"
 import { sendSupportMessage } from "@/app/support-actions"
@@ -179,7 +182,7 @@ export const OPS_TOOLS: AgentTool[] = [
   },
   {
     name: "update_home",
-    description: "Update a home: notes, listing link, the seller's agent's details, a showing date and time, or set it active or passed. To change its address (any part, including the zip), use propose with action edit_home_address, never remove and re-add.",
+    description: "Update a home on the client's showings list: the client's card (price, beds, baths, photo link, the agent's note to the client), notes, listing link, the seller's agent's details, a showing date and time, or set it active or passed. To change its address (any part, including the zip), use propose with action edit_home_address, never remove and re-add.",
     input_schema: obj(
       {
         client_id: id(),
@@ -190,6 +193,11 @@ export const OPS_TOOLS: AgentTool[] = [
         agent_email: id(),
         agent_phone: id(),
         agent_brokerage: id(),
+        price: { type: "number", description: "Asking price, on the client's card" },
+        beds: { type: "number" },
+        baths: { type: "number" },
+        photo_url: id("A photo link for the client's card"),
+        client_note: id("The agent's note to the client, on the card"),
         show_date: id("YYYY-MM-DD"),
         show_time: id("HH:MM, 24-hour"),
         status: { type: "string", enum: ["active", "passed"] },
@@ -273,7 +281,7 @@ export const OPS_TOOLS: AgentTool[] = [
   {
     name: "propose",
     description:
-      "Anything that sends, notifies a client, deletes or changes a home's address waits for the agent's yes. This shows the agent a card to approve. Actions: send_document (template_id), resend_document (document_id), send_suite_link, follow_up_offer (offer_id, message), support_message (message), delete_client, delete_booking (booking_id), delete_note (note_id), delete_step (step_id), reopen_step (step_id: a finished step goes back to open; reopening Agreement signed marks the signed agreement Replaced), redo_document (document_id: a signed document is kept, marked Replaced, and a new one can be prepared), delete_collected (doc_id), delete_template (template_id), remove_home (home_id), edit_home_address (home_id with address, or zip when only the zip changes; client_view_only true when the agent says to change only what the client sees), delete_open_house (open_house_id), delete_sale_offer (sale_offer_id), delete_event (event_id).",
+      "Anything that sends, notifies a client, deletes or changes a home's address waits for the agent's yes. This shows the agent a card to approve. Actions: send_document (template_id), resend_document (document_id), send_suite_link, follow_up_offer (offer_id, message), support_message (message), delete_client, delete_booking (booking_id), delete_note (note_id), delete_step (step_id), reopen_step (step_id: a finished step goes back to open; reopening Agreement signed marks the signed agreement Replaced), redo_document (document_id: a signed document is kept, marked Replaced, and a new one can be prepared), delete_collected (doc_id), delete_template (template_id), remove_home (home_id), edit_home_address (home_id with address, or zip when only the zip changes; client_view_only true when the agent says to change only what the client sees), delete_open_house (open_house_id), delete_sale_offer (sale_offer_id), delete_event (event_id), delete_offer (offer_id: an offer entered by mistake), move_booking (booking_id and new_start as YYYY-MM-DDTHH:MM in the agent's time; the client gets an email with the new time).",
     input_schema: obj(
       {
         action: {
@@ -297,6 +305,8 @@ export const OPS_TOOLS: AgentTool[] = [
             "delete_open_house",
             "delete_sale_offer",
             "delete_event",
+            "delete_offer",
+            "move_booking",
           ],
         },
         client_id: id(),
@@ -311,6 +321,7 @@ export const OPS_TOOLS: AgentTool[] = [
         address: id("edit_home_address: the full new address, street, town, state and zip"),
         zip: id("edit_home_address: just the new zip, when only the zip changes"),
         client_view_only: { type: "boolean", description: "edit_home_address: true when the agent says to change only what the client sees" },
+        new_start: id("move_booking: YYYY-MM-DDTHH:MM, the agent's local time"),
         open_house_id: id(),
         sale_offer_id: id(),
         event_id: id(),
@@ -334,6 +345,9 @@ export const OPS_TOOLS: AgentTool[] = [
       public_email: id(),
       public_phone: id(),
       business_name: id("Brokerage"),
+      agreement_days: { type: "number", description: "How long the agent's agreements run, in days: 30, 60, 90, 180 or 365" },
+      agreement_exclusive: { type: "boolean", description: "true for exclusive agreements, false for non-exclusive" },
+      default_commission: id("The agent's usual commission, as they write it, e.g. 2.5% or 2% of the purchase price"),
       company_name: id("The agent's own business name, if different from the brokerage"),
       broker_name: id("The agent's broker (the person who co-signs their agreements)"),
       broker_email: id("The broker's email"),
@@ -353,8 +367,18 @@ export const OPS_TOOLS: AgentTool[] = [
   },
   {
     name: "update_card",
-    description: "The agent's digital card: service areas, office address, website, Instagram. Only the fields given change.",
-    input_schema: obj({ areas: id(), address: id(), website: id(), instagram: id() }),
+    description: "The agent's digital card: service areas, office address, website, Instagram, and the free guide clients can get from it (a title and a link; remove_guide true takes it off). Only the fields given change.",
+    input_schema: obj({ areas: id(), address: id(), website: id(), instagram: id(), guide_title: id(), guide_url: id("Full link, starting with https://"), remove_guide: { type: "boolean" } }),
+  },
+  {
+    name: "set_follow_up",
+    description: "Keep a client for follow-up (on true), or mark the follow-up done (on false). It's the same as Keep for follow-up on their file.",
+    input_schema: obj({ client_id: id(), on: { type: "boolean" } }, ["client_id", "on"]),
+  },
+  {
+    name: "move_step",
+    description: "Move one of a client's steps up or down in its list.",
+    input_schema: obj({ client_id: id(), step_id: id(), direction: { type: "string", enum: ["up", "down"] } }, ["client_id", "step_id", "direction"]),
   },
 ]
 
@@ -377,6 +401,8 @@ const NEEDS_CLIENT = new Set([
   "record_offer_received",
   "draft_reply",
   "draft_reminder",
+  "set_follow_up",
+  "move_step",
 ])
 
 // ---------------------------------------------------------------- the file
@@ -388,7 +414,7 @@ export async function clientDetails(ctx: Ctx, clientId: string): Promise<string>
     db.from("steps").select("id, title, owner, due_on, done, phase").eq("client_id", clientId).order("position").limit(80),
     db.from("documents").select("id, title, kind, status, signed_at").eq("client_id", clientId).order("created_at", { ascending: false }).limit(12),
     db.from("collected_docs").select("id, title, received").eq("client_id", clientId).limit(30),
-    db.from("homes").select("id, address, status, agent_name, agent_email, showing_at, notes, listing_url").eq("client_id", clientId).limit(20),
+    db.from("homes").select("id, address, status, agent_name, agent_email, agent_phone, agent_brokerage, showing_at, notes, listing_url").eq("client_id", clientId).limit(20),
     db.from("home_offers").select("id, amount, status, created_at, home_id").eq("client_id", clientId).order("created_at", { ascending: false }).limit(10),
     db.from("client_notes").select("id, body, created_at").eq("client_id", clientId).order("created_at", { ascending: false }).limit(10),
     db.from("events").select("id, kind, place, starts_at").eq("client_id", clientId).gte("ends_at", new Date().toISOString()).order("starts_at").limit(10),
@@ -417,6 +443,7 @@ export async function clientDetails(ctx: Ctx, clientId: string): Promise<string>
   const steps = withFacts((rawSteps ?? []) as { id: string; title: string; owner: string; due_on: string | null; done: boolean; phase: string }[], await loadStepFacts(db, clientId))
   // What the client sees for each home, when the agent set it to differ (read apart: a later update).
   const { data: shownRows } = await db.from("homes").select("id, client_address").eq("client_id", clientId).limit(20)
+  const cards = await homeCards(db, clientId)
   const shownAs = new Map(((shownRows ?? []) as { id: string; client_address: string | null }[]).map((r) => [r.id, (r.client_address || "").trim()]))
   // Seller fields arrive with a later update; read apart.
   const { data: sell } = await db.from("clients").select("sell_phase, sale_address, sale_price, sale_listed_on, sale_url, private_showings").eq("id", clientId).maybeSingle()
@@ -454,7 +481,17 @@ export async function clientDetails(ctx: Ctx, clientId: string): Promise<string>
     from_client: fromClient,
     documents: (docs ?? []).map((d) => ({ id: d.id, title: d.title, status: replacedDocs.has(d.id as string) ? "replaced (kept in the file; a new one can be prepared)" : d.status, signed: d.signed_at ? String(d.signed_at).slice(0, 10) : "" })),
     to_collect: (collected ?? []).map((d) => ({ id: d.id, title: d.title, received: d.received })),
-    homes: (homes ?? []).map((h) => ({ id: h.id, address: h.address, ...(shownAs.get(h.id) ? { client_sees: shownAs.get(h.id) } : {}), status: h.status, sellers_agent: [h.agent_name, h.agent_email].filter(Boolean).join(", "), showing: h.showing_at ? when(h.showing_at) : "", notes: h.notes })),
+    homes: (homes ?? []).map((h) => ({
+      id: h.id,
+      address: h.address,
+      ...(shownAs.get(h.id) ? { client_sees: shownAs.get(h.id) } : {}),
+      status: h.status,
+      clients_card: cards.get(h.id) ?? {},
+      sellers_agent: [h.agent_name, h.agent_brokerage, h.agent_email, h.agent_phone].filter(Boolean).join(", "),
+      listing_link: h.listing_url ?? "",
+      showing: h.showing_at ? when(h.showing_at) : "",
+      notes: h.notes,
+    })),
     offers_made: (offers ?? []).map((o) => ({ id: o.id, amount: o.amount, status: o.status, home: (homes ?? []).find((h) => h.id === o.home_id)?.address ?? "" })),
     listing: sell ? { address: sell.sale_address, price: sell.sale_price, listed_on: sell.sale_listed_on, url: sell.sale_url, private_showings: !!sell.private_showings } : null,
     open_houses: (openHouses ?? []).map((o) => ({ id: o.id, kind: o.kind, when: when(o.starts_at), feedback: o.feedback ?? "" })),
@@ -662,6 +699,21 @@ export async function runOp(ctx: Ctx, name: string, input: Record<string, unknow
         if (!r.ok) return failed("Saving the home", r)
         bits.push("updated")
       }
+      // The client's card: price, beds, baths, photo and the note to the client.
+      const cardKeys = ["price", "beds", "baths", "photo_url", "client_note"]
+      if (cardKeys.some((k) => input[k] !== undefined && input[k] !== null && input[k] !== "")) {
+        const patch: Record<string, unknown> = {}
+        for (const k of ["price", "beds", "baths"]) {
+          const n = Number(String(input[k] ?? "").replace(/[^0-9.]/g, ""))
+          if (input[k] !== undefined && input[k] !== "" && Number.isFinite(n) && n > 0) patch[k] = n
+        }
+        const photo = S(input.photo_url, 1000)
+        if (photo) patch.photo_url = /^https?:\/\//i.test(photo) ? photo : ""
+        if (S(input.client_note)) patch.client_note = S(input.client_note, 1000)
+        const { error } = await db.from("homes").update(patch).eq("id", homeId).eq("client_id", clientId)
+        if (error) return failed("Saving the client's card", { ok: false, err: error.message })
+        bits.push("card updated")
+      }
       if (input.status === "active" || input.status === "passed") {
         const r = await returns(setHomeStatus(homeId, input.status))
         if (!r.ok) return failed("Setting the home's status", r)
@@ -833,7 +885,35 @@ export async function runOp(ctx: Ctx, name: string, input: Record<string, unknow
     case "update_settings":
       return updateSettings(ctx, input)
 
+    case "set_follow_up": {
+      const r = await returns(setFollowUp(clientId, input.on === true))
+      return r.ok ? done(input.on === true ? "kept for follow-up" : "follow-up done") : failed("Updating follow-up", r)
+    }
+
+    case "move_step": {
+      const sid = S(input.step_id, 60)
+      const dir = input.direction === "up" ? -1 : 1
+      const { data: me } = await db.from("steps").select("phase").eq("id", sid).eq("client_id", clientId).maybeSingle()
+      if (!me) return "That step isn't on this client. Read client_details for its id."
+      let q = db.from("steps").select("id").eq("client_id", clientId).order("position", { ascending: true }).order("created_at", { ascending: true })
+      q = me.phase ? q.eq("phase", me.phase) : q.is("phase", null)
+      const { data: rows } = await q
+      const ids = ((rows ?? []) as { id: string }[]).map((r) => r.id)
+      const i = ids.indexOf(sid)
+      const j = i + dir
+      if (i < 0 || j < 0 || j >= ids.length) return "It's already at the " + (dir < 0 ? "top." : "bottom.")
+      ;[ids[i], ids[j]] = [ids[j], ids[i]]
+      await Promise.all(ids.map((x, position) => db.from("steps").update({ position }).eq("id", x)))
+      return done(`step moved ${dir < 0 ? "up" : "down"}`)
+    }
+
     case "update_card": {
+      if (input.remove_guide === true || S(input.guide_url) || S(input.guide_title)) {
+        const { data: g } = await db.from("agents").select("guide_title, guide_url").eq("id", agentId).maybeSingle()
+        const r = await returns(input.remove_guide === true ? saveGuide("", "") : saveGuide(S(input.guide_title, 80) || g?.guide_title || "", S(input.guide_url, 600) || g?.guide_url || ""))
+        if (!r.ok) return failed("Updating the guide", r)
+        if (!["areas", "address", "website", "instagram"].some((k) => S(input[k]))) return done(input.remove_guide === true ? "guide removed from the card" : "guide on the card")
+      }
       const { data: a } = await db.from("agents").select("service_areas, office_address, website_url, instagram").eq("id", agentId).maybeSingle()
       const r = await returns(
         saveCardDetails(
@@ -889,6 +969,23 @@ async function updateSettings(ctx: Ctx, input: Record<string, unknown>): Promise
       const { error } = await db.from("agents").update(up).eq("id", agentId)
       error ? bad.push("broker") : changed.push("broker")
     }
+  }
+  if (has("agreement_days") || has("agreement_exclusive")) {
+    const up: Record<string, unknown> = {}
+    if (has("agreement_days")) {
+      const d = Number(input.agreement_days)
+      if ((AGREEMENT_LENGTHS as readonly number[]).includes(d)) up.agreement_days = d
+      else bad.push(`agreement length (${AGREEMENT_LENGTHS.join(", ")} days)`)
+    }
+    if (has("agreement_exclusive")) up.agreement_exclusive = input.agreement_exclusive === true || input.agreement_exclusive === "true"
+    if (Object.keys(up).length) {
+      const { error } = await db.from("agents").update(up).eq("id", agentId)
+      error ? bad.push("agreement terms") : changed.push("agreement terms")
+    }
+  }
+  if (has("default_commission")) {
+    const { error } = await db.from("agents").update({ default_commission: S(input.default_commission, 40) }).eq("id", agentId)
+    error ? bad.push("usual commission") : changed.push("usual commission")
   }
   if (has("company_name")) {
     const { error } = await db.from("agents").update({ company_name: S(input.company_name, 120) }).eq("id", agentId)
@@ -1051,6 +1148,25 @@ async function propose(ctx: Ctx, input: Record<string, unknown>): Promise<string
       }
       break
     }
+    case "delete_offer": {
+      const oid = S(input.offer_id, 60)
+      const { data: ho } = await db.from("home_offers").select("id, amount, home_id").eq("id", oid).maybeSingle()
+      const { data: po } = ho ? { data: null } : await db.from("offers").select("id").eq("id", oid).maybeSingle()
+      if (!ho && !po) return "That offer isn't there. Read client_details for its id."
+      plan = { title: `Remove this offer${ho ? ` (${"$" + Math.round(Number(ho.amount)).toLocaleString("en-US")})` : ""}`, detail: "Only removes it from the file. Nothing is sent.", button: "Remove", args: { id: oid, table: ho ? "home_offers" : "offers", clientId: cid } }
+      break
+    }
+    case "move_booking": {
+      const bid = S(input.booking_id, 60)
+      const ns = S(input.new_start, 16)
+      if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(ns)) return "Ask for the new day and time."
+      const { data: b } = await db.from("bookings").select("id, first_name, last_name, slot_start, manage_token").eq("id", bid).eq("agent_id", agentId).maybeSingle()
+      if (!b?.manage_token) return "That booking isn't there. Use list_bookings for its id."
+      const startISO = fromZonedTime(ns, ctx.tz).toISOString()
+      const label = formatInTimeZone(new Date(startISO), ctx.tz, "EEEE, MMMM d 'at' h:mm a")
+      plan = { title: `Move ${b.first_name} ${b.last_name}'s booking`, detail: `To ${label}. ${b.first_name} gets an email with the new time.`, button: "Move it", args: { token: String(b.manage_token), start: startISO } }
+      break
+    }
     case "support_message": {
       const msg = S(input.message, 4000)
       if (!msg) return "Ask what to tell Support."
@@ -1171,6 +1287,19 @@ export async function runConfirmed(op: string, args: Record<string, string>): Pr
     case "delete_event":
       r = await act(deleteEvent, { id: a("id") })
       break
+    case "delete_offer": {
+      const sb = await createServerClient()
+      const { error } = await sb.from(a("table") === "offers" ? "offers" : "home_offers").delete().eq("id", a("id"))
+      r = error ? { ok: false, err: error.message } : { ok: true }
+      ok = "Removed."
+      break
+    }
+    case "move_booking": {
+      const m = await rescheduleBooking(a("token"), a("start"))
+      r = m.ok ? { ok: true } : { ok: false, err: m.error }
+      ok = "Moved. They have the new time by email."
+      break
+    }
     case "send_reminder":
       r = await act(sendNudge, { stepId: a("stepId"), body: a("body"), from: "client" })
       ok = "Reminder sent."
@@ -1197,3 +1326,23 @@ function plainReason(op: string, err?: string) {
 }
 
 export const journeyOfStage = journeyOf
+
+// The client's card for each home (price, beds, baths, photo, the note to the client),
+// read on its own so the rest still reads before those columns exist.
+export async function homeCards(db: SupabaseClient, clientId: string): Promise<Map<string, Record<string, unknown>>> {
+  const out = new Map<string, Record<string, unknown>>()
+  try {
+    const { data, error } = await db.from("homes").select("id, price, beds, baths, photo_url, client_note").eq("client_id", clientId).limit(30)
+    if (error) return out
+    for (const r of (data ?? []) as Record<string, unknown>[]) {
+      const c: Record<string, unknown> = {}
+      if (r.price) c.price = `$${Math.round(Number(r.price)).toLocaleString("en-US")}`
+      if (r.beds) c.beds = r.beds
+      if (r.baths) c.baths = r.baths
+      c.photo = r.photo_url ? "yes" : "none"
+      if (r.client_note) c.note_to_client = r.client_note
+      out.set(String(r.id), c)
+    }
+  } catch {}
+  return out
+}

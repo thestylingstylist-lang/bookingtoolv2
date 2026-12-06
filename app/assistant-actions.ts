@@ -394,3 +394,20 @@ async function emailTarget(
   }
   return null
 }
+
+// A file the agent drops into the chat with Diana: start a private upload to their chat folder.
+export async function startChatUpload(name: string, size: number, type: string): Promise<{ ok: true; path: string; token: string } | { ok: false; error: string }> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: "Your session ended. Sign in again." }
+  if (size > 25 * 1024 * 1024) return { ok: false, error: "That file is over 25 MB. Try a smaller one." }
+  const okType = /^(application\/pdf|image\/(jpeg|png|webp|gif|heic)|application\/(msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document))$/.test(type) || /\.(pdf|jpe?g|png|webp|gif|heic|docx?)$/i.test(name)
+  if (!okType) return { ok: false, error: "Attach a PDF, a photo or a Word file." }
+  const safe = name.replace(/[^\w.\- ]+/g, "").replace(/\s+/g, " ").trim().slice(0, 80) || "file"
+  const path = `chat/${user.id}/${crypto.randomUUID()}-${safe}`
+  const { data, error } = await createAdminClient().storage.from("client-docs").createSignedUploadUrl(path)
+  if (error || !data) return { ok: false, error: "The upload couldn’t start. Try again." }
+  return { ok: true, path, token: data.token }
+}

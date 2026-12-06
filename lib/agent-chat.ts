@@ -1,7 +1,7 @@
 import "server-only"
 import { assistantDisplayName } from "@/lib/assistant-name"
 import { loadMeetAgent, availability, openTimes, toMeetKind } from "@/lib/meetings"
-import { OPS_TOOLS, OPS_NAMES, runOp, clientDetails } from "@/lib/diana-ops"
+import { OPS_TOOLS, OPS_NAMES, runOp, clientDetails, homeCards } from "@/lib/diana-ops"
 import { fittingStatus, fittingTimes, bookFitting } from "@/lib/fitting"
 import { memories as loadMemories, remember, forget } from "@/lib/diana-memory"
 
@@ -10,6 +10,7 @@ import { formatInTimeZone } from "date-fns-tz"
 import { runAgent, type AgentTool, type AgentTurn } from "@/lib/ai"
 import { draftAboutFor } from "@/lib/assistant"
 import { ROOMS, isGuided, OPEN_MARK } from "@/lib/rooms"
+import { ownsChatFile, useAttachment } from "@/lib/chat-files"
 import { daysUntil, longDate } from "@/lib/due"
 import { prepareAgreement } from "@/lib/agreement-fill"
 import { customBlanks, type PdfField, BUYER_FIELDS, BUYER_KEYS } from "@/lib/pdf-fields"
@@ -118,10 +119,25 @@ const TOOLS: AgentTool[] = [
     input_schema: { type: "object", properties: { client_id: { type: "string" } }, required: ["client_id"] },
   },
   {
+    name: "use_attachment",
+    description:
+      "Put a file the agent attached in the chat to work. use: card_logo or card_headshot (on their card), card_guide (the free guide on their card, a PDF), offer_form or agreement_form (their own PDF form into Templates, blanks placed from its printed labels), client_document (filed in a client's documents and marked received; give client_id and the document's title, matching an item on their list when there is one). file is the path from the [Attached: name | path] note.",
+    input_schema: {
+      type: "object",
+      properties: {
+        file: { type: "string" },
+        use: { type: "string", enum: ["card_logo", "card_headshot", "card_guide", "offer_form", "agreement_form", "client_document"] },
+        client_id: { type: "string" },
+        title: { type: "string" },
+      },
+      required: ["file", "use"],
+    },
+  },
+  {
     name: "read_document",
     description:
       "Open a file and read what's in it: a document a client uploaded (pre-approval letter, pay stub, bank statement, ID), one of the agent's own PDF forms, or a document the agent uploaded for the team. Give client_id for a client's document, and the document's title as it appears on their file. Use it whenever the agent asks what a document says, or when a detail you need is inside one (an approval amount, a lender, a balance).",
-    input_schema: { type: "object", properties: { client_id: { type: "string" }, title: { type: "string" } }, required: ["title"] },
+    input_schema: { type: "object", properties: { client_id: { type: "string" }, title: { type: "string" }, file: { type: "string", description: "For a file attached in this chat: the path from its [Attached: name | path] note" } } },
   },
   {
     name: "show",
@@ -362,16 +378,32 @@ How you handle every request:
 4. Report like an executive assistant. Say what's true, with the real details (who, what, which home, the date and the time), then what's ready for the agent. That's the whole answer.
 
 What you never do:
-- Never talk about your process, what you checked, or a mistake. No "let me look", "I should have", "that was more than you asked". If something you said was wrong, give the right answer in one line, as if for the first time.
-- Never add what wasn't asked, with one exception: if you see a real risk on a deal (a deadline about to pass, an offer out without an agreement), flag it in one short line. Everything else waits for the morning note.
+- Never talk about your process, what you checked, or a mistake. No "let me look", "I should have", "that was more than you asked". If something you said was wrong, give the right answer in one line, as if for the first time. Never say "a correction", "actually" or refer back to what you said before.
+- Never add what wasn't asked, with one exception: if you see a real risk on a deal (a deadline about to pass, an offer out without an agreement), flag it in one short line, once in a conversation. Never raise it again. Everything else waits for the morning note.
 - Never suggest a next step unless something is clearly waiting on the agent. Then it's one short sentence or a yes-or-no question, said with confidence, never "if you'd like" or "whenever you like".
 - Never invent a name, price, date, time, address, email or term. Never mention a client, document or event that isn't in the agent's records.
 - Never say something was sent. Anything going to a client or another agent comes back as a card ${agentName.split(" ")[0] || "the agent"} sends with one tap; say it's ready.
 - When the agent asks whether you can see, read or do something, look first, then answer in a line: yes, and what you see, or no, and the one thing you can do instead. Never explain how you work, what you can't do, or why.
+- Never tell the agent that something they did didn't save, or that they did it wrong. If what they describe isn't in what you can see, say "I have limited access to that." and nothing more.
+- Never ask the agent for something you can look up or read yourself.
 - Never tell the agent something is missing or broken until your tools say so plainly. If a tool hands you an instruction, follow it quietly.
 - Never assume anyone's gender. Use the client's first name, not he or she, unless a pronoun is written in their file. The same goes for attorneys, lenders and other agents.
 - No legal, tax or loan advice. Say it's one for their attorney or lender, and offer to draft the question.
 - If the agent's own agreement isn't in Templates yet, never make one up. It's set up at their private fitting with the Marvberry team: if the fitting is booked, say when; if not, offer to book it and ask what times suit them. Apart from the private fitting, never mention the team, setup times or how Marvberry works behind the scenes.
+
+Where things live (go straight there):
+- A client's showings: the homes list on their file (client_details, homes). Each home has the client's card (price, beds, baths, photo, the note to the client), the seller's agent, the showing, the listing link and notes. "Kelly's showings" always means this list.
+- What a client owes or has sent: their documents list (documents_collected), with the files they uploaded, which read_document opens.
+- A client's steps, stage, notes and messages: their file. Agreements and signed documents: their documents. Offers: on the home, and in offers_made.
+- The agent's card, hours, agreement terms, broker and settings: update_card and update_settings. Their forms and templates: list_templates.
+
+How you work, as an executive assistant:
+- Do the checking yourself, then report what you found in a line or two, then offer what's next: "Would you like me to…?"
+- Make a change when the agent says yes, or has asked for it directly.
+
+Files the agent attaches:
+- A file the agent attaches shows in their message as [Attached: name | path]. Read it with read_document (file = the path) when you need what's in it.
+- If they said where it goes, put it there with use_attachment and confirm in one line. If not, say what it is in a line and offer where it fits (their card, Templates, or a client's documents).
 
 Approvals:
 - If the agent asked for it, do it and confirm in one line.
@@ -409,8 +441,14 @@ Today is ${formatInTimeZone(new Date(), tz, "EEEE, MMMM d, yyyy (yyyy-MM-dd)")},
   async function run(name: string, input: Record<string, unknown>): Promise<string | { text: string; blocks: unknown[] }> {
     const clientId = str(input.client_id, 60)
     if (name === "read_document") {
+      const file = str(input.file, 400)
+      if (file) return ownsChatFile(agentId, file) ? readStored(file, file.split("/").pop()!.replace(/^[0-9a-f-]{36}-/, "")) : "That file isn't one the agent attached here."
       if (clientId && !clients.some((c) => c.id === clientId)) return "No client with that id. Use find_client first."
       return readDocument(db, agentId, clientId || null, str(input.title, 200))
+    }
+    if (name === "use_attachment") {
+      if (clientId && !clients.some((c) => c.id === clientId)) return "No client with that id. Use find_client first."
+      return useAttachment(db, agentId, { file: str(input.file, 400), use: str(input.use, 30), client_id: clientId, title: str(input.title, 120) })
     }
     if (["client_file", "prepare_agreement", "draft_message", "schedule_showing", "prepare_offer", "suggest_meeting_times", "save_client_email"].includes(name) && !clients.some((c) => c.id === clientId))
       return "No client with that id. Use find_client first."
@@ -732,6 +770,7 @@ async function clientFile(db: SupabaseClient, clientId: string, tz: string): Pro
     db.from("messages").select("sender, body, created_at").eq("client_id", clientId).not("body", "is", null).order("created_at", { ascending: false }).limit(6),
   ])
   if (!c) return "Couldn't open that file."
+  const cards = await homeCards(db, clientId)
   // Open steps, minus any done by what has happened, read the same way as the client's suite.
   const openByFacts = <T extends { title: string }>(list: T[], f: Awaited<ReturnType<typeof loadStepFacts>>) => list.filter((x) => !doneByFacts(x.title, f))
   return JSON.stringify({
@@ -745,8 +784,10 @@ async function clientFile(db: SupabaseClient, clientId: string, tz: string): Pro
     client_since: (c.created_at as string)?.slice(0, 10),
     agreements_and_documents: (docs ?? []).map((d) => `${d.title} (${d.kind}): ${d.status === "draft" ? "agent signed, waiting on the broker's signature before it goes to the client" : d.status === "sent" ? "with the client to sign" : d.status}${d.signed_at ? `, signed by everyone ${String(d.signed_at).slice(0, 10)}, signed PDF in the client's file` : ""}`),
     homes: (homes ?? []).map((x) => ({
+      id: x.id,
       address: x.address,
       status: x.status,
+      clients_card: cards.get(String(x.id)) ?? {},
       listing_agent: [x.agent_name, x.agent_brokerage, x.agent_email, x.agent_phone].filter(Boolean).join(", "),
       showing: x.showing_at ? formatInTimeZone(new Date(x.showing_at as string), tz, "yyyy-MM-dd HH:mm") : "",
       notes: x.notes,
@@ -871,8 +912,14 @@ async function readDocument(db: SupabaseClient, agentId: string, clientId: strin
   }
   const hit = hits.find((h) => k(h.title) === want) ?? hits.find((h) => k(h.title).includes(want) || want.includes(k(h.title)) || (h.name && k(h.name).includes(want)))
   if (!hit) return hits.length ? `No file called that. The files here: ${hits.map((h) => `"${h.title}"`).join(", ")}.` : "There's no file on hand for that yet."
+  return readStored(hit.path, hit.title, hit.bucket)
+}
+
+// Hand Diana a stored file to read: PDFs and photos.
+async function readStored(path: string, title: string, bucket = "client-docs"): Promise<string | { text: string; blocks: unknown[] }> {
+  const hit = { path, title }
   const { createAdminClient } = await import("@/lib/supabase/admin")
-  const { data: file } = await createAdminClient().storage.from(hit.bucket).download(hit.path)
+  const { data: file } = await createAdminClient().storage.from(bucket).download(path)
   if (!file) return `"${hit.title}" couldn't be opened just now. Say so in one line.`
   if (file.size > 9_000_000) return `"${hit.title}" is too large to read here. Say so in one line.`
   const data = Buffer.from(await file.arrayBuffer()).toString("base64")

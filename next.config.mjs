@@ -8,6 +8,8 @@ const nextConfig = {
     '/sign/[token]': ['./assets/fonts/**'],
     '/sign/[token]/*': ['./assets/fonts/**'],
     '/documents/[id]/*': ['./assets/fonts/**'],
+    // Diana reads the printed labels on a form added from the chat (any page can host the chat).
+    '/**': ['./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs'],
   },
   // The old Vercel address forwards to the real site (API routes excluded so crons and webhooks keep working).
   async redirects() {
