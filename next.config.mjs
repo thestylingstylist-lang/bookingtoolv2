@@ -14,7 +14,9 @@ const nextConfig = {
     '/resources/download/[slug]': ['./assets/resources/**'],
   },
   // The old Vercel address forwards to the real site (API routes excluded so crons and webhooks keep working).
+  // Only on the live deployment, so preview links stay viewable.
   async redirects() {
+    if (process.env.VERCEL_ENV !== 'production') return []
     return [
       {
         source: '/:path((?!api/).*)',
