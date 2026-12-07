@@ -5,7 +5,7 @@ import { MVR_CSS } from "./styles"
 import SignupForm from "./signup-form"
 import Remember from "./remember"
 
-export const metadata: Metadata = { title: "Resources · Marvberry", description: "Free guides from Marvberry." }
+export const metadata: Metadata = { title: "The Reading Room · Marvberry", description: "Original publications, perspectives and practical guides for real estate professionals." }
 export const dynamic = "force-dynamic"
 
 export default async function ResourcesPage({ searchParams }: { searchParams: Promise<{ access?: string }> }) {
@@ -22,9 +22,10 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
         <a className="bwm" href="/" aria-label="Marvberry" />
       </header>
       <main>
-        <p className="lab">Marvberry / Resources</p>
-        <h1>Resources</h1>
-        <p className="sub">Guides for you and the clients you serve.</p>
+        <p className="lab">Marvberry / The Reading Room</p>
+        <h1>The Reading Room</h1>
+        <p className="sub">A collection of original publications, perspectives and practical guides thoughtfully developed for real estate professionals. Here, we explore the human side of real estate — the decisions, conversations and relationships that shape an agent's business.</p>
+        <p className="sub">Everything we publish is designed to support the work you do and the people who depend on you.</p>
         {!access && (
           <section className="gate" aria-label="Get access">
             <h2>Get the guides.</h2>
