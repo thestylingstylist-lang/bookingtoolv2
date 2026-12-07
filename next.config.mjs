@@ -10,6 +10,8 @@ const nextConfig = {
     '/documents/[id]/*': ['./assets/fonts/**'],
     // Diana reads the printed labels on a form added from the chat (any page can host the chat).
     '/**': ['./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs'],
+    // The resource guides, served only to a valid 30-day access token.
+    '/resources/download/[slug]': ['./assets/resources/**'],
   },
   // The old Vercel address forwards to the real site (API routes excluded so crons and webhooks keep working).
   async redirects() {
