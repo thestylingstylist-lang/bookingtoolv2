@@ -1,4 +1,6 @@
-import { readFile } from "node:fs/promises"
+import { createReadStream } from "node:fs"
+import { stat } from "node:fs/promises"
+import { Readable } from "node:stream"
 import path from "node:path"
 import { cookies } from "next/headers"
 import { ACCESS_COOKIE, RESOURCES, readToken } from "@/lib/resources"
@@ -14,8 +16,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const ok = readToken(fromLink) || readToken((await cookies()).get(ACCESS_COOKIE)?.value)
   if (!ok) return Response.redirect(new URL(`/resources/${slug}`, req.url), 303)
   try {
-    const bytes = await readFile(path.join(process.cwd(), res.file))
-    return new Response(bytes, {
+    // Streamed, so a large guide isn't held to the size limit on a single response.
+    const file = path.join(process.cwd(), res.file)
+    await stat(file)
+    const body = Readable.toWeb(createReadStream(file)) as ReadableStream
+    return new Response(body, {
       headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${res.title.replace(/[^\w\s-]/g, "").replace(/\s+/g, "-")}.pdf"`, "Cache-Control": "private, no-store" },
     })
   } catch {
