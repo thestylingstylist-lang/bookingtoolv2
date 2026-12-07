@@ -12,6 +12,7 @@ import "@fontsource/inter/500.css"
 import { useEffect } from "react"
 import { HV3_CSS } from "../home-v3/styles"
 import Frames from "./frames"
+import Mobile, { MOBILE_CSS } from "./mobile"
 
 export default function HomeV4() {
   useEffect(() => {
@@ -153,8 +154,10 @@ export default function HomeV4() {
 
       <main className="frames">
         <Frames />
+        <Mobile />
       </main>
       <style>{HV3_CSS}</style>
+      <style>{MOBILE_CSS}</style>
       <style>{`.hv3 .frames{position:relative;z-index:2}.hv3 .dcf{scroll-margin-top:104px}`}</style>
     </div>
   )
