@@ -20,9 +20,14 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="mvr">
-      <header className="bar">
-        <a className="bwm" href="/" aria-label="Marvberry" />
-      </header>
+      <div className="top">
+        <header className="bar">
+          <a className="bwm" href="/" aria-label="Marvberry" />
+        </header>
+        <nav className="menu" aria-label="Main">
+          <a href="/chat">Private fitting</a>
+        </nav>
+      </div>
       <main>
         <p className="lab">Marvberry / The Reading Room</p>
         <h1>The Reading Room</h1>

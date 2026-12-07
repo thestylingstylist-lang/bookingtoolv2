@@ -6,6 +6,11 @@ export const MVR_CSS = String.raw`
 .mvr *{box-sizing:border-box;min-width:0}
 .mvr a{color:inherit}
 .mvr :focus-visible{outline:1px solid var(--golddeep);outline-offset:4px}
+/* the homepage menu, same look, held at the top */
+.mvr .top{position:sticky;top:0;z-index:50}
+.mvr .menu{height:48px;display:flex;align-items:center;justify-content:flex-end;padding:0 max(4vw,20px);background:rgba(248,248,248,.62);-webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1);border-bottom:1px solid rgba(31,28,24,.08)}
+.mvr .menu a{font:400 16px var(--mono);color:var(--ink);text-decoration:none;letter-spacing:.02em;border-bottom:1px solid var(--gold);padding:2px 0}
+@media(max-width:760px){.mvr .menu a{font-size:14px}}
 .mvr .bar{height:56px;display:flex;align-items:center;justify-content:center;background:var(--char) url(/home/charcoal-grain.png) repeat;background-size:512px}
 .mvr .bwm{display:block;width:110px;aspect-ratio:1360/262;-webkit-mask:url(/marvberry-wordmark.png) center/contain no-repeat;mask:url(/marvberry-wordmark.png) center/contain no-repeat;background:var(--gold)}
 .mvr main{max-width:1120px;margin:0 auto;padding:clamp(56px,9vh,104px) max(6vw,22px) 96px}

@@ -11,9 +11,14 @@ export const metadata: Metadata = {
 export default function CashOfferGuide() {
   return (
     <div className="mvr">
-      <header className="bar">
-        <a className="bwm" href="/" aria-label="Marvberry" />
-      </header>
+      <div className="top">
+        <header className="bar">
+          <a className="bwm" href="/" aria-label="Marvberry" />
+        </header>
+        <nav className="menu" aria-label="Main">
+          <a href="/chat">Private fitting</a>
+        </nav>
+      </div>
       <main>
         <p className="lab">Marvberry / Resource 001</p>
         <h1>6 Steps to a Smarter Cash Offer</h1>
