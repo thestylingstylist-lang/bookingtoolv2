@@ -6,6 +6,7 @@ import Clarity from "./clarity"
 
 export const metadata: Metadata = {
   title: { absolute: "Marvberry — House of Marvberry" },
+  alternates: { canonical: "/" },
   description: "Custom systems that run your luxury real estate business, so your mind stays with the client in front of you.",
 }
 

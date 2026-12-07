@@ -4,6 +4,7 @@ import "@fontsource/playfair-display/400.css"
 import "@fontsource/playfair-display/400-italic.css"
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/privacy" },
   title: { absolute: "Privacy Policy — Marvberry" },
   description: "What Marvberry collects, why, who helps us run it, and the choices you have.",
 }

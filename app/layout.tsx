@@ -9,7 +9,7 @@ const DESCRIPTION =
   "Clients book themselves, sign without the chase, and always know what's next. Made for solo real estate agents. 14-day trial, no card needed."
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://marvberry.com"),
+  metadataBase: new URL("https://www.marvberry.com"),
   title: {
     default: "Marvberry · The Real Estate Agent\u2019s Client Experience Assistant",
     template: "%s · Marvberry",
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Marvberry",
-    url: "https://marvberry.com",
+    url: "https://www.marvberry.com",
     title: "Marvberry · The Real Estate Agent\u2019s Client Experience Assistant",
     description: DESCRIPTION,
     locale: "en_US",
@@ -37,7 +37,6 @@ export const metadata: Metadata = {
     title: "Marvberry · The Real Estate Agent\u2019s Client Experience Assistant",
     description: DESCRIPTION,
   },
-  alternates: { canonical: "/" },
   appleWebApp: { capable: true, title: "Marvberry", statusBarStyle: "default" },
 }
 

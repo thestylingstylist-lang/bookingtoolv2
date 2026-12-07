@@ -26,6 +26,6 @@ export default function robots(): MetadataRoute.Robots {
         "/forgot-password",
       ],
     },
-    sitemap: "https://marvberry.com/sitemap.xml",
+    sitemap: "https://www.marvberry.com/sitemap.xml",
   }
 }

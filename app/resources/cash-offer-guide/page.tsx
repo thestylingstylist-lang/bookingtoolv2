@@ -3,6 +3,7 @@ import { MVR_CSS } from "../styles"
 import SignupForm from "../signup-form"
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/resources/cash-offer-guide" },
   title: "6 Steps to a Smarter Cash Offer · Marvberry",
   description: "A first-time buyer's guide to using cash with confidence. Fillable, with your name and brokerage on the cover.",
 }
