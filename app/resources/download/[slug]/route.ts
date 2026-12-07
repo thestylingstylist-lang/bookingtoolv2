@@ -12,7 +12,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   if (!res) return new Response("Not found", { status: 404 })
   const fromLink = new URL(req.url).searchParams.get("access")
   const ok = readToken(fromLink) || readToken((await cookies()).get(ACCESS_COOKIE)?.value)
-  if (!ok) return Response.redirect(new URL("/resources", req.url), 303)
+  if (!ok) return Response.redirect(new URL(`/resources/${slug}`, req.url), 303)
   try {
     const bytes = await readFile(path.join(process.cwd(), res.file))
     return new Response(bytes, {
