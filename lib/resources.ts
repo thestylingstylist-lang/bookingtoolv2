@@ -16,11 +16,11 @@ export const RESOURCES: Resource[] = [
   },
 ]
 
-export const ACCESS_COOKIE = "mb-resources"
+export const ACCESS_COOKIE = "mb_access"
 export const ACCESS_DAYS = 30
 
 function secret() {
-  const s = process.env.RESOURCE_ACCESS_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY
+  const s = process.env.ACCESS_SECRET || process.env.RESOURCE_ACCESS_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!s) throw new Error("No signing secret for resource access")
   return s
 }
@@ -70,7 +70,8 @@ export async function sendToKit(o: { firstName: string; email: string; link: str
     if (!made.ok || !id) return { ok: false, why: `create ${made.status}` }
     const upd = await call("PUT", `/subscribers/${id}`, { first_name: o.firstName, email_address: o.email, fields: { resource_access_link: o.link } })
     if (!upd.ok) return { ok: false, why: `field ${upd.status}` }
-    let tagId = Number(process.env.KIT_RESOURCE_TAG_ID || 0)
+    // "Cash Offer Guide" in Kit is tag 26972061; its tag starts the delivery email.
+    let tagId = Number(process.env.KIT_RESOURCE_TAG_ID || (o.tag === "Cash Offer Guide" ? 26972061 : 0))
     if (!tagId) {
       const list = await call("GET", "/tags?per_page=1000")
       const found = ((list.j.tags as { id: number; name: string }[] | undefined) ?? []).find((t) => t.name.trim().toLowerCase() === o.tag.toLowerCase())
@@ -81,6 +82,8 @@ export async function sendToKit(o: { firstName: string; email: string; link: str
       }
     }
     if (!tagId) return { ok: false, why: "no tag" }
+    // Signing up again: take the tag off first so Kit sends the email again with the new link.
+    await call("DELETE", `/tags/${tagId}/subscribers/${id}`)
     const tagged = await call("POST", `/tags/${tagId}/subscribers`, { email_address: o.email })
     return tagged.ok ? { ok: true } : { ok: false, why: `tag ${tagged.status}` }
   } catch (e) {

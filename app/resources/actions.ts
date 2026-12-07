@@ -16,7 +16,7 @@ export async function signUp(_prev: { error?: string } | null, form: FormData): 
   const { token, expires } = makeToken(email)
   const h = await headers()
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`
-  const k = await sendToKit({ firstName, email, link: `${origin}/resources?access=${token}`, tag: res.tag })
+  const k = await sendToKit({ firstName, email, link: `${process.env.VERCEL_ENV === "production" ? "https://marvberry.com" : origin}/resources?access=${token}`, tag: res.tag })
   if (!k.ok) console.error("[resources] Kit:", k.why)
   ;(await cookies()).set(ACCESS_COOKIE, token, { path: "/", expires, httpOnly: true, sameSite: "lax", secure: true })
   return { ok: true }
