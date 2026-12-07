@@ -11,7 +11,7 @@ export const RESOURCES: Resource[] = [
     title: "6 Steps to a Smarter Cash Offer",
     line: "A first-time buyer's guide to using cash with confidence. Fillable, with your name and brokerage on the cover.",
     file: "assets/resources/cash-offer-guide.pdf",
-    cover: null,
+    cover: "/resources/cash-offer-guide-cover.jpg",
     tag: "Cash Offer Guide",
   },
 ]

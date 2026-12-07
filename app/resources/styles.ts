@@ -26,7 +26,7 @@ export const MVR_CSS = String.raw`
 .mvr .card{display:flex;flex-direction:column}
 .mvr .cover{aspect-ratio:4/5;background:var(--char) url(/home/charcoal-grain.png) repeat;background-size:512px;color:var(--cream);display:flex;flex-direction:column;justify-content:flex-end;padding:26px;box-shadow:0 24px 50px -30px rgba(31,28,24,.5)}
 .mvr .cover img{width:100%;height:100%;object-fit:cover;display:block}
-.mvr .cover.img{padding:0;background:#fff}
+.mvr .cover.img{padding:0;background:#fff;aspect-ratio:612/792}
 .mvr .cover .cn{font:400 11px var(--mono);letter-spacing:.16em;color:var(--gold)}
 .mvr .cover .ct{margin-top:12px;font:400 30px/1.08 var(--serif)}
 .mvr .card .cl{margin:18px 0 0;font:400 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--golddeep)}
