@@ -1,8 +1,6 @@
-// Marvberry home page (marvberry.com): v3, the charcoal New York hero. The previous page is ./home.tsx.
+// Marvberry home page (marvberry.com): v4, the approved hero and the storyboard frames. v3 is in ./home-v3.
 import type { Metadata } from "next"
-import { existsSync } from "fs"
-import { join } from "path"
-import HomeV3 from "./home-v3/home-v3"
+import HomeV4 from "./home-v4/home-v4"
 import SiteTracker from "./site-tracker"
 import Clarity from "./clarity"
 
@@ -12,13 +10,9 @@ export const metadata: Metadata = {
 }
 
 export default function Home() {
-  // The luxury images show once they're in public/home.
-  const luxury = ["luxury-desktop.jpg", "luxury-phone.jpg"].every((f) => existsSync(join(process.cwd(), "public", "home", f)))
-  // A luxury video (luxury.mp4) takes the place of the images once it's added.
-  const has = (f: string) => existsSync(join(process.cwd(), "public", "home", f))
   return (
     <>
-      <HomeV3 luxury={luxury} luxuryVideo={has("luxury.mp4")} luxuryPoster={has("luxury-poster.jpg")} />
+      <HomeV4 />
       <SiteTracker />
       <Clarity />
     </>
