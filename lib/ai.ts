@@ -139,12 +139,20 @@ async function call(
                 : `Anthropic refused the request (${status}): ${said}`
   }
   try {
-    const res = await fetch(`${process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com"}/v1/messages`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model, max_tokens: 2000, system, tools, messages }),
-      cache: "no-store",
-    })
+    // Diana thinks before she answers: the Claude 5 models always reason; ask them to think it through fully.
+    const deep = /^claude-(opus|sonnet|fable)-5/.test(model)
+    const send = (withEffort: boolean) =>
+      fetch(`${process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com"}/v1/messages`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+        body: JSON.stringify({ model, max_tokens: deep ? 8000 : 2000, system, tools, messages, ...(withEffort ? { output_config: { effort: "high" } } : {}) }),
+        cache: "no-store",
+      })
+    let res = await send(deep)
+    if (deep && res.status === 400) {
+      const err = await res.clone().text()
+      if (/effort|output_config/i.test(err)) res = await send(false)
+    }
     if (res.status === 404) {
       console.error(`[diana] model not found: ${model}`)
       return undefined

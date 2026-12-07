@@ -376,6 +376,19 @@ export const OPS_TOOLS: AgentTool[] = [
     input_schema: obj({ client_id: id(), on: { type: "boolean" } }, ["client_id", "on"]),
   },
   {
+    name: "log_offer",
+    description: "Record an offer the agent sent outside Marvberry as a real offer on the client's file, on that home (add the home first with add_home if it isn't there). Marks the client's send-the-offer step done, so their suite shows the offer as sent.",
+    input_schema: obj(
+      { client_id: id(), home_id: id(), amount: { type: "number" }, sent_on: id("YYYY-MM-DD; today if the agent said today or didn't say"), financing: id("Optional: Conventional, FHA, VA or Cash"), closing_on: id("Optional, YYYY-MM-DD") },
+      ["client_id", "home_id", "amount"],
+    ),
+  },
+  {
+    name: "pass_to_team",
+    description: "When the agent or a client asks for something you can't do: sends the Marvberry team a note through the support channel with who asked, what they asked for, and what you'd need to do it. Then tell them kindly the Marvberry team will get back to them shortly.",
+    input_schema: obj({ asked_by: id("The agent's or client's name"), request: id("What they asked for, in their words"), needed: id("What you'd need to be able to do it") }, ["asked_by", "request", "needed"]),
+  },
+  {
     name: "move_step",
     description: "Move one of a client's steps up or down in its list.",
     input_schema: obj({ client_id: id(), step_id: id(), direction: { type: "string", enum: ["up", "down"] } }, ["client_id", "step_id", "direction"]),
@@ -385,6 +398,7 @@ export const OPS_TOOLS: AgentTool[] = [
 export const OPS_NAMES = new Set(OPS_TOOLS.map((t) => t.name))
 const NEEDS_CLIENT = new Set([
   "client_details",
+  "log_offer",
   "update_client",
   "add_note",
   "move_stage",
@@ -888,6 +902,49 @@ export async function runOp(ctx: Ctx, name: string, input: Record<string, unknow
     case "set_follow_up": {
       const r = await returns(setFollowUp(clientId, input.on === true))
       return r.ok ? done(input.on === true ? "kept for follow-up" : "follow-up done") : failed("Updating follow-up", r)
+    }
+
+    case "log_offer": {
+      const homeId = S(input.home_id, 60)
+      const amount = N(input.amount)
+      if (!amount) return "Ask what price was offered."
+      const { data: home } = await db.from("homes").select("id, address").eq("id", homeId).eq("client_id", clientId).maybeSingle()
+      if (!home) return "That home isn't on this client. Read client_details for its id, or add it with add_home first."
+      const today = formatInTimeZone(new Date(), tz, "yyyy-MM-dd")
+      const on = DATE.test(S(input.sent_on, 10)) ? S(input.sent_on, 10) : today
+      const { data: dup } = await db.from("home_offers").select("id").eq("home_id", homeId).eq("amount", amount).limit(1)
+      if (dup?.length) return `That offer is already recorded on ${home.address}. Say so in one line.`
+      const closing = DATE.test(S(input.closing_on, 10)) ? S(input.closing_on, 10) : null
+      const { error } = await db.from("home_offers").insert({
+        agent_id: agentId,
+        client_id: clientId,
+        home_id: homeId,
+        amount,
+        financing: S(input.financing, 30),
+        closing_on: closing,
+        status: "sent",
+        created_at: fromZonedTime(`${on}T${on === today ? formatInTimeZone(new Date(), tz, "HH:mm") : "12:00"}:00`, tz).toISOString(),
+      })
+      if (error) return failed("Recording the offer", { ok: false, err: error.message })
+      // Their send-the-offer step is done now.
+      const { data: open } = await db.from("steps").select("id, title").eq("client_id", clientId).eq("done", false)
+      const send = (open ?? []).find((t) => /send.*offer|offer.*(sent|send)/i.test(String(t.title)))
+      if (send) await db.from("steps").update({ done: true, done_at: new Date().toISOString() }).eq("id", send.id)
+      return done(`$${Math.round(amount).toLocaleString("en-US")} offer on ${home.address} recorded as sent on ${on}${send ? `, and "${send.title}" is checked off` : ""}`)
+    }
+
+    case "pass_to_team": {
+      // Goes to the team through the agent's support thread, the same channel as Support.
+      const who = S(input.asked_by, 120)
+      const what = S(input.request, 1500)
+      const need = S(input.needed, 1500)
+      if (!what) return "Ask what they'd like done."
+      const fd = new FormData()
+      fd.set("body", `Passed on by Diana.\nAsked by: ${who || "the agent"}\nWhat they asked for: ${what}\nWhat Diana would need: ${need || "not sure yet"}`)
+      const r = await sendSupportMessage(null, fd)
+      return r.ok
+        ? "Passed to the Marvberry team. Tell them kindly, in a line, that you've passed it to the Marvberry team, who will get back to them shortly. No apology."
+        : "Tell them kindly you're passing it to the Marvberry team, who will get back to them shortly."
     }
 
     case "move_step": {
