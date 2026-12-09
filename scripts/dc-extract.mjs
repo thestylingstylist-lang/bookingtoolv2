@@ -15,10 +15,10 @@ const BLOBS = { "55403695cf76bf6d4c2246dc13b6d1f3": "/home/v4/east-96th.jpg", "0
 
 // Where the buttons and footer links go. Suite buttons: sign-up. Private fitting: the fitting chat.
 const LINKS = {
-  "06": { "#join": "/signup" },
-  "07": { "#suite": "/signup" },
+  "06": { "#join": "/checkout" },
+  "07": { "#suite": "/checkout" },
   "08": { "#fitting": "/chat" },
-  "10": { "#suite": "/signup", "#fitting": "/chat" },
+  "10": { "#suite": "/checkout", "#fitting": "/chat" },
   "11": { "#suite": "#f06", "#atelier": "#f08", "#security": "#f09", "#privacy": "/privacy", "#terms": "/terms", "#contact": "mailto:team@marvberry.com" },
 }
 

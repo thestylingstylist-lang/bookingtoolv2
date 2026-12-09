@@ -4,7 +4,7 @@
 // stacked. The product pictures are taken from the desktop frames.
 import { useState } from "react"
 
-const SUITE = "/signup"
+const SUITE = "/checkout"
 const FITTING = "/chat"
 
 const JOURNEY = [

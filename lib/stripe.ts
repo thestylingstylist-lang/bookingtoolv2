@@ -35,3 +35,21 @@ export function stripe() {
 export function siteUrl() {
   return process.env.NEXT_PUBLIC_SITE_URL || "https://marvberry.com"
 }
+
+// The Marvberry Suite, bought on marvberry.com/checkout.
+export type Purchase = "monthly" | "year" | "atelier"
+export const PURCHASES: Record<Purchase, { item: string; detail: string; cents: number; was?: number; split: boolean }> = {
+  monthly: { item: "The Marvberry Suite", detail: "Monthly · $150/month", cents: 15000, split: false },
+  year: { item: "The Marvberry Suite", detail: "Prepaid year · 12 months for the price of 11", cents: 165000, was: 180000, split: true },
+  atelier: { item: "The Atelier", detail: "Private commission", cents: 250000, split: true },
+}
+
+// The Suite's $150 monthly price, made once in Stripe and found again by its lookup key.
+export async function suiteMonthlyPrice(s: Stripe): Promise<string> {
+  const key = "marvberry_suite_monthly_150"
+  const found = await s.prices.list({ lookup_keys: [key], active: true, limit: 1 })
+  if (found.data[0]) return found.data[0].id
+  const product = await s.products.create({ name: "The Marvberry Suite" })
+  const price = await s.prices.create({ product: product.id, currency: "usd", unit_amount: 15000, recurring: { interval: "month" }, lookup_key: key })
+  return price.id
+}
