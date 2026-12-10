@@ -1,4 +1,4 @@
-// Marvberry's privacy policy. Plain words, every service named.
+// Marvberry's privacy policy. Plain words; providers described by what they do, not by name (Google sign-in stays named, as Google requires).
 import type { Metadata } from "next"
 import "@fontsource/playfair-display/400.css"
 import "@fontsource/playfair-display/400-italic.css"
@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "What Marvberry collects, why, who helps us run it, and the choices you have.",
 }
 
-const EFFECTIVE = "October 28, 2026"
+const EFFECTIVE = "December 10, 2026"
 const MAIL = "team@marvberry.com"
 
 export default function Privacy() {
@@ -93,7 +93,7 @@ export default function Privacy() {
           </p>
           <h3>Payment information</h3>
           <p>
-            Payments are processed by Stripe. We receive your billing name and email, the last four digits of your card,
+            Payments are handled by a trusted payment processor. We receive your billing name and email, the last four digits of your card,
             and the status of your subscription. <strong>We never see or store your full card number.</strong>
           </p>
           <h3>Information from Google sign-in</h3>
@@ -136,10 +136,10 @@ export default function Privacy() {
           <h2>5. Our AI assistant</h2>
           <ul>
             <li>The AI assistant drafts messages, like reminders and replies, using only the deal details that draft needs.</li>
-            <li>Drafts are written using Claude, an AI model from Anthropic.</li>
+            <li>Drafts are written using an AI model from a trusted AI provider.</li>
             <li>
               <strong>We do not use your data or your clients&rsquo; data to train AI models.</strong> Under its commercial
-              terms, Anthropic does not train its models on what we send it.
+              terms, our AI provider does not train its models on what we send it.
             </li>
             <li>The assistant does not make decisions about anyone. It writes drafts, and that&rsquo;s it.</li>
             <li>Nothing the assistant writes goes out unless the agent has turned that on or sends it themselves.</li>
@@ -169,7 +169,7 @@ export default function Privacy() {
             <table>
               <thead>
                 <tr>
-                  <th>Company</th>
+                  <th>Provider</th>
                   <th>What it does for us</th>
                 </tr>
               </thead>
@@ -223,12 +223,8 @@ export default function Privacy() {
           </p>
           <ul>
             <li>
-              <strong>Microsoft Clarity</strong> records how visitors move through the page, like clicks, scrolls and
-              mouse movement, and builds heatmaps. It uses cookies to do this. You can read{" "}
-              <a href="https://privacy.microsoft.com/privacystatement" target="_blank" rel="noreferrer">
-                Microsoft&rsquo;s privacy statement
-              </a>
-              .
+              <strong>An analytics tool</strong> records how visitors move through the page, like clicks, scrolls and
+              mouse movement, and builds heatmaps. It uses cookies to do this.
             </li>
             <li>
               <strong>Our own visit counter</strong> notes how long the page is open, how far a visitor scrolls, which
@@ -394,14 +390,14 @@ const SECTIONS: [string, string][] = [
 ]
 
 const PROVIDERS: [string, string][] = [
-  ["Supabase", "Database, file storage and sign-in"],
-  ["Vercel", "Hosting our website and app"],
-  ["Stripe", "Payments and subscriptions"],
-  ["Resend", "Sending emails, like confirmations and reminders"],
-  ["Anthropic", "Writing drafts for the AI assistant"],
-  ["Zoom", "Video meeting links, if an agent connects Zoom"],
+  ["Database and storage provider", "Database, file storage and sign-in"],
+  ["Hosting provider", "Hosting our website and app"],
+  ["Payment processor", "Payments and subscriptions"],
+  ["Email delivery provider", "Sending emails, like confirmations and reminders"],
+  ["AI provider", "Writing drafts for the AI assistant"],
+  ["Video meeting provider", "Video meeting links, if an agent connects one"],
   ["Google", "Sign-in, if you choose it"],
-  ["Microsoft Clarity", "Home page analytics"],
+  ["Analytics provider", "Home page analytics"],
 ]
 
 const CSS = `
