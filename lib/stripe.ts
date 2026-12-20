@@ -53,3 +53,13 @@ export async function suiteMonthlyPrice(s: Stripe): Promise<string> {
   const price = await s.prices.create({ product: product.id, currency: "usd", unit_amount: 15000, recurring: { interval: "month" }, lookup_key: key })
   return price.id
 }
+
+// Marvberry Shop: $9.99 a month, made once in Stripe and found again by its lookup key.
+export async function shopMonthlyPrice(s: Stripe): Promise<string> {
+  const key = "marvberry_shop_monthly_999"
+  const found = await s.prices.list({ lookup_keys: [key], active: true, limit: 1 })
+  if (found.data[0]) return found.data[0].id
+  const product = await s.products.create({ name: "Marvberry Shop" })
+  const price = await s.prices.create({ product: product.id, currency: "usd", unit_amount: 999, recurring: { interval: "month" }, lookup_key: key })
+  return price.id
+}
