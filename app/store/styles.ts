@@ -12,7 +12,7 @@ export const STORE_CSS = String.raw`
 .st .nav a{text-decoration:none}
 .st .cartbtn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:1px solid var(--ink);background:none;font:500 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;color:var(--ink)}
 .st .cartbtn span{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--ink);color:#fff;font-size:12px}
-.st .banner img{display:block;width:100%;max-height:760px;object-fit:cover;object-position:center 15%}
+.st .banner{width:100%;overflow:hidden}.st .banner img{display:block;width:100%;height:min(56.25vw,82vh);min-height:420px;object-fit:cover;object-position:49% 20%}@media(max-width:1023px){.st .banner img{height:72vw;min-height:0}}@media(max-width:599px){.st .banner img{height:118vw;object-position:57% 30%}}
 .st .wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,18px)}
 .st .intro{max-width:720px;margin:64px auto 0;text-align:center}
 .st .intro h1{margin:0;font:400 clamp(36px,5vw,56px)/1.1 var(--serif)}
