@@ -1,0 +1,164 @@
+import "server-only"
+import crypto from "node:crypto"
+import type Stripe from "stripe"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { stripe } from "@/lib/stripe"
+
+// A seller's own shop on Marvberry. Everything is sold through the seller's own Stripe account
+// (connected to Marvberry), so the money, receipts and customers are theirs.
+
+export type Store = {
+  id: string
+  slug: string
+  name: string
+  intro: string | null
+  logo_url: string | null
+  banner_url: string | null
+  stripe_account_id: string | null
+  booking_url: string | null
+  membership_intro: string | null
+  contact_email: string | null
+}
+
+export type StoreProduct = {
+  id: string
+  store_id: string
+  kind: "digital" | "membership" | "external"
+  title: string
+  description: string | null
+  price_cents: number
+  image_url: string | null
+  file_path: string | null
+  external_url: string | null
+  stripe_price_id: string | null
+  active: boolean
+  position: number
+}
+
+export type StoreSession = {
+  id: string
+  store_id: string
+  title: string
+  starts_at: string | null
+  zoom_url: string | null
+  details: string | null
+  recording_url: string | null
+}
+
+const db = () => createAdminClient()
+
+export async function storeBySlug(slug: string): Promise<Store | null> {
+  const { data } = await db().from("stores").select("*").eq("slug", slug).maybeSingle()
+  return (data as Store) ?? null
+}
+
+export async function storeById(id: string): Promise<Store | null> {
+  const { data } = await db().from("stores").select("*").eq("id", id).maybeSingle()
+  return (data as Store) ?? null
+}
+
+export async function storeProducts(storeId: string, all = false): Promise<StoreProduct[]> {
+  let q = db().from("store_products").select("*").eq("store_id", storeId)
+  if (!all) q = q.eq("active", true)
+  const { data } = await q.order("position").order("created_at")
+  return (data as StoreProduct[]) ?? []
+}
+
+export async function storeSessions(storeId: string): Promise<StoreSession[]> {
+  const { data } = await db().from("store_sessions").select("*").eq("store_id", storeId).order("starts_at", { ascending: true, nullsFirst: false })
+  return (data as StoreSession[]) ?? []
+}
+
+export const usd = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`
+
+// The product's price in the seller's Stripe account, made the first time it's sold.
+export async function priceFor(store: Store, p: StoreProduct): Promise<string> {
+  if (p.stripe_price_id) return p.stripe_price_id
+  const s = stripe()
+  const acct = { stripeAccount: store.stripe_account_id! }
+  const product = await s.products.create({ name: p.title, metadata: { store_product_id: p.id, kind: p.kind } }, acct)
+  const price = await s.prices.create(
+    {
+      product: product.id,
+      currency: "usd",
+      unit_amount: p.price_cents,
+      ...(p.kind === "membership" ? { recurring: { interval: "month" as const } } : {}),
+      metadata: { store_product_id: p.id },
+    },
+    acct,
+  )
+  await db().from("store_products").update({ stripe_price_id: price.id }).eq("id", p.id)
+  return price.id
+}
+
+// ---- Signed tokens: member sign-in links and the member's cookie ----
+
+function secret() {
+  const s = process.env.ACCESS_SECRET || process.env.RESOURCE_ACCESS_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!s) throw new Error("No signing secret")
+  return s
+}
+
+export function signToken(data: Record<string, string | number>): string {
+  const body = Buffer.from(JSON.stringify(data)).toString("base64url")
+  const sig = crypto.createHmac("sha256", secret()).update(body).digest("base64url")
+  return `${body}.${sig}`
+}
+
+export function readToken<T extends { x: number }>(token: string | undefined | null): T | null {
+  if (!token) return null
+  const [body, sig] = token.split(".")
+  if (!body || !sig) return null
+  const good = crypto.createHmac("sha256", secret()).update(body).digest("base64url")
+  if (sig.length !== good.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return null
+  try {
+    const data = JSON.parse(Buffer.from(body, "base64url").toString()) as T
+    return data.x > Date.now() ? data : null
+  } catch {
+    return null
+  }
+}
+
+export const memberCookie = (slug: string) => `mb_member_${slug.replace(/[^a-z0-9]/gi, "_")}`
+
+// ---- What a customer owns, read straight from the seller's Stripe ----
+
+export type Owned = { productIds: Set<string>; member: boolean; customerIds: string[] }
+
+export async function ownedBy(store: Store, email: string): Promise<Owned> {
+  const out: Owned = { productIds: new Set(), member: false, customerIds: [] }
+  if (!store.stripe_account_id || !email) return out
+  const s = stripe()
+  const acct = { stripeAccount: store.stripe_account_id }
+  const products = await storeProducts(store.id, true)
+  const byPrice = new Map(products.filter((p) => p.stripe_price_id).map((p) => [p.stripe_price_id!, p]))
+
+  // Paid purchases.
+  const sessions = await s.checkout.sessions.list({ customer_details: { email }, status: "complete", limit: 100 }, acct)
+  for (const cs of sessions.data) {
+    if (cs.payment_status !== "paid" && cs.payment_status !== "no_payment_required") continue
+    const items = await s.checkout.sessions.listLineItems(cs.id, { limit: 100 }, acct)
+    for (const li of items.data) {
+      const p = li.price?.id ? byPrice.get(li.price.id) : undefined
+      if (p && p.kind === "digital") out.productIds.add(p.id)
+    }
+  }
+
+  // An active membership.
+  const customers = await s.customers.list({ email, limit: 20 }, acct)
+  out.customerIds = customers.data.map((c) => c.id)
+  const memberPrices = new Set(products.filter((p) => p.kind === "membership" && p.stripe_price_id).map((p) => p.stripe_price_id!))
+  for (const c of customers.data) {
+    const subs = await s.subscriptions.list({ customer: c.id, status: "all", limit: 20 }, acct)
+    if (subs.data.some((sub: Stripe.Subscription) => ["active", "trialing", "past_due"].includes(sub.status) && sub.items.data.some((i) => memberPrices.has(i.price.id)))) {
+      out.member = true
+    }
+  }
+  return out
+}
+
+// A short-lived link to a digital product's file.
+export async function fileLink(path: string, filename?: string): Promise<string | null> {
+  const { data } = await db().storage.from("store-files").createSignedUrl(path, 120, filename ? { download: filename } : undefined)
+  return data?.signedUrl ?? null
+}

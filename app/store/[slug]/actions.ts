@@ -1,0 +1,70 @@
+"use server"
+
+import { headers } from "next/headers"
+import { stripe } from "@/lib/stripe"
+import { sendEmail } from "@/lib/email"
+import { storeBySlug, storeProducts, priceFor, ownedBy, signToken } from "@/lib/store"
+
+async function origin() {
+  const h = await headers()
+  return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`
+}
+
+export type CheckoutStart = { ok: true; clientSecret: string; account: string } | { ok: false; error: string }
+
+// One cart, one checkout: digital products and the membership together, paid to the seller's own Stripe.
+export async function startStoreCheckout(slug: string, ids: string[]): Promise<CheckoutStart> {
+  const store = await storeBySlug(slug)
+  if (!store) return { ok: false, error: "This store isn't available." }
+  if (!store.stripe_account_id) return { ok: false, error: "Checkout opens soon. Please check back shortly." }
+  const products = (await storeProducts(store.id)).filter((p) => ids.includes(p.id) && p.kind !== "external")
+  if (!products.length) return { ok: false, error: "Your cart is empty." }
+  const membership = products.filter((p) => p.kind === "membership").slice(0, 1)
+  const items = [...membership, ...products.filter((p) => p.kind === "digital")]
+  try {
+    const line_items = []
+    for (const p of items) line_items.push({ price: await priceFor(store, p), quantity: 1 })
+    const session = await stripe().checkout.sessions.create(
+      {
+        ui_mode: "embedded",
+        mode: membership.length ? "subscription" : "payment",
+        line_items,
+        ...(membership.length ? {} : { customer_creation: "always" as const }),
+        return_url: `${await origin()}/store/${store.slug}/thanks?session_id={CHECKOUT_SESSION_ID}`,
+        metadata: { store_id: store.id },
+      },
+      { stripeAccount: store.stripe_account_id },
+    )
+    return { ok: true, clientSecret: session.client_secret!, account: store.stripe_account_id }
+  } catch (e) {
+    console.error("[store checkout]", e)
+    return { ok: false, error: "Checkout couldn't open. Try again in a moment." }
+  }
+}
+
+// Members' area sign-in: an email with a link that signs them in. Sent only to people who've bought here.
+export async function sendMemberLink(slug: string, _prev: unknown, form: FormData): Promise<{ sent: boolean; error?: string }> {
+  const email = String(form.get("email") ?? "").trim().toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { sent: false, error: "Enter a valid email address." }
+  const store = await storeBySlug(slug)
+  if (!store) return { sent: false, error: "This store isn't available." }
+  try {
+    const owned = await ownedBy(store, email)
+    if (owned.member || owned.productIds.size) {
+      const t = signToken({ s: store.slug, e: email, x: Date.now() + 30 * 60 * 1000 })
+      const link = `${await origin()}/store/${store.slug}/members/enter?t=${encodeURIComponent(t)}`
+      await sendEmail({
+        to: email,
+        subject: `Your sign-in link for ${store.name}`,
+        html: `<p>Here's your link to the members' area of ${store.name}. It works for 30 minutes.</p><p><a href="${link}">Sign in to ${store.name}</a></p>`,
+        text: `Here's your link to the members' area of ${store.name}. It works for 30 minutes.\n\n${link}`,
+        fromName: store.name,
+        ...(store.contact_email ? { replyTo: store.contact_email } : {}),
+      })
+    }
+  } catch (e) {
+    console.error("[store sign-in]", e)
+  }
+  // Same answer either way, so the form never reveals who has bought here.
+  return { sent: true }
+}

@@ -1,0 +1,123 @@
+"use server"
+
+import { redirect } from "next/navigation"
+import { revalidatePath } from "next/cache"
+import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { isAdminEmail } from "@/lib/admin"
+
+async function guard() {
+  const { data: { user } } = await (await createClient()).auth.getUser()
+  if (!user || !isAdminEmail(user.email)) redirect("/login")
+}
+const S = (f: FormData, k: string) => String(f.get(k) ?? "").trim()
+const cents = (v: string) => Math.max(0, Math.round(parseFloat(v.replace(/[$,]/g, "")) * 100) || 0)
+
+export async function createStore(form: FormData) {
+  await guard()
+  const name = S(form, "name")
+  const slug = (S(form, "slug") || name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+  if (!name || !slug) return
+  const { data } = await createAdminClient().from("stores").insert({ name, slug }).select("id").single()
+  if (data) redirect(`/admin/stores/${data.id}`)
+}
+
+async function uploadImage(storeId: string, file: File | null): Promise<string | null> {
+  if (!file || !file.size) return null
+  const admin = createAdminClient()
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase()
+  const path = `${storeId}/${crypto.randomUUID()}.${ext}`
+  const { error } = await admin.storage.from("store-images").upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type || "image/jpeg" })
+  if (error) return null
+  return admin.storage.from("store-images").getPublicUrl(path).data.publicUrl
+}
+
+export async function saveStore(id: string, form: FormData) {
+  await guard()
+  const update: Record<string, string | null> = {
+    name: S(form, "name"),
+    intro: S(form, "intro") || null,
+    membership_intro: S(form, "membership_intro") || null,
+    contact_email: S(form, "contact_email") || null,
+    booking_url: S(form, "booking_url") || null,
+    logo_url: S(form, "logo_url") || null,
+    banner_url: S(form, "banner_url") || null,
+  }
+  const logo = await uploadImage(id, form.get("logo_file") as File | null)
+  const banner = await uploadImage(id, form.get("banner_file") as File | null)
+  if (logo) update.logo_url = logo
+  if (banner) update.banner_url = banner
+  await createAdminClient().from("stores").update(update).eq("id", id)
+  revalidatePath(`/admin/stores/${id}`)
+}
+
+export async function saveProduct(storeId: string, productId: string | null, form: FormData) {
+  await guard()
+  const admin = createAdminClient()
+  const kind = ["digital", "membership", "external"].includes(S(form, "kind")) ? S(form, "kind") : "digital"
+  const price = cents(S(form, "price"))
+  const row: Record<string, unknown> = {
+    store_id: storeId,
+    kind,
+    title: S(form, "title") || "Untitled",
+    description: S(form, "description") || null,
+    price_cents: price,
+    image_url: S(form, "image_url") || null,
+    external_url: S(form, "external_url") || null,
+    active: form.get("active") === "on",
+    position: parseInt(S(form, "position")) || 0,
+  }
+  const img = await uploadImage(storeId, form.get("image_file") as File | null)
+  if (img) row.image_url = img
+  const filePath = S(form, "file_path")
+  if (filePath) row.file_path = filePath
+  if (productId) {
+    const { data: old } = await admin.from("store_products").select("price_cents, kind, title").eq("id", productId).maybeSingle()
+    // A new price, type or name gets a fresh price in the seller's Stripe next time it sells.
+    if (old && (old.price_cents !== price || old.kind !== kind || old.title !== row.title)) row.stripe_price_id = null
+    await admin.from("store_products").update(row).eq("id", productId)
+  } else {
+    await admin.from("store_products").insert(row)
+  }
+  revalidatePath(`/admin/stores/${storeId}`)
+}
+
+export async function deleteProduct(storeId: string, productId: string) {
+  await guard()
+  await createAdminClient().from("store_products").delete().eq("id", productId).eq("store_id", storeId)
+  revalidatePath(`/admin/stores/${storeId}`)
+}
+
+// A digital file goes straight from the browser to private storage, so large files are fine.
+export async function fileUploadUrl(storeId: string, filename: string): Promise<{ path: string; url: string } | null> {
+  await guard()
+  const ext = (filename.split(".").pop() || "pdf").toLowerCase().replace(/[^a-z0-9]/g, "")
+  const path = `${storeId}/${crypto.randomUUID()}.${ext}`
+  const { data } = await createAdminClient().storage.from("store-files").createSignedUploadUrl(path)
+  return data ? { path, url: data.signedUrl } : null
+}
+
+export async function saveSession(storeId: string, sessionId: string | null, form: FormData) {
+  await guard()
+  const date = S(form, "date")
+  const time = S(form, "time") || "19:00"
+  const { fromZonedTime } = await import("date-fns-tz")
+  const row = {
+    store_id: storeId,
+    title: S(form, "title") || "Live session",
+    starts_at: date ? fromZonedTime(`${date}T${time}:00`, "America/New_York").toISOString() : null,
+    zoom_url: S(form, "zoom_url") || null,
+    details: S(form, "details") || null,
+    recording_url: S(form, "recording_url") || null,
+  }
+  const admin = createAdminClient()
+  if (sessionId) await admin.from("store_sessions").update(row).eq("id", sessionId)
+  else await admin.from("store_sessions").insert(row)
+  revalidatePath(`/admin/stores/${storeId}`)
+}
+
+export async function deleteSession(storeId: string, sessionId: string) {
+  await guard()
+  await createAdminClient().from("store_sessions").delete().eq("id", sessionId).eq("store_id", storeId)
+  revalidatePath(`/admin/stores/${storeId}`)
+}
