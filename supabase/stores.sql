@@ -65,7 +65,7 @@ This is more than stationery—it’s a sanctuary.
 
 Let these pages walk with you through every season.',
     'https://dorraineministry.com/cdn/shop/files/Dorraine-Ministry-Logo-web.png',
-    'https://dorraineministry.com/cdn/shop/files/Dorraine-Shop-Header_28cb6612-52f0-498d-9a83-b9ab854406bf.png'
+    '/stores/dorraine-ministry/hero.jpg'
   )
   on conflict (slug) do update set name = excluded.name
   returning id
@@ -185,3 +185,6 @@ Relax + Connect: Coloring isn’t just for fun—it helps you focus, quiet your 
 Perfect for:✔ Your quiet time with God✔ Bible study groups✔ Family devotionals✔ Anyone who loves Jesus and a little creative therapy
 
 The whole point? To help you slow down, breathe, and get closer to God—one scripture, one prayer, and one beautifully colored page at a time.', 1799, 'https://cdn.shopify.com/s/files/1/0754/7856/5104/files/Dorraine-mockup.png', false, 11);
+
+-- Hero photo (safe to run again if the store already exists).
+update stores set banner_url = '/stores/dorraine-ministry/hero.jpg' where slug = 'dorraine-ministry';
