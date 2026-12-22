@@ -110,10 +110,19 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
           <div className="grain" />
           <div className="layer doodles"><Bouquet /><Stamp letters={initials(name)} /><Candle /></div>
           <div className="copy">
-            <h1>
-              <span className="sc">{store.heroTitle || `Welcome to ${name}`}</span>
-              {store.heroSubtitle && <span className="sf">{store.heroSubtitle}</span>}
-            </h1>
+            {(() => {
+              const t = store.heroTitle || `Welcome to ${name}`
+              const [a, b] = t.includes(", ") ? [t.slice(0, t.indexOf(", ") + 1), t.slice(t.indexOf(", ") + 2)] : [t, ""]
+              return b ? (
+                <h1 className="split">
+                  <span className="sc a">{a}</span>
+                  <span className="gap" />
+                  <span className="b"><span className="sc">{b}</span>{store.heroSubtitle && <span className="sf">{store.heroSubtitle}</span>}</span>
+                </h1>
+              ) : (
+                <h1><span className="sc">{t}</span>{store.heroSubtitle && <span className="sf">{store.heroSubtitle}</span>}</h1>
+              )
+            })()}
           </div>
           {store.front && <div className="layer front"><img src={store.front} alt="" /></div>}
           <div className="acts">

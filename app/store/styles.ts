@@ -28,15 +28,19 @@ export const STORE_CSS = String.raw`
 .st .hero .layer{position:absolute;inset:-3%;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
 .st .hero .layer img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
 .st .hero .back{transform:translate(calc(var(--mx)*-14px),calc(var(--my)*-10px))}
-.st .hero .back img{filter:url(#breeze) brightness(.84) contrast(1.06) saturate(.85) sepia(.14);animation:kb 22s ease-out both}
+.st .hero .back img{filter:url(#breeze);animation:kb 22s ease-out both}
 .st .hero .front{transform:translate(calc(var(--mx)*-30px),calc(var(--my)*-16px));pointer-events:none}
-.st .hero .front img{filter:brightness(.9) contrast(1.05) saturate(.88) sepia(.12)}
+.st .hero .front img{animation:kb 22s ease-out both}
 .st .hero .doodles{transform:translate(calc(var(--mx)*22px),calc(var(--my)*16px))}
-.st .hero .tint{position:absolute;inset:0;background:rgba(40,30,20,.18)}
+.st .hero .tint{position:absolute;inset:0;background:rgba(40,30,20,.10)}
 .st .hero .vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(20,15,10,0) 45%,rgba(20,15,10,.55) 100%)}
 .st .hero .copy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 20px;transform:translate(calc(var(--mx)*-8px),calc(var(--my)*-5px));transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
 .st .hero h1{margin:0;font-weight:400;display:flex;flex-direction:column;align-items:center}
 .st .hero h1 .sc{display:block;font:400 clamp(64px,10vw,150px)/1 var(--script);color:var(--peach);text-shadow:0 2px 30px rgba(20,15,10,.35);animation:ink 2.8s .5s cubic-bezier(.6,0,.3,1) both;padding:0 .2em}
+.st .hero h1.split{display:grid;grid-template-columns:1fr 18vw 1fr;align-items:start;width:100%;max-width:1400px;margin-top:-4vh}
+.st .hero h1.split .a{justify-self:end;text-align:right}
+.st .hero h1.split .b{justify-self:start;display:flex;flex-direction:column;align-items:flex-end;text-align:left}
+.st .hero h1.split .b .sf{margin-right:.6em}
 .st .hero h1 .sf{display:block;margin-top:-.1em;font:400 clamp(20px,2.4vw,32px) var(--serif);letter-spacing:.12em;text-transform:uppercase;color:var(--cream);animation:rise 1.4s 1.6s both}
 .st .hero .acts{position:absolute;left:0;right:0;bottom:48px;display:flex;justify-content:center;gap:14px;flex-wrap:wrap;padding:0 20px}
 .st .doodle{position:absolute;fill:none;stroke:var(--cream);stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round;opacity:.85;animation:drift 6s ease-in-out infinite alternate}
@@ -136,12 +140,12 @@ export const STORE_CSS = String.raw`
 .st .rise{animation:rise 1.2s cubic-bezier(.2,.7,.2,1) both}
 .st .write{animation:ink 2.6s .3s cubic-bezier(.6,0,.3,1) both}
 @supports (animation-timeline: view()){.st .rise,.st .write{animation-timeline:view();animation-range:entry 0% cover 30%}}
-@media (prefers-reduced-motion: reduce){.st *{animation:none!important;transition:none!important}.st .hero .back img{filter:brightness(.84) contrast(1.06) saturate(.85) sepia(.14)}}
+@media (prefers-reduced-motion: reduce){.st *{animation:none!important;transition:none!important}.st .hero .back img{filter:none}}
 
 @media(max-width:1023px){.st .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.st .d3{display:none}.st .hero{height:86vw;min-height:600px}}
 @media(max-width:699px){
   .st .top{height:64px}.st .logo span{font-size:19px}.st .logo small{font-size:7px;letter-spacing:.7em}
-  .st .hero{height:88svh;min-height:640px}.st .hero .layer img{object-position:55% 30%}.st .hero .copy{align-items:flex-start;padding-top:30svh}
+  .st .hero{height:88svh;min-height:640px}.st .hero .layer img{object-position:55% 30%}.st .hero .copy{align-items:flex-start;padding-top:30svh;z-index:2}.st .hero h1.split{grid-template-columns:auto;justify-items:center;margin-top:0}.st .hero h1.split .gap{display:none}.st .hero h1.split .a,.st .hero h1.split .b{justify-self:center;text-align:center;align-items:center}.st .hero h1.split .b .sf{margin-right:0}.st .hero .acts{z-index:2}
   .st .hero .acts{bottom:30px}.st .hero .acts .btn{flex:1 1 100%}.st .d1{display:none}.st .d2{right:18px;top:84px;width:76px;height:92px}
   .st .welcome{padding:96px 26px 88px}.st .shelf{padding:84px 0 92px}.st .head{margin-bottom:44px}.st .grid{gap:36px 14px}.st .card h3{font-size:17px;min-height:44px}
   .st .circle{min-height:680px;padding:50px 16px}.st .lace{min-height:560px;padding:60px 28px}.st .quote{padding:88px 26px}
