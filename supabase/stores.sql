@@ -200,3 +200,7 @@ update stores set
   quote = 'This is not about doing more. It''s about learning how to rest in God while still living fully.',
   quote_by = 'Dorraine'
 where slug = 'dorraine-ministry';
+
+-- Layered hero: the garden behind, Dorraine in front, so they move at different depths.
+alter table stores add column if not exists hero_front_url text;
+update stores set banner_url = '/stores/dorraine-ministry/hero-back.jpg', hero_front_url = '/stores/dorraine-ministry/hero-front.webp' where slug = 'dorraine-ministry';
