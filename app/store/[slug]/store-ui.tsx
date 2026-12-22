@@ -148,7 +148,7 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
 
       {slug === "dorraine-ministry" ? (
         <>
-          <DorraineStory membership={membership} items={digital} add={add} label={label} />
+          <DorraineStory membership={membership} items={items} add={add} label={label} />
           <style>{DORRAINE_CSS}</style>
         </>
       ) : (

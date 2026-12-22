@@ -1,10 +1,14 @@
+"use client"
+
 // Dorraine's own page sections, laid out from her design. Her photos are used as she made them.
+import { useRef } from "react"
 import type { Item } from "./store-ui"
 
 const P = "/stores/dorraine-ministry"
 
 export function DorraineStory({ membership, items, add, label }: { membership: Item | null; items: Item[]; add: (i: Item) => void; label: (i: Item) => string }) {
-  const cards = items.slice(0, 3)
+  const row = useRef<HTMLDivElement>(null)
+  const slide = (dir: number) => row.current?.scrollBy({ left: dir * row.current.clientWidth * 0.8, behavior: "smooth" })
   return (
     <div className="ds">
       <section className="ds-intro">
@@ -35,22 +39,19 @@ export function DorraineStory({ membership, items, add, label }: { membership: I
 
       <section className="ds-res" id="journals">
         <h2 className="ds-mono-h">Resources for Your Walk</h2>
-        <div className="ds-cards">
-          {[0, 1, 2].map((n) => {
-            const i = cards[n]
-            return (
-              <article key={n} className="ds-card">
-                <img src={i?.image || `${P}/card${n + 1}.jpg`} alt={i?.title ?? ""} />
-                {i && (
-                  <>
-                    <h3>{i.title}</h3>
-                    <p>{i.price}</p>
-                    <button onClick={() => add(i)}>{label(i)}</button>
-                  </>
-                )}
-              </article>
-            )
-          })}
+        <div className="ds-arrows">
+          <button aria-label="Previous" onClick={() => slide(-1)}>&larr;</button>
+          <button aria-label="Next" onClick={() => slide(1)}>&rarr;</button>
+        </div>
+        <div className="ds-cards" ref={row}>
+          {items.map((i) => (
+            <article key={i.id} className="ds-card">
+              <div className="ds-ph">{i.image ? <img src={i.image} alt={i.title} loading="lazy" /> : null}</div>
+              <h3>{i.title}</h3>
+              <p>{i.price}</p>
+              {i.kind === "digital" ? <button onClick={() => add(i)}>{label(i)}</button> : i.external_url ? <a href={i.external_url} target="_blank" rel="noreferrer">Buy on Amazon</a> : null}
+            </article>
+          ))}
         </div>
       </section>
 
@@ -84,13 +85,17 @@ export const DORRAINE_CSS = String.raw`
 .st .ds-rule{width:120px;height:1px;background:rgba(247,240,228,.8);margin:16px 0 6px}
 .st .ds-royal .ds-body{color:#F2EADF;max-width:500px;text-shadow:0 1px 10px rgba(40,25,20,.35)}
 .st .ds-res{background:#F8F0E3;padding:80px max(3vw,20px) 130px}
-.st .ds-mono-h{margin:0 0 90px;font:400 26px "Courier Prime",monospace;color:#2B2520}
-.st .ds-cards{display:grid;grid-template-columns:repeat(3,minmax(0,272px));justify-content:center;gap:0 9vw}
-.st .ds-card{text-align:center}
-.st .ds-card img{display:block;width:100%;aspect-ratio:166/215;object-fit:cover}
-.st .ds-card h3{margin:16px 0 0;font:400 19px/1.25 var(--serif)}
-.st .ds-card p{margin:4px 0 0;font:italic 400 17px var(--body)}
-.st .ds-card button{margin-top:12px;min-height:44px;padding:0 20px;background:none;border:1px solid #2B2520;font:400 10px var(--sans);letter-spacing:.3em;text-transform:uppercase;cursor:pointer;color:#2B2520}
+.st .ds-res{position:relative}.st .ds-mono-h{margin:0 0 50px;font:400 26px "Courier Prime",monospace;color:#2B2520}
+.st .ds-arrows{position:absolute;right:max(3vw,20px);top:74px;display:flex;gap:8px}
+.st .ds-arrows button{width:46px;height:46px;border:1px solid #2B2520;background:none;font-size:18px;cursor:pointer;color:#2B2520}
+.st .ds-cards{display:flex;gap:40px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 0 18px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.st .ds-card{flex:0 0 clamp(220px,21vw,300px);scroll-snap-align:start;text-align:center;display:flex;flex-direction:column}
+.st .ds-ph{aspect-ratio:166/215;background:#E9DFD0;overflow:hidden}
+.st .ds-ph img{display:block;width:100%;height:100%;object-fit:cover;transition:transform 1s ease}
+.st .ds-card:hover .ds-ph img{transform:scale(1.04)}
+.st .ds-card h3{margin:16px 0 0;font:400 18px/1.3 var(--serif);text-transform:capitalize}
+.st .ds-card p{margin:6px 0 0;font:italic 400 17px var(--body)}
+.st .ds-card button,.st .ds-card a{margin:12px auto 0;display:inline-flex;align-items:center;min-height:44px;padding:0 20px;background:none;border:1px solid #2B2520;font:400 10px var(--sans);letter-spacing:.3em;text-transform:uppercase;cursor:pointer;color:#2B2520;text-decoration:none}
 .st .ds-enc{position:relative;height:56vw;min-height:560px;overflow:hidden;color:#F7F0E4}
 .st .ds-enc>img{object-position:50% 4%}
 .st .ds-enc-copy{position:absolute;right:6vw;bottom:9%;width:min(440px,40%);text-align:center}
@@ -100,7 +105,7 @@ export const DORRAINE_CSS = String.raw`
   .st .ds-intro{padding:70px 22px 110px}.st .ds-intro p{font-size:14px}
   .st .ds-split{grid-template-columns:1fr;padding:0}.st .ds-copy{padding:44px 24px 60px}
   .st .ds-royal{height:auto;min-height:640px}.st .ds-over{margin-top:0}
-  .st .ds-mono-h{margin-bottom:40px;font-size:22px}.st .ds-cards{grid-template-columns:1fr;gap:44px;max-width:300px;margin:0 auto}
+  .st .ds-mono-h{margin-bottom:70px;font-size:22px}.st .ds-arrows{top:120px;left:max(3vw,20px);right:auto}.st .ds-card{flex-basis:72vw}
   .st .ds-enc{height:auto;min-height:0;display:flex;flex-direction:column}.st .ds-enc>img{position:static;height:110vw}
   .st .ds-enc-copy{position:static;width:auto;padding:36px 24px 50px;background:#2B2520}.st .ds-enc .ds-mono{text-align:center}
 }

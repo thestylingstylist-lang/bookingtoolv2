@@ -208,3 +208,6 @@ update stores set banner_url = '/stores/dorraine-ministry/hero-back.jpg', hero_f
 -- The line under the hero, from Dorraine's design.
 alter table stores add column if not exists hero_tagline text;
 update stores set hero_tagline = 'Know who you are in Christ—and grow confident in your own walk with God.' where slug = 'dorraine-ministry';
+
+-- Show Dorraine's products in her store (safe to run again).
+update store_products set active = true where store_id = (select id from stores where slug = 'dorraine-ministry') and kind <> 'membership';
