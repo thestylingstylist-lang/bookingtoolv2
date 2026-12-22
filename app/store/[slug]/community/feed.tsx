@@ -13,12 +13,25 @@ const ago = (iso: string) => {
   return new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric" })
 }
 
-export default function Feed({ slug, posts, me, canPost }: { slug: string; posts: Post[]; me: Who; canPost: boolean }) {
+export default function Feed({ slug, storeName, posts, me, canPost }: { slug: string; storeName: string; posts: Post[]; me: Who; canPost: boolean }) {
   return (
     <main className="cm">
-      {canPost && <Composer slug={slug} me={me} />}
-      {posts.length === 0 && <p className="cm-empty">Nothing here yet. {canPost ? "Share the first post." : "Posts will appear here soon."}</p>}
-      {posts.map((p) => <PostCard key={p.id} slug={slug} p={p} me={me} />)}
+      <div className="cm-col">
+        {canPost && <Composer slug={slug} me={me} />}
+        {posts.length === 0 && <p className="cm-empty">Nothing here yet. {canPost ? "Share the first post." : "Posts will appear here soon."}</p>}
+        {posts.map((p) => <PostCard key={p.id} slug={slug} p={p} me={me} />)}
+      </div>
+      <aside className="cm-side">
+        <div className="cm-card">
+          <div className="cm-head"><Avatar name={me.name} /><div><b>{me.name}</b>{me.role && <span className="cm-badges"><span className="tag role">{me.role}</span>{me.tags.map((t) => <span className="tag" key={t}>{t}</span>)}</span>}</div></div>
+        </div>
+        <div className="cm-card">
+          <p className="cap">The community</p>
+          <h2>{storeName}</h2>
+          <p>A quiet place for this community. Only members see what&rsquo;s shared here.</p>
+          <p className="cm-links"><a href={`/store/${slug}/members`}>Members&rsquo; area</a><a href={`/store/${slug}`}>Visit the store</a></p>
+        </div>
+      </aside>
       <style>{CM_CSS}</style>
     </main>
   )
@@ -126,7 +139,18 @@ function PostCard({ slug, p, me }: { slug: string; p: Post; me: Who }) {
 }
 
 const CM_CSS = String.raw`
-.st .cm{max-width:500px;margin:0 auto;padding:104px 0 80px}
+.st .cm{display:grid;grid-template-columns:minmax(0,1fr);gap:40px;max-width:1240px;margin:0 auto;padding:110px max(3vw,0px) 80px}
+@media(min-width:1000px){.st .cm{grid-template-columns:minmax(0,1fr) 340px;padding-left:max(4vw,32px);padding-right:max(4vw,32px)}}
+.st .cm-col{min-width:0;width:100%;max-width:820px;justify-self:center}
+.st .cm-side{display:none}
+@media(min-width:1000px){.st .cm-side{display:flex;flex-direction:column;gap:20px;position:sticky;top:104px;align-self:start}}
+.st .cm-card{background:#FBF7F0;border:1px solid var(--line);padding:20px}
+.st .cm-card .cm-head{padding:0}
+.st .cm-card h2{margin:6px 0 8px;font:400 26px var(--serif)}
+.st .cm-card p{margin:0;font-size:17px;line-height:1.5;color:var(--soft)}
+.st .cm-links{display:flex;gap:18px;margin-top:14px!important}
+.st .cm-links a{font:400 11px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--ink)}
+.st .cm-track>*{max-height:82vh}
 .st .cm-empty{text-align:center;color:var(--soft);padding:40px 20px}
 .st .cm-compose,.st .cm-post{background:#FBF7F0;border-bottom:1px solid var(--line);margin-bottom:22px}
 .st .cm-compose{padding:16px}
@@ -158,5 +182,5 @@ const CM_CSS = String.raw`
 .st .cm-add{display:flex;gap:8px;padding:8px 14px 14px}
 .st .cm-add input{flex:1;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 0;font:400 16px var(--body)}
 .st .cm-add button{background:none;border:0;color:#5B6BD8;font:500 14px var(--sans);cursor:pointer}
-@media(max-width:520px){.st .cm{padding-top:72px}.st .cm-compose,.st .cm-post{margin-bottom:12px}}
+@media(max-width:520px){.st .cm{padding-top:72px;gap:0}.st .cm-compose,.st .cm-post{margin-bottom:12px}}
 `
