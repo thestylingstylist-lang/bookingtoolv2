@@ -119,6 +119,10 @@ export const STORE_CSS = String.raw`
 .st .line-it small{color:var(--soft);font-size:15px}
 .st .line-it button{background:none;border:0;color:var(--soft);font:400 13px var(--sans);text-decoration:underline;cursor:pointer;min-height:44px}
 .st .tot{display:flex;justify-content:space-between;margin:20px 0;font:400 24px var(--serif)}
+.st .gift{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:8px;padding:16px 0;font:400 19px var(--serif)}
+.st .gift small{display:block;font:400 13px var(--sans);color:var(--soft);margin-top:2px}
+.st .gift-in{display:flex;align-items:baseline;gap:4px;border-bottom:1px solid var(--ink);padding:4px 0}
+.st .gift-in input{width:72px;border:0;background:none;font:400 22px var(--serif);text-align:right;outline:none}
 .st .note{font-size:16px;color:var(--soft)}
 .st .err{color:#8a2c2c;font-size:16px}
 

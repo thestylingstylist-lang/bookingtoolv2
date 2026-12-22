@@ -53,6 +53,7 @@ export default async function StoreEditor({ id, owner = false }: { id: string; o
               <option value="everyone">Everyone in the community</option>
             </select>
           </label>
+          <label className="flex items-center gap-2 self-end text-sm"><input type="hidden" name="gift_field" value="1" /><input type="checkbox" name="allow_gift" defaultChecked={!!store.allow_gift} />Let new members add a monthly gift of any amount</label>
           <a href={`/store/${store.slug}/community`} target="_blank" className="self-end text-sm underline">Open the community</a>
           <button className="w-fit rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white sm:col-span-2">Save details</button>
         </form>

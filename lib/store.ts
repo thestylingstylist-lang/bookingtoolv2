@@ -21,6 +21,7 @@ export type Store = {
   owner_email?: string | null
   who_can_post?: string | null
   live_url?: string | null
+  allow_gift?: boolean | null
   live_since?: string | null
   hero_title?: string | null
   hero_subtitle?: string | null

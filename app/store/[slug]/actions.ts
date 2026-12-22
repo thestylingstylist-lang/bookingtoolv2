@@ -13,7 +13,7 @@ async function origin() {
 export type CheckoutStart = { ok: true; clientSecret: string; account: string } | { ok: false; error: string }
 
 // One cart, one checkout: digital products and the membership together, paid to the seller's own Stripe.
-export async function startStoreCheckout(slug: string, ids: string[]): Promise<CheckoutStart> {
+export async function startStoreCheckout(slug: string, ids: string[], giftCents = 0): Promise<CheckoutStart> {
   const store = await storeBySlug(slug)
   if (!store) return { ok: false, error: "This store isn't available." }
   if (!store.stripe_account_id) return { ok: false, error: "Checkout opens soon. Please check back shortly." }
@@ -22,8 +22,11 @@ export async function startStoreCheckout(slug: string, ids: string[]): Promise<C
   const membership = products.filter((p) => p.kind === "membership").slice(0, 1)
   const items = [...membership, ...products.filter((p) => p.kind === "digital")]
   try {
-    const line_items = []
+    const line_items: { price?: string; price_data?: { currency: string; unit_amount: number; recurring: { interval: "month" }; product_data: { name: string } }; quantity: number }[] = []
     for (const p of items) line_items.push({ price: await priceFor(store, p), quantity: 1 })
+    // A monthly gift in the amount they chose, billed with the membership.
+    const gift = Math.round(Number(giftCents) || 0)
+    if (store.allow_gift && membership.length && gift >= 50 && gift <= 1000000) line_items.push({ price_data: { currency: "usd", unit_amount: gift, recurring: { interval: "month" }, product_data: { name: "Monthly gift" } }, quantity: 1 })
     const session = await stripe().checkout.sessions.create(
       {
         ui_mode: "embedded",

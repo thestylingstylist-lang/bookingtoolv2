@@ -32,6 +32,7 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
         items={products.filter((p) => p.kind !== "membership").map(toItem)}
         membership={membership ? toItem(membership) : null}
         membershipIntro={store.membership_intro}
+        gift={!!store.allow_gift}
         stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""}
         ready={!!store.stripe_account_id}
       />
