@@ -1,24 +1,38 @@
 "use client"
 
 // Dorraine's own page sections, laid out from her design. Her photos are used as she made them.
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 import type { Item } from "./store-ui"
 
 const P = "/stores/dorraine-ministry"
 
 export function DorraineStory({ membership, items, add, label }: { membership: Item | null; items: Item[]; add: (i: Item) => void; label: (i: Item) => string }) {
   const row = useRef<HTMLDivElement>(null)
+  const paused = useRef(false)
   const slide = (dir: number) => row.current?.scrollBy({ left: dir * row.current.clientWidth * 0.8, behavior: "smooth" })
+  // The row glides on by itself, one journal at a time; it rests while someone's hand is on it.
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const id = setInterval(() => {
+      const el = row.current
+      if (!el || paused.current) return
+      const card = el.querySelector<HTMLElement>(".ds-card")
+      const step = card ? card.offsetWidth + 40 : 300
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 4) el.scrollTo({ left: 0, behavior: "smooth" })
+      else el.scrollBy({ left: step, behavior: "smooth" })
+    }, 3200)
+    return () => clearInterval(id)
+  }, [])
   return (
     <div className="ds">
-      <section className="ds-intro">
+      <section className="ds-intro rise">
         <p>If you desire a closer relationship with God but struggle to understand His Word, find the words to pray, or feel confident in your faith, this space is for you.</p>
         <p>Your walk with God is personal. You deserve a place where you can ask without fear, learn without judgment, and grow without comparison.</p>
       </section>
 
       <section className="ds-split">
-        <div className="ds-photo"><img src={`${P}/covenant.jpg`} alt="A couple walking together through autumn woods" /></div>
-        <div className="ds-copy">
+        <div className="ds-photo rise"><img src={`${P}/covenant.jpg`} alt="A couple walking together through autumn woods" /></div>
+        <div className="ds-copy rise">
           <h2 className="ds-script">Covenant Counsel</h2>
           <p className="ds-mono">You don&rsquo;t have to navigate<br />life&rsquo;s challenges alone.</p>
           <p className="ds-body">Learn to navigate life&rsquo;s challenges, strengthen your relationships, and make decisions together in alignment with God&rsquo;s Word. Build a marriage rooted in faith, understanding, and unity.</p>
@@ -28,7 +42,7 @@ export function DorraineStory({ membership, items, add, label }: { membership: I
 
       <section className="ds-royal" id="circle">
         <img src={`${P}/royal.jpg`} alt="" />
-        <div className="ds-over">
+        <div className="ds-over rise">
           <h2 className="ds-script">Royal Garment</h2>
           <p className="ds-spaced">Transformation</p>
           <span className="ds-rule" />
@@ -38,14 +52,14 @@ export function DorraineStory({ membership, items, add, label }: { membership: I
       </section>
 
       <section className="ds-res" id="journals">
-        <h2 className="ds-mono-h">Resources for Your Walk</h2>
+        <h2 className="ds-mono-h rise">Resources for Your Walk</h2>
         <div className="ds-arrows">
           <button aria-label="Previous" onClick={() => slide(-1)}>&larr;</button>
           <button aria-label="Next" onClick={() => slide(1)}>&rarr;</button>
         </div>
-        <div className="ds-cards" ref={row}>
+        <div className="ds-cards" ref={row} onPointerEnter={() => (paused.current = true)} onPointerLeave={() => (paused.current = false)} onTouchStart={() => (paused.current = true)} onTouchEnd={() => setTimeout(() => (paused.current = false), 4000)}>
           {items.map((i) => (
-            <article key={i.id} className="ds-card">
+            <article key={i.id} className="ds-card rise">
               <div className="ds-ph">{i.image ? <img src={i.image} alt={i.title} loading="lazy" /> : null}</div>
               <h3>{i.title}</h3>
               <p>{i.price}</p>
@@ -57,7 +71,7 @@ export function DorraineStory({ membership, items, add, label }: { membership: I
 
       <section className="ds-enc">
         <img src={`${P}/encourage.jpg`} alt="Dorraine laughing in a sunlit garden, holding her hat" />
-        <div className="ds-enc-copy">
+        <div className="ds-enc-copy rise">
           <h2 className="ds-script">A Little Encouragement Along the Way</h2>
           <p className="ds-mono">Receive words of encouragement, biblical insights, and practical guidance to help you live out your faith in everyday life.</p>
         </div>
