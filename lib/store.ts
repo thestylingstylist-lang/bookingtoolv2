@@ -18,6 +18,11 @@ export type Store = {
   booking_url: string | null
   membership_intro: string | null
   contact_email: string | null
+  hero_title?: string | null
+  hero_subtitle?: string | null
+  quote?: string | null
+  quote_by?: string | null
+  hero_front_url?: string | null
 }
 
 export type StoreProduct = {

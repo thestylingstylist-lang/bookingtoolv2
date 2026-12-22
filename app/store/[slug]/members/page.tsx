@@ -4,8 +4,9 @@ import { notFound } from "next/navigation"
 import { cookies } from "next/headers"
 import { formatInTimeZone } from "date-fns-tz"
 import "@fontsource/cormorant-garamond/400.css"
-import "@fontsource/inter/400.css"
-import "@fontsource/inter/500.css"
+import "@fontsource/im-fell-english/400.css"
+import "@fontsource/pinyon-script/400.css"
+import "@fontsource/jost/400.css"
 import { storeBySlug, storeProducts, storeSessions, readToken, memberCookie, ownedBy } from "@/lib/store"
 import SignInForm from "./signin-form"
 import { STORE_CSS } from "../../styles"
@@ -108,9 +109,10 @@ export default async function Members({ params, searchParams }: { params: Promis
 
   return (
     <div className="st">
-      <header className="top">
-        <a className="logo" href={`/store/${slug}`}>{store.logo_url ? <img src={store.logo_url} alt={store.name} /> : <b>{store.name}</b>}</a>
-        <nav className="nav"><a href={`/store/${slug}`}>Store</a></nav>
+      <header className="top solid">
+        <nav className="l"><a className="ic" href={`/store/${slug}`} aria-label="Back to the store"><svg width="24" height="14" viewBox="0 0 24 14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2"><path d="M23 7H2M8 1 2 7l6 6" /></svg></a></nav>
+        <a className="logo" href={`/store/${slug}`}>{store.logo_url ? <img src={store.logo_url} alt={store.name} /> : <><span>{store.name.split(/\s+/)[0]}</span>{store.name.split(/\s+/).length > 1 && <small>{store.name.split(/\s+/).slice(1).join(" ")}</small>}</>}</a>
+        <nav className="r" />
       </header>
       <main className="page">{body}</main>
       <style>{STORE_CSS}</style>
