@@ -148,3 +148,17 @@ export async function saveMember(storeId: string, email: string, form: FormData)
   )
   refresh(storeId)
 }
+
+// "Go live": shows a Live now line with a Join button to members until she ends it.
+export async function goLive(storeId: string, form: FormData) {
+  await guard(storeId)
+  const url = String(form.get("live_url") ?? "").trim()
+  if (!/^https:\/\//.test(url)) return
+  await createAdminClient().from("stores").update({ live_url: url, live_since: new Date().toISOString() }).eq("id", storeId)
+  refresh(storeId)
+}
+export async function endLive(storeId: string) {
+  await guard(storeId)
+  await createAdminClient().from("stores").update({ live_since: null }).eq("id", storeId)
+  refresh(storeId)
+}

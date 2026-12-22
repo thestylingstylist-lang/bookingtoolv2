@@ -5,7 +5,7 @@ import "@fontsource/cormorant-garamond/400.css"
 import "@fontsource/im-fell-english/400.css"
 import "@fontsource/pinyon-script/400.css"
 import "@fontsource/jost/400.css"
-import { storeBySlug } from "@/lib/store"
+import { storeBySlug, liveNow } from "@/lib/store"
 import { STORE_CSS } from "../../styles"
 import { whoIs, canPost, feed } from "./data"
 import Feed from "./feed"
@@ -27,7 +27,7 @@ export default async function Community({ params }: { params: Promise<{ slug: st
         <a className="logo" href={`/store/${slug}`}><span>{store.name.split(/\s+/)[0]}</span><small>Community</small></a>
         <nav className="r" />
       </header>
-      <Feed slug={slug} storeName={store.name} posts={posts} me={who} canPost={canPost(store, who)} />
+      <Feed slug={slug} storeName={store.name} posts={posts} me={who} canPost={canPost(store, who)} live={liveNow(store)} />
       <style>{STORE_CSS}</style>
     </div>
   )
