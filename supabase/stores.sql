@@ -87,3 +87,27 @@ create table if not exists store_members (
   unique (store_id, email)
 );
 alter table store_members enable row level security;
+
+-- Community: posts (with carousels), likes, saves and comments; the owner chooses who can post.
+alter table stores add column if not exists who_can_post text not null default 'owner';
+create table if not exists store_posts (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references stores(id) on delete cascade,
+  author_email text not null,
+  caption text,
+  media jsonb not null default '[]',
+  created_at timestamptz not null default now()
+);
+create table if not exists store_post_likes (post_id uuid not null references store_posts(id) on delete cascade, email text not null, primary key (post_id, email));
+create table if not exists store_post_saves (post_id uuid not null references store_posts(id) on delete cascade, email text not null, primary key (post_id, email));
+create table if not exists store_post_comments (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references store_posts(id) on delete cascade,
+  email text not null,
+  body text not null,
+  created_at timestamptz not null default now()
+);
+alter table store_posts enable row level security;
+alter table store_post_likes enable row level security;
+alter table store_post_saves enable row level security;
+alter table store_post_comments enable row level security;

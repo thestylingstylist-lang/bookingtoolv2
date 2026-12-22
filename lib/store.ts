@@ -19,6 +19,7 @@ export type Store = {
   membership_intro: string | null
   contact_email: string | null
   owner_email?: string | null
+  who_can_post?: string | null
   hero_title?: string | null
   hero_subtitle?: string | null
   quote?: string | null

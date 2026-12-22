@@ -56,6 +56,8 @@ export async function saveStore(id: string, form: FormData) {
     logo_url: S(form, "logo_url") || null,
     banner_url: S(form, "banner_url") || null,
   }
+  const rule = S(form, "who_can_post")
+  if (["owner", "roles", "everyone"].includes(rule)) update.who_can_post = rule
   if (form.has("owner_email") && (await isAdmin())) update.owner_email = S(form, "owner_email").toLowerCase() || null
   const logo = await uploadImage(id, form.get("logo_file") as File | null)
   const banner = await uploadImage(id, form.get("banner_file") as File | null)
