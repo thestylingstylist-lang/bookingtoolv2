@@ -1,6 +1,8 @@
 import "server-only"
 import { cookies } from "next/headers"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { createClient } from "@/lib/supabase/server"
+import { isAdminEmail } from "@/lib/admin"
 import { memberCookie, readToken, OWNER_COOKIE, ownerFromCookie, ownedBy, storeMembers, type Store } from "@/lib/store"
 
 export type Who = { email: string; name: string; isOwner: boolean; role: string | null; tags: string[] }
@@ -18,6 +20,8 @@ export async function whoIs(store: Store): Promise<Who | null> {
   const jar = await cookies()
   const owner = ownerFromCookie(jar.get(OWNER_COOKIE)?.value)
   if (owner?.st === store.id && (store.owner_email ?? "").toLowerCase() === owner.e) return { email: owner.e, name: store.name, isOwner: true, role: "Host", tags: [] }
+  const { data: { user } } = await (await createClient()).auth.getUser()
+  if (user && isAdminEmail(user.email)) return { email: (store.owner_email ?? user.email ?? "").toLowerCase(), name: store.name, isOwner: true, role: "Host", tags: [] }
   const me = readToken<{ s: string; e: string; x: number }>(jar.get(memberCookie(store.slug))?.value ?? null)
   if (!me || me.s !== store.slug) return null
   const owned = await ownedBy(store, me.e)
