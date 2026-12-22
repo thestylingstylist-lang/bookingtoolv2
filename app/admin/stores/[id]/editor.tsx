@@ -46,6 +46,14 @@ export default async function StoreEditor({ id, owner = false }: { id: string; o
           {owner ? <span /> : <label className={label}>Owner&rsquo;s sign-in email<input name="owner_email" defaultValue={store.owner_email ?? ""} className={input} /></label>}
           <label className={label}>Logo link<input name="logo_url" defaultValue={store.logo_url ?? ""} className={input} /><input type="file" name="logo_file" accept="image/*" /></label>
           <label className={label}>Banner link<input name="banner_url" defaultValue={store.banner_url ?? ""} className={input} /><input type="file" name="banner_file" accept="image/*" /></label>
+          <label className={label}>Who can post in the community
+            <select name="who_can_post" defaultValue={store.who_can_post ?? "owner"} className={input}>
+              <option value="owner">Only me</option>
+              <option value="roles">Me and members with a role</option>
+              <option value="everyone">Everyone in the community</option>
+            </select>
+          </label>
+          <a href={`/store/${store.slug}/community`} target="_blank" className="self-end text-sm underline">Open the community</a>
           <button className="w-fit rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white sm:col-span-2">Save details</button>
         </form>
       </section>

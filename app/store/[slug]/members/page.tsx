@@ -51,6 +51,7 @@ export default async function Members({ params, searchParams }: { params: Promis
 
         {owned.member ? (
           <>
+            <p style={{ marginTop: 24 }}><a className="btn" href={`/store/${slug}/community`}>Open the community</a></p>
             <h2>Live sessions</h2>
             {upcoming.length ? (
               <div className="rows">
