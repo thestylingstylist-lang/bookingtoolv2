@@ -23,6 +23,7 @@ export type Store = {
   quote?: string | null
   quote_by?: string | null
   hero_front_url?: string | null
+  hero_tagline?: string | null
 }
 
 export type StoreProduct = {

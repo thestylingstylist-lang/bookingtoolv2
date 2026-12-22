@@ -6,7 +6,7 @@ import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe
 import { startStoreCheckout } from "./actions"
 
 export type Item = { id: string; kind: "digital" | "membership" | "external"; title: string; description: string | null; price: string; cents: number; image: string | null; external_url: string | null }
-type StoreInfo = { slug: string; name: string; intro: string | null; logo: string | null; banner: string | null; heroTitle: string | null; heroSubtitle: string | null; quote: string | null; quoteBy: string | null; email: string | null; front: string | null }
+type StoreInfo = { slug: string; name: string; intro: string | null; logo: string | null; banner: string | null; heroTitle: string | null; heroSubtitle: string | null; quote: string | null; quoteBy: string | null; email: string | null; front: string | null; tagline: string | null }
 
 // The cart lives in this browser, per store.
 function useCart(slug: string) {
@@ -116,13 +116,14 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
                 <h1 className="split">
                   <span className="sc a">{a}</span>
                   <span className="gap" />
-                  <span className="b"><span className="sc">{b}</span>{store.heroSubtitle && <span className="sf">{store.heroSubtitle}</span>}</span>
+                  <span className="b"><span className="sc">{b}</span>{store.heroSubtitle && <span className="sf">{store.heroSubtitle}</span>}{store.tagline && <span className="tag">{store.tagline}</span>}</span>
                 </h1>
               ) : (
                 <h1><span className="sc">{t}</span>{store.heroSubtitle && <span className="sf">{store.heroSubtitle}</span>}</h1>
               )
             })()}
           </div>
+          <div className="fade" />
           {store.front && <div className="layer front"><img src={store.front} alt="" /></div>}
           <div className="acts">
             {digital.length > 0 && <a className="btn light" href="#journals">Discover the journals</a>}
