@@ -27,7 +27,7 @@ export default async function Community({ params }: { params: Promise<{ slug: st
         <a className="logo" href={`/store/${slug}`}><span>{store.name.split(/\s+/)[0]}</span><small>Community</small></a>
         <nav className="r" />
       </header>
-      <Feed slug={slug} posts={posts} me={who} canPost={canPost(store, who)} />
+      <Feed slug={slug} storeName={store.name} posts={posts} me={who} canPost={canPost(store, who)} />
       <style>{STORE_CSS}</style>
     </div>
   )
