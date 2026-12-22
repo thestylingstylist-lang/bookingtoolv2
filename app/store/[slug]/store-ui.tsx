@@ -25,7 +25,7 @@ function useCart(slug: string) {
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("")
 
-export function StoreFront({ store, items, membership, membershipIntro, stripeKey, ready }: { store: StoreInfo; items: Item[]; membership: Item | null; membershipIntro: string | null; stripeKey: string; ready: boolean }) {
+export function StoreFront({ store, items, membership, membershipIntro, stripeKey, ready, gift = false }: { store: StoreInfo; items: Item[]; membership: Item | null; membershipIntro: string | null; stripeKey: string; ready: boolean; gift?: boolean }) {
   const { slug, name } = store
   const { ids, save } = useCart(slug)
   const [open, setOpen] = useState(false)
@@ -62,7 +62,10 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
   const [err, setErr] = useState("")
   const all = useMemo(() => [...(membership ? [membership] : []), ...items], [membership, items])
   const inCart = all.filter((i) => ids.includes(i.id))
-  const total = inCart.reduce((a, i) => a + i.cents, 0)
+  const [giftAmt, setGiftAmt] = useState("")
+  const canGift = gift && inCart.some((i) => i.kind === "membership")
+  const giftCents = canGift ? Math.round((parseFloat(giftAmt) || 0) * 100) : 0
+  const total = inCart.reduce((a, i) => a + i.cents, 0) + giftCents
 
   useEffect(() => {
     if (!store.banner) return
@@ -83,7 +86,8 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
   async function go() {
     setErr("")
     setBusy(true)
-    const r = await startStoreCheckout(slug, inCart.map((i) => i.id))
+    if (giftCents > 0 && giftCents < 50) { setBusy(false); return setErr("A monthly gift needs to be at least $0.50.") }
+    const r = await startStoreCheckout(slug, inCart.map((i) => i.id), giftCents)
     setBusy(false)
     if (!r.ok) return setErr(r.error)
     setCheckout({ secret: r.clientSecret, account: r.account })
@@ -254,6 +258,11 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
                     <button onClick={() => remove(i.id)}>Remove</button>
                   </div>
                 ))}
+                {canGift && (
+                  <label className="gift"><span>Add a monthly gift <small>Optional. Any amount you choose.</small></span>
+                    <span className="gift-in">$<input inputMode="decimal" value={giftAmt} onChange={(e) => setGiftAmt(e.target.value.replace(/[^0-9.]/g, ""))} placeholder="0" aria-label="Monthly gift in dollars" /></span>
+                  </label>
+                )}
                 <div className="tot"><span>Total today</span><span>${(total / 100).toFixed(2)}</span></div>
                 {inCart.some((i) => i.kind === "membership") && <p className="note">Your membership renews each month. Cancel anytime from the members&rsquo; area.</p>}
                 {err && <p className="err">{err}</p>}

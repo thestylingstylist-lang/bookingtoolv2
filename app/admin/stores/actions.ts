@@ -47,7 +47,7 @@ async function uploadImage(storeId: string, file: File | null): Promise<string |
 
 export async function saveStore(id: string, form: FormData) {
   await guard(id)
-  const update: Record<string, string | null> = {
+  const update: Record<string, string | boolean | null> = {
     name: S(form, "name"),
     intro: S(form, "intro") || null,
     membership_intro: S(form, "membership_intro") || null,
@@ -58,6 +58,7 @@ export async function saveStore(id: string, form: FormData) {
   }
   const rule = S(form, "who_can_post")
   if (["owner", "roles", "everyone"].includes(rule)) update.who_can_post = rule
+  if (form.has("gift_field")) update.allow_gift = form.get("allow_gift") === "on"
   if (form.has("owner_email") && (await isAdmin())) update.owner_email = S(form, "owner_email").toLowerCase() || null
   const logo = await uploadImage(id, form.get("logo_file") as File | null)
   const banner = await uploadImage(id, form.get("banner_file") as File | null)
