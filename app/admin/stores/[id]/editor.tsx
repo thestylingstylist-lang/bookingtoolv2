@@ -1,0 +1,116 @@
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { formatInTimeZone } from "date-fns-tz"
+import { storeById, storeProducts, storeSessions, signToken, usd } from "@/lib/store"
+import { saveStore, saveProduct, deleteProduct, saveSession, deleteSession } from "../actions"
+import FileField from "./file-field"
+
+const input = "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+const label = "grid gap-1 text-xs font-medium text-neutral-600"
+const card = "rounded-2xl bg-white/85 p-6 shadow-sm"
+
+// One editor for a store, used by the Marvberry team and by the shop owner.
+export default async function StoreEditor({ id, owner = false }: { id: string; owner?: boolean }) {
+  const store = await storeById(id)
+  if (!store) notFound()
+  const [products, sessions] = await Promise.all([storeProducts(id, true), storeSessions(id)])
+  const connect = `https://www.marvberry.com/api/stripe/connect/start?t=${encodeURIComponent(signToken({ st: id, x: Date.now() + 14 * 86400000 }))}`
+
+  return (
+    <main className="relative mx-auto max-w-5xl space-y-8 px-6 py-10">
+      <div className="flex items-center justify-between">
+        <h1 className="text-3xl font-semibold tracking-tight">{store.name}</h1>
+        <Link href={`/store/${store.slug}`} className="text-sm underline" target="_blank">Open the store</Link>
+      </div>
+
+      <section className={card}>
+        <h2 className="text-lg font-semibold">Payments</h2>
+        {store.stripe_account_id ? (
+          <p className="mt-2 text-sm">Stripe is connected. Payments go straight to {owner ? "you" : "her"}.</p>
+        ) : (
+          <div className="mt-2 space-y-2 text-sm">
+            {owner ? <p>Connect your Stripe account so payments go straight to you. You sign in to Stripe and approve.</p> : <p>Not connected yet. Send her this link. She signs in to her own Stripe account and approves. It works for 14 days.</p>}
+            {owner ? <a href={connect} className="inline-block rounded-lg bg-neutral-900 px-4 py-2 text-white">Connect Stripe</a> : <p className="break-all rounded-lg bg-neutral-100 p-3 font-mono text-xs">{connect}</p>}
+          </div>
+        )}
+      </section>
+
+      <section className={card}>
+        <h2 className="text-lg font-semibold">Store details</h2>
+        <form action={saveStore.bind(null, id)} className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className={label}>Name<input name="name" defaultValue={store.name} className={input} /></label>
+          <label className={label}>Store email (order notices; customer replies go here)<input name="contact_email" defaultValue={store.contact_email ?? ""} className={input} /></label>
+          <label className={`${label} sm:col-span-2`}>Welcome text<textarea name="intro" defaultValue={store.intro ?? ""} rows={6} className={input} /></label>
+          <label className={`${label} sm:col-span-2`}>Membership text<textarea name="membership_intro" defaultValue={store.membership_intro ?? ""} rows={3} className={input} /></label>
+          <label className={label}>Booking page link<input name="booking_url" defaultValue={store.booking_url ?? ""} placeholder="https://www.marvberry.com/book/…" className={input} /></label>
+          {owner ? <span /> : <label className={label}>Owner&rsquo;s sign-in email<input name="owner_email" defaultValue={store.owner_email ?? ""} className={input} /></label>}
+          <label className={label}>Logo link<input name="logo_url" defaultValue={store.logo_url ?? ""} className={input} /><input type="file" name="logo_file" accept="image/*" /></label>
+          <label className={label}>Banner link<input name="banner_url" defaultValue={store.banner_url ?? ""} className={input} /><input type="file" name="banner_file" accept="image/*" /></label>
+          <button className="w-fit rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white sm:col-span-2">Save details</button>
+        </form>
+      </section>
+
+      <section className={card}>
+        <h2 className="text-lg font-semibold">Products</h2>
+        <p className="mt-1 text-sm text-neutral-500">Digital: bought in the cart, downloaded right away. Membership: monthly, in the same cart. Amazon: a &ldquo;Buy on Amazon&rdquo; button.</p>
+        <div className="mt-4 space-y-4">
+          {[...products, null].map((p) => (
+            <details key={p?.id ?? "new"} className="rounded-xl border border-neutral-200 p-4" open={!p}>
+              <summary className="cursor-pointer text-sm font-medium">
+                {p ? `${p.title} · ${usd(p.price_cents)}${p.kind === "membership" ? "/month" : ""} · ${p.kind === "external" ? "Amazon" : p.kind}${p.active ? "" : " · hidden"}` : "Add a product"}
+              </summary>
+              <form action={saveProduct.bind(null, id, p?.id ?? null)} className="mt-4 grid gap-3 sm:grid-cols-2">
+                <label className={label}>Type
+                  <select name="kind" defaultValue={p?.kind ?? "digital"} className={input}>
+                    <option value="digital">Digital product</option>
+                    <option value="membership">Monthly membership</option>
+                    <option value="external">Sold on Amazon</option>
+                  </select>
+                </label>
+                <label className={label}>Price (USD)<input name="price" defaultValue={p ? (p.price_cents / 100).toFixed(2) : ""} className={input} /></label>
+                <label className={`${label} sm:col-span-2`}>Title<input name="title" defaultValue={p?.title ?? ""} className={input} required /></label>
+                <label className={`${label} sm:col-span-2`}>Description<textarea name="description" defaultValue={p?.description ?? ""} rows={4} className={input} /></label>
+                <label className={label}>Picture link<input name="image_url" defaultValue={p?.image_url ?? ""} className={input} /><input type="file" name="image_file" accept="image/*" /></label>
+                <label className={label}>Amazon link (Amazon products)<input name="external_url" defaultValue={p?.external_url ?? ""} className={input} /></label>
+                <div className={label}>File (digital products)<FileField storeId={id} current={p?.file_path ?? null} /></div>
+                <div className="flex items-end gap-4">
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={p ? p.active : true} /> Show in the store</label>
+                  <label className={label}>Order<input name="position" defaultValue={p?.position ?? 0} className={`${input} w-20`} /></label>
+                </div>
+                <div className="flex gap-3 sm:col-span-2">
+                  <button className="rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white">{p ? "Save" : "Add product"}</button>
+                  {p && <button formAction={deleteProduct.bind(null, id, p.id)} className="rounded-lg border px-4 py-2 text-sm">Delete</button>}
+                </div>
+              </form>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section className={card}>
+        <h2 className="text-lg font-semibold">Live sessions (members only)</h2>
+        <div className="mt-4 space-y-4">
+          {[...sessions, null].map((s) => (
+            <details key={s?.id ?? "new"} className="rounded-xl border border-neutral-200 p-4" open={!s}>
+              <summary className="cursor-pointer text-sm font-medium">
+                {s ? `${s.title}${s.starts_at ? ` · ${formatInTimeZone(new Date(s.starts_at), "America/New_York", "MMM d, h:mm a")} ET` : ""}` : "Add a session"}
+              </summary>
+              <form action={saveSession.bind(null, id, s?.id ?? null)} className="mt-4 grid gap-3 sm:grid-cols-2">
+                <label className={`${label} sm:col-span-2`}>Title<input name="title" defaultValue={s?.title ?? ""} className={input} required /></label>
+                <label className={label}>Date<input type="date" name="date" defaultValue={s?.starts_at ? formatInTimeZone(new Date(s.starts_at), "America/New_York", "yyyy-MM-dd") : ""} className={input} /></label>
+                <label className={label}>Time (Eastern)<input type="time" name="time" defaultValue={s?.starts_at ? formatInTimeZone(new Date(s.starts_at), "America/New_York", "HH:mm") : "19:00"} className={input} /></label>
+                <label className={label}>Zoom link<input name="zoom_url" defaultValue={s?.zoom_url ?? ""} className={input} /></label>
+                <label className={label}>Recording link (after)<input name="recording_url" defaultValue={s?.recording_url ?? ""} className={input} /></label>
+                <label className={`${label} sm:col-span-2`}>Details<input name="details" defaultValue={s?.details ?? ""} className={input} /></label>
+                <div className="flex gap-3 sm:col-span-2">
+                  <button className="rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white">{s ? "Save" : "Add session"}</button>
+                  {s && <button formAction={deleteSession.bind(null, id, s.id)} className="rounded-lg border px-4 py-2 text-sm">Delete</button>}
+                </div>
+              </form>
+            </details>
+          ))}
+        </div>
+      </section>
+    </main>
+  )
+}
