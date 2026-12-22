@@ -2,7 +2,7 @@
 export const STORE_CSS = String.raw`
 .st{--ink:#3B332B;--soft:#6B5E51;--rose:#8E6A58;--tan:#E6C9A6;--cream:#F7F0E4;--line:rgba(59,51,43,.16);--paper:#F2ECE1;--linen:#E9E0D2;--sage:#545A42;--peach:#E9B48C;
   --serif:"IM Fell English",Georgia,serif;--body:"Cormorant Garamond",Georgia,serif;--script:"Pinyon Script",cursive;--sans:Jost,system-ui,sans-serif;
-  min-height:100vh;background:var(--paper) url(/textures/paper.jpg);background-size:600px;background-blend-mode:multiply;color:var(--ink);font:400 20px/1.6 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  min-height:100vh;background:var(--paper) url(/textures/paper.jpg);background-size:600px;background-blend-mode:multiply;color:var(--ink);font:400 20px/1.6 var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
 .st *{box-sizing:border-box}
 .st a{color:inherit}
 .st .cap{font:400 11px var(--sans);letter-spacing:.34em;text-transform:uppercase}
