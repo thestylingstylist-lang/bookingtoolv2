@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { loadStripe } from "@stripe/stripe-js"
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js"
 import { startStoreCheckout } from "./actions"
+import { DorraineStory, DORRAINE_CSS } from "./dorraine"
 
 export type Item = { id: string; kind: "digital" | "membership" | "external"; title: string; description: string | null; price: string; cents: number; image: string | null; external_url: string | null }
 type StoreInfo = { slug: string; name: string; intro: string | null; logo: string | null; banner: string | null; heroTitle: string | null; heroSubtitle: string | null; quote: string | null; quoteBy: string | null; email: string | null; front: string | null; tagline: string | null }
@@ -145,6 +146,13 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
         </section>
       ) : <div style={{ height: 80 }} />}
 
+      {slug === "dorraine-ministry" ? (
+        <>
+          <DorraineStory membership={membership} items={digital} add={add} label={label} />
+          <style>{DORRAINE_CSS}</style>
+        </>
+      ) : (
+        <>
       <section className="welcome">
         <svg className="monogram rise" viewBox="0 0 64 72" role="img" aria-label={`${name} monogram`}><path d="M32 3 C48 3 60 12 60 30 C60 52 50 69 30 69 C14 69 4 56 4 36 C4 15 16 3 32 3Z" fill="none" stroke="currentColor" strokeWidth="1.3" /><text x="32" y="46" textAnchor="middle" fontFamily="Pinyon Script, cursive" fontSize="30" fill="currentColor">{initials(name)[0]}</text></svg>
         <p className="cap rise" style={{ margin: 0, color: "var(--soft)" }}>{name}</p>
@@ -209,6 +217,9 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
           <p className="rise">{store.quote}</p>
           {store.quoteBy && <span className="by write">{store.quoteBy}</span>}
         </section>
+      )}
+
+        </>
       )}
 
       <footer className="foot">

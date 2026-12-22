@@ -1,0 +1,107 @@
+// Dorraine's own page sections, laid out from her design. Her photos are used as she made them.
+import type { Item } from "./store-ui"
+
+const P = "/stores/dorraine-ministry"
+
+export function DorraineStory({ membership, items, add, label }: { membership: Item | null; items: Item[]; add: (i: Item) => void; label: (i: Item) => string }) {
+  const cards = items.slice(0, 3)
+  return (
+    <div className="ds">
+      <section className="ds-intro">
+        <p>If you desire a closer relationship with God but struggle to understand His Word, find the words to pray, or feel confident in your faith, this space is for you.</p>
+        <p>Your walk with God is personal. You deserve a place where you can ask without fear, learn without judgment, and grow without comparison.</p>
+      </section>
+
+      <section className="ds-split">
+        <div className="ds-photo"><img src={`${P}/covenant.jpg`} alt="A couple walking together through autumn woods" /></div>
+        <div className="ds-copy">
+          <h2 className="ds-script">Covenant Counsel</h2>
+          <p className="ds-mono">You don&rsquo;t have to navigate<br />life&rsquo;s challenges alone.</p>
+          <p className="ds-body">Learn to navigate life&rsquo;s challenges, strengthen your relationships, and make decisions together in alignment with God&rsquo;s Word. Build a marriage rooted in faith, understanding, and unity.</p>
+          <a className="ds-link" href="#covenant">Explore Covenant Counsel</a>
+        </div>
+      </section>
+
+      <section className="ds-royal" id="circle">
+        <img src={`${P}/royal.jpg`} alt="" />
+        <div className="ds-over">
+          <h2 className="ds-script">Royal Garment</h2>
+          <p className="ds-spaced">Transformation</p>
+          <span className="ds-rule" />
+          <p className="ds-body">Grow in your understanding of God&rsquo;s Word, discover your identity in Christ, and learn to live confidently under His covenant. Here, your questions are welcomed, your voice matters, and your growth is celebrated.</p>
+          {membership ? <button className="ds-link" onClick={() => add(membership)}>{label(membership) === "In your cart" ? "In your cart" : "Join The Community"}</button> : <span className="ds-link">Join The Community</span>}
+        </div>
+      </section>
+
+      <section className="ds-res" id="journals">
+        <h2 className="ds-mono-h">Resources for Your Walk</h2>
+        <div className="ds-cards">
+          {[0, 1, 2].map((n) => {
+            const i = cards[n]
+            return (
+              <article key={n} className="ds-card">
+                <img src={i?.image || `${P}/card${n + 1}.jpg`} alt={i?.title ?? ""} />
+                {i && (
+                  <>
+                    <h3>{i.title}</h3>
+                    <p>{i.price}</p>
+                    <button onClick={() => add(i)}>{label(i)}</button>
+                  </>
+                )}
+              </article>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className="ds-enc">
+        <img src={`${P}/encourage.jpg`} alt="Dorraine laughing in a sunlit garden, holding her hat" />
+        <div className="ds-enc-copy">
+          <h2 className="ds-script">A Little Encouragement Along the Way</h2>
+          <p className="ds-mono">Receive words of encouragement, biblical insights, and practical guidance to help you live out your faith in everyday life.</p>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+export const DORRAINE_CSS = String.raw`
+.st .ds-intro{background:url(${P}/paper-band.jpg) center bottom/cover;padding:110px 24px 150px;text-align:center}
+.st .ds-intro p{max-width:760px;margin:0 auto 26px;font:400 15px/1.75 "Courier Prime",monospace;color:#2B2520}
+.st .ds-split{display:grid;grid-template-columns:52% 48%;background:#fff;padding:10px 0 10px 10px;align-items:center}
+.st .ds-photo img{display:block;width:100%;aspect-ratio:427/453;object-fit:cover;object-position:45% 40%}
+.st .ds-copy{text-align:center;padding:40px 6vw}
+.st .ds-script{margin:0;font:400 clamp(34px,3.4vw,52px)/1.1 var(--script);color:#2B2520}
+.st .ds-mono{margin:16px 0 0;font:400 16px/1.6 "Courier Prime",monospace;letter-spacing:.04em;color:#2B2520}
+.st .ds-body{margin:22px auto 0;max-width:520px;font:400 17px/1.5 var(--body);color:#3B332B}
+.st .ds-link{display:inline-block;margin-top:26px;font:400 22px var(--body);color:inherit;text-decoration:none;background:none;border:0;cursor:pointer;padding:8px 0;border-bottom:1px solid transparent}
+.st .ds-link:hover{border-bottom-color:currentColor}
+.st .ds-royal{position:relative;height:56vw;min-height:520px;overflow:hidden;color:#F7F0E4}
+.st .ds-royal>img,.st .ds-enc>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.st .ds-over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 24px;margin-top:-4vw}
+.st .ds-royal .ds-script{color:#F7F0E4;font-size:clamp(48px,5.6vw,84px)}
+.st .ds-spaced{margin:6px 0 0;font:400 clamp(16px,1.5vw,22px) "Courier Prime",monospace;letter-spacing:.42em;padding-left:.42em}
+.st .ds-rule{width:120px;height:1px;background:rgba(247,240,228,.8);margin:16px 0 6px}
+.st .ds-royal .ds-body{color:#F2EADF;max-width:500px;text-shadow:0 1px 10px rgba(40,25,20,.35)}
+.st .ds-res{background:#F8F0E3;padding:80px max(3vw,20px) 130px}
+.st .ds-mono-h{margin:0 0 90px;font:400 26px "Courier Prime",monospace;color:#2B2520}
+.st .ds-cards{display:grid;grid-template-columns:repeat(3,minmax(0,272px));justify-content:center;gap:0 9vw}
+.st .ds-card{text-align:center}
+.st .ds-card img{display:block;width:100%;aspect-ratio:166/215;object-fit:cover}
+.st .ds-card h3{margin:16px 0 0;font:400 19px/1.25 var(--serif)}
+.st .ds-card p{margin:4px 0 0;font:italic 400 17px var(--body)}
+.st .ds-card button{margin-top:12px;min-height:44px;padding:0 20px;background:none;border:1px solid #2B2520;font:400 10px var(--sans);letter-spacing:.3em;text-transform:uppercase;cursor:pointer;color:#2B2520}
+.st .ds-enc{position:relative;height:56vw;min-height:560px;overflow:hidden;color:#F7F0E4}
+.st .ds-enc>img{object-position:50% 4%}
+.st .ds-enc-copy{position:absolute;right:6vw;bottom:9%;width:min(440px,40%);text-align:center}
+.st .ds-enc .ds-script{color:#F7F0E4;font-size:clamp(30px,2.6vw,40px);text-shadow:0 1px 14px rgba(30,20,10,.45)}
+.st .ds-enc .ds-mono{color:#F7F0E4;text-align:left;font-size:14px;text-shadow:0 1px 10px rgba(30,20,10,.6)}
+@media(max-width:699px){
+  .st .ds-intro{padding:70px 22px 110px}.st .ds-intro p{font-size:14px}
+  .st .ds-split{grid-template-columns:1fr;padding:0}.st .ds-copy{padding:44px 24px 60px}
+  .st .ds-royal{height:auto;min-height:640px}.st .ds-over{margin-top:0}
+  .st .ds-mono-h{margin-bottom:40px;font-size:22px}.st .ds-cards{grid-template-columns:1fr;gap:44px;max-width:300px;margin:0 auto}
+  .st .ds-enc{height:auto;min-height:0;display:flex;flex-direction:column}.st .ds-enc>img{position:static;height:110vw}
+  .st .ds-enc-copy{position:static;width:auto;padding:36px 24px 50px;background:#2B2520}.st .ds-enc .ds-mono{text-align:center}
+}
+`
