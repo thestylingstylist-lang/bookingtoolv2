@@ -1,4 +1,5 @@
 "use client"
+import type React from "react"
 
 import { useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
@@ -42,12 +43,21 @@ export default function Feed({ slug, storeName, posts, me, canPost }: { slug: st
         )}
         {view === "grid" ? (
           <div className="cm-grid">
-            {posts.map((p) => (
-              <button key={p.id} onClick={() => open(p.id)} aria-label={p.caption || "Open post"}>
-                {p.media[0] ? (p.media[0].type === "video" ? <video src={p.media[0].url} muted playsInline preload="metadata" /> : <img src={p.media[0].url} alt="" loading="lazy" />) : <span className="cm-gw">{p.caption}</span>}
-                {p.media.length > 1 && <i aria-hidden="true">❏</i>}
-              </button>
-            ))}
+            {(() => {
+              // Photos sit three to a row; a words-only post runs across the full width between rows.
+              const pics = posts.filter((p) => p.media.length > 0), words = posts.filter((p) => p.media.length === 0)
+              const out: React.ReactNode[] = []
+              for (let i = 0, w = 0; i < pics.length || w < words.length; i += 3, w++) {
+                pics.slice(i, i + 3).forEach((p) => out.push(
+                  <button key={p.id} onClick={() => open(p.id)} aria-label={p.caption || "Open post"}>
+                    {p.media[0].type === "video" ? <video src={p.media[0].url} muted playsInline preload="metadata" /> : <img src={p.media[0].url} alt="" loading="lazy" />}
+                    {p.media.length > 1 && <i aria-hidden="true">❏</i>}
+                  </button>))
+                const t = words[w]
+                if (t) out.push(<button key={t.id} className="cm-band" onClick={() => open(t.id)}><span>{t.caption}</span><em>{t.author.name}</em></button>)
+              }
+              return out
+            })()}
           </div>
         ) : posts.map((p) => <PostCard key={p.id} slug={slug} p={p} me={me} />)}
       </div>
@@ -123,6 +133,7 @@ function PostCard({ slug, p, me }: { slug: string; p: Post; me: Who }) {
   const [likes, setLikes] = useState(p.likes)
   const [saved, setSaved] = useState(p.saved)
   const [comment, setComment] = useState("")
+  const [writing, setWriting] = useState(false)
   const [, start] = useTransition()
   const [slide, setSlide] = useState(0)
   const track = useRef<HTMLDivElement>(null)
@@ -132,7 +143,7 @@ function PostCard({ slug, p, me }: { slug: string; p: Post; me: Who }) {
     const url = `${location.origin}/store/${slug}/community#${p.id}`
     try { if (navigator.share) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); alert("Link copied") } } catch {}
   }
-  const send = (e: React.FormEvent) => { e.preventDefault(); const t = comment; setComment(""); start(async () => { await addComment(slug, p.id, t); router.refresh() }) }
+  const send = (e: React.FormEvent) => { e.preventDefault(); const t = comment; setComment(""); setWriting(false); start(async () => { await addComment(slug, p.id, t); router.refresh() }) }
   return (
     <article className="cm-post" id={p.id}>
       <div className="cm-head">
@@ -158,17 +169,17 @@ function PostCard({ slug, p, me }: { slug: string; p: Post; me: Who }) {
       )}
       <div className="cm-acts">
         <button onClick={like} aria-label={liked ? "Unlike" : "Like"} aria-pressed={liked}><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 4 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 3.3 0 5.7 3.1 4.5 6.6-1.7 4.8-9.2 9.4-9.2 9.4Z" fill={liked ? "#B4574A" : "none"} stroke={liked ? "#B4574A" : "currentColor"} strokeWidth="1.5" /></svg></button>
-        <a href={`#c-${p.id}`} aria-label="Comment"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20l1.2-4A8.5 8.5 0 1 1 20.5 11.5Z" /></svg></a>
+        <a href={`#c-${p.id}`} aria-label="Comment" onClick={(e) => { e.preventDefault(); setWriting(true); setTimeout(() => (document.querySelector(`#c-${p.id} input`) as HTMLInputElement | null)?.focus(), 30) }}><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20l1.2-4A8.5 8.5 0 1 1 20.5 11.5Z" /></svg></a>
         <button onClick={share} aria-label="Share"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M21.5 3 10 14.5M21.5 3l-7 18-4.5-6.5L3 10Z" strokeLinejoin="round" /></svg></button>
         <button onClick={save} aria-label={saved ? "Unsave" : "Save"} aria-pressed={saved} className="cm-save"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.5-6 4.5Z" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg></button>
       </div>
       {p.caption && p.media.length > 0 && <p className="cm-cap"><b>{p.author.name}</b> {p.caption}</p>}
       <p className="cm-when">{ago(p.created_at)}</p>
       {p.comments.length > 0 && <div className="cm-comments">{p.commentCount > p.comments.length && <p className="cm-when">View all {p.commentCount} comments</p>}{p.comments.map((c) => <p key={c.id}><b>{c.name}</b> {c.body}</p>)}</div>}
-      <form className="cm-add" id={`c-${p.id}`} onSubmit={send}>
+      {writing && <form className="cm-add" id={`c-${p.id}`} onSubmit={send}>
         <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Add a comment…" aria-label="Add a comment" />
         {comment.trim() && <button>Post</button>}
-      </form>
+      </form>}
     </article>
   )
 }
@@ -211,6 +222,9 @@ const CM_CSS = String.raw`
 .st .cm-words p{margin:0;font:italic 400 clamp(24px,3.2vw,34px)/1.35 var(--serif);color:var(--ink);white-space:pre-line}
 .st .cm-words span{font:400 clamp(26px,3vw,34px) var(--script);color:var(--rose)}
 .st .cm-grid .cm-gw{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;place-items:unset;align-content:center;height:100%;padding:14%;background:#EFE6DA;font:italic 400 clamp(11px,1.4vw,16px)/1.35 var(--serif);text-align:center}
+.st .cm-grid .cm-band{grid-column:1/-1;aspect-ratio:auto;background:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding:clamp(28px,5vw,48px) 12%;text-align:center}
+.st .cm-grid .cm-band span{display:block;height:auto;padding:0;font:italic 400 clamp(20px,2.6vw,28px)/1.35 var(--serif);color:var(--ink)}
+.st .cm-grid .cm-band em{font:400 clamp(22px,2.4vw,28px) var(--script);font-style:normal;color:var(--rose)}
 .st .cm-empty{text-align:center;color:var(--soft);padding:40px 20px}
 .st .cm-post{padding-bottom:28px;margin-bottom:28px;border-bottom:1px solid var(--line)}
 .st .cm-compose{background:#FBF7F0}
@@ -241,7 +255,8 @@ const CM_CSS = String.raw`
 .st .cm-cap b,.st .cm-comments b{font:500 15px var(--sans);margin-right:4px}
 .st .cm-when{margin:8px 0 0;font:400 12px var(--sans);color:var(--soft)}
 .st .cm-add{display:flex;gap:8px;padding:10px 0 0}
-.st .cm-add input{flex:1;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 0;font:400 16px var(--body)}
+.st .cm-add input{flex:1;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 0;font:400 16px var(--body);outline:none}
+.st .cm-add input:focus{border-bottom-color:var(--ink)}
 .st .cm-add button{background:none;border:0;color:#5B6BD8;font:500 14px var(--sans);cursor:pointer}
 @media(max-width:999px){.st .cm{padding-bottom:96px}}
 @media(max-width:520px){.st .cm{padding-top:76px;gap:0}.st .cm-head,.st .cm-acts,.st .cm-cap,.st .cm-comments p,.st .cm-when,.st .cm-add{padding-left:16px;padding-right:16px;margin-left:0}}
