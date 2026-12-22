@@ -123,6 +123,7 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
               )
             })()}
           </div>
+          <div className="glow" />
           <div className="fade" />
           {store.front && <div className="layer front"><img src={store.front} alt="" /></div>}
           <div className="acts">
