@@ -4,6 +4,7 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { OWNER_COOKIE, ownerFromCookie, storeById } from "@/lib/store"
 import StoreEditor from "@/app/admin/stores/[id]/editor"
+import Overview from "./overview"
 
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = { title: { absolute: "My store · Marvberry Shop" }, robots: { index: false } }
@@ -19,6 +20,7 @@ export default async function ManageStore() {
         <p className="text-sm font-medium tracking-[0.3em] uppercase">Marvberry Shop</p>
         <form action="/shop/manage/signout" method="post"><button className="text-sm underline">Sign out</button></form>
       </header>
+      <Overview store={store} />
       <StoreEditor id={store.id} owner />
     </div>
   )

@@ -1,0 +1,87 @@
+// The first thing a shop owner sees: how the shop is doing, then what's coming up.
+import { formatInTimeZone } from "date-fns-tz"
+import { stripe } from "@/lib/stripe"
+import { storeSessions, usd, type Store } from "@/lib/store"
+
+const card = "rounded-2xl bg-white/85 p-6 shadow-sm"
+const TZ = "America/New_York"
+
+type Order = { id: string; when: Date; who: string; items: string; total: number; status: string }
+
+async function recentOrders(store: Store): Promise<Order[] | null> {
+  if (!store.stripe_account_id) return null
+  try {
+    const acct = { stripeAccount: store.stripe_account_id }
+    const s = stripe()
+    const list = await s.checkout.sessions.list({ status: "complete", limit: 20, expand: ["data.line_items"] }, acct)
+    return list.data.map((cs) => ({
+      id: cs.id,
+      when: new Date(cs.created * 1000),
+      who: cs.customer_details?.name || cs.customer_details?.email || "A customer",
+      items: (cs.line_items?.data ?? []).map((l) => l.description).filter(Boolean).join(", ") || "—",
+      total: cs.amount_total ?? 0,
+      // Everything sold here is delivered on the spot: downloads by link, memberships straight into the members' area.
+      status: cs.mode === "subscription" ? "Member, active" : "Delivered",
+    }))
+  } catch (e) {
+    console.error("[owner orders]", e)
+    return []
+  }
+}
+
+export default async function Overview({ store }: { store: Store }) {
+  const [orders, sessions] = await Promise.all([recentOrders(store), storeSessions(store.id)])
+  const now = Date.now()
+  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime()
+  const thisMonth = (orders ?? []).filter((o) => o.when.getTime() >= monthStart)
+  const upcoming = sessions.filter((s) => s.starts_at && new Date(s.starts_at).getTime() >= now - 3600000).slice(0, 6)
+  const today = formatInTimeZone(new Date(), TZ, "EEEE, MMMM d")
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 px-6 pt-8">
+      <h1 className="text-3xl font-semibold tracking-tight">Good to see you. Here&rsquo;s {today}.</h1>
+
+      <section className={card}>
+        <h2 className="text-lg font-semibold">Your shop</h2>
+        {orders === null ? (
+          <p className="mt-2 text-sm text-neutral-600">Connect Stripe below and your sales show up here.</p>
+        ) : (
+          <>
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+              <div><p className="text-xs text-neutral-500">Orders this month</p><p className="text-3xl font-semibold">{thisMonth.length}</p></div>
+              <div><p className="text-xs text-neutral-500">Sales this month</p><p className="text-3xl font-semibold">{usd(thisMonth.reduce((a, o) => a + o.total, 0))}</p></div>
+              <div><p className="text-xs text-neutral-500">Waiting for you to process</p><p className="text-3xl font-semibold">0</p><p className="text-xs text-neutral-500">Downloads and memberships go out on their own.</p></div>
+            </div>
+            <div className="mt-6 divide-y divide-neutral-200 border-y border-neutral-200">
+              {orders.length === 0 && <p className="py-4 text-sm text-neutral-600">No orders yet. They&rsquo;ll appear here the moment someone buys.</p>}
+              {orders.slice(0, 8).map((o) => (
+                <div key={o.id} className="grid gap-1 py-3 text-sm sm:grid-cols-[120px_1fr_auto_120px] sm:items-center sm:gap-4">
+                  <span className="text-neutral-500">{formatInTimeZone(o.when, TZ, "MMM d, h:mm a")}</span>
+                  <span><b className="font-medium">{o.who}</b> · {o.items}</span>
+                  <span>{usd(o.total)}</span>
+                  <span className="text-neutral-600">{o.status}</span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </section>
+
+      <section className={card}>
+        <h2 className="text-lg font-semibold">Coming up</h2>
+        {upcoming.length === 0 ? (
+          <p className="mt-2 text-sm text-neutral-600">Nothing scheduled. Add a live session below and it shows here and in your members&rsquo; area.</p>
+        ) : (
+          <div className="mt-4 divide-y divide-neutral-200 border-y border-neutral-200">
+            {upcoming.map((s) => (
+              <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                <span><b className="font-medium">{s.title}</b>{s.details ? ` · ${s.details}` : ""}</span>
+                <span className="text-neutral-600">{formatInTimeZone(new Date(s.starts_at!), TZ, "EEE, MMM d · h:mm a")} ET{s.zoom_url && <> · <a href={s.zoom_url} className="underline" target="_blank" rel="noreferrer">Zoom</a></>}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}
