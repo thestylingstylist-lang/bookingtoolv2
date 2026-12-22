@@ -4,17 +4,30 @@ import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { cookies } from "next/headers"
 import { isAdminEmail } from "@/lib/admin"
+import { OWNER_COOKIE, ownerFromCookie } from "@/lib/store"
 
-async function guard() {
+async function isAdmin() {
   const { data: { user } } = await (await createClient()).auth.getUser()
-  if (!user || !isAdminEmail(user.email)) redirect("/login")
+  return !!user && isAdminEmail(user.email)
+}
+// The Marvberry team can edit any store; a shop owner only their own.
+async function guard(storeId?: string) {
+  if (await isAdmin()) return
+  const owner = ownerFromCookie((await cookies()).get(OWNER_COOKIE)?.value)
+  if (storeId && owner?.st === storeId) return
+  redirect(storeId ? "/shop/login" : "/login")
+}
+function refresh(id: string) {
+  revalidatePath(`/admin/stores/${id}`)
+  revalidatePath("/shop/manage")
 }
 const S = (f: FormData, k: string) => String(f.get(k) ?? "").trim()
 const cents = (v: string) => Math.max(0, Math.round(parseFloat(v.replace(/[$,]/g, "")) * 100) || 0)
 
 export async function createStore(form: FormData) {
-  await guard()
+  if (!(await isAdmin())) redirect("/login")
   const name = S(form, "name")
   const slug = (S(form, "slug") || name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
   if (!name || !slug) return
@@ -33,7 +46,7 @@ async function uploadImage(storeId: string, file: File | null): Promise<string |
 }
 
 export async function saveStore(id: string, form: FormData) {
-  await guard()
+  await guard(id)
   const update: Record<string, string | null> = {
     name: S(form, "name"),
     intro: S(form, "intro") || null,
@@ -43,16 +56,17 @@ export async function saveStore(id: string, form: FormData) {
     logo_url: S(form, "logo_url") || null,
     banner_url: S(form, "banner_url") || null,
   }
+  if (form.has("owner_email") && (await isAdmin())) update.owner_email = S(form, "owner_email").toLowerCase() || null
   const logo = await uploadImage(id, form.get("logo_file") as File | null)
   const banner = await uploadImage(id, form.get("banner_file") as File | null)
   if (logo) update.logo_url = logo
   if (banner) update.banner_url = banner
   await createAdminClient().from("stores").update(update).eq("id", id)
-  revalidatePath(`/admin/stores/${id}`)
+  refresh(id)
 }
 
 export async function saveProduct(storeId: string, productId: string | null, form: FormData) {
-  await guard()
+  await guard(storeId)
   const admin = createAdminClient()
   const kind = ["digital", "membership", "external"].includes(S(form, "kind")) ? S(form, "kind") : "digital"
   const price = cents(S(form, "price"))
@@ -79,18 +93,18 @@ export async function saveProduct(storeId: string, productId: string | null, for
   } else {
     await admin.from("store_products").insert(row)
   }
-  revalidatePath(`/admin/stores/${storeId}`)
+  refresh(storeId)
 }
 
 export async function deleteProduct(storeId: string, productId: string) {
-  await guard()
+  await guard(storeId)
   await createAdminClient().from("store_products").delete().eq("id", productId).eq("store_id", storeId)
-  revalidatePath(`/admin/stores/${storeId}`)
+  refresh(storeId)
 }
 
 // A digital file goes straight from the browser to private storage, so large files are fine.
 export async function fileUploadUrl(storeId: string, filename: string): Promise<{ path: string; url: string } | null> {
-  await guard()
+  await guard(storeId)
   const ext = (filename.split(".").pop() || "pdf").toLowerCase().replace(/[^a-z0-9]/g, "")
   const path = `${storeId}/${crypto.randomUUID()}.${ext}`
   const { data } = await createAdminClient().storage.from("store-files").createSignedUploadUrl(path)
@@ -98,7 +112,7 @@ export async function fileUploadUrl(storeId: string, filename: string): Promise<
 }
 
 export async function saveSession(storeId: string, sessionId: string | null, form: FormData) {
-  await guard()
+  await guard(storeId)
   const date = S(form, "date")
   const time = S(form, "time") || "19:00"
   const { fromZonedTime } = await import("date-fns-tz")
@@ -113,11 +127,11 @@ export async function saveSession(storeId: string, sessionId: string | null, for
   const admin = createAdminClient()
   if (sessionId) await admin.from("store_sessions").update(row).eq("id", sessionId)
   else await admin.from("store_sessions").insert(row)
-  revalidatePath(`/admin/stores/${storeId}`)
+  refresh(storeId)
 }
 
 export async function deleteSession(storeId: string, sessionId: string) {
-  await guard()
+  await guard(storeId)
   await createAdminClient().from("store_sessions").delete().eq("id", sessionId).eq("store_id", storeId)
-  revalidatePath(`/admin/stores/${storeId}`)
+  refresh(storeId)
 }

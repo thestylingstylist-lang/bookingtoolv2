@@ -18,6 +18,7 @@ export type Store = {
   booking_url: string | null
   membership_intro: string | null
   contact_email: string | null
+  owner_email?: string | null
   hero_title?: string | null
   hero_subtitle?: string | null
   quote?: string | null
@@ -167,4 +168,11 @@ export async function ownedBy(store: Store, email: string): Promise<Owned> {
 export async function fileLink(path: string, filename?: string): Promise<string | null> {
   const { data } = await db().storage.from("store-files").createSignedUrl(path, 120, filename ? { download: filename } : undefined)
   return data?.signedUrl ?? null
+}
+
+// Shop owners sign in by email link; this cookie remembers which store they run.
+export const OWNER_COOKIE = "mb_owner"
+export function ownerFromCookie(value: string | undefined | null): { st: string; e: string } | null {
+  const t = readToken<{ st: string; e: string; x: number }>(value ?? null)
+  return t && t.st ? { st: t.st, e: t.e } : null
 }

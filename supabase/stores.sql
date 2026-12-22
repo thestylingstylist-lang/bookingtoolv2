@@ -72,3 +72,5 @@ select (select id from stores where slug='dorraine-ministry'), 'external', t, p,
   ('Draw Me Closer - Scripture Illustration Color Journal', 1799, 'https://cdn.shopify.com/s/files/1/0754/7856/5104/files/Dorraine-mockup.png', 11)
 ) as v(t, p, i, n)
 where not exists (select 1 from store_products sp join stores st on st.id=sp.store_id where st.slug='dorraine-ministry');
+
+alter table stores add column if not exists owner_email text;
