@@ -204,3 +204,7 @@ where slug = 'dorraine-ministry';
 -- Layered hero: the garden behind, Dorraine in front, so they move at different depths.
 alter table stores add column if not exists hero_front_url text;
 update stores set banner_url = '/stores/dorraine-ministry/hero-back.jpg', hero_front_url = '/stores/dorraine-ministry/hero-front.webp' where slug = 'dorraine-ministry';
+
+-- The line under the hero, from Dorraine's design.
+alter table stores add column if not exists hero_tagline text;
+update stores set hero_tagline = 'Know who you are in Christ—and grow confident in your own walk with God.' where slug = 'dorraine-ministry';
