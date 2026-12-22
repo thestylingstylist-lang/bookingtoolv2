@@ -74,3 +74,16 @@ select (select id from stores where slug='dorraine-ministry'), 'external', t, p,
 where not exists (select 1 from store_products sp join stores st on st.id=sp.store_id where st.slug='dorraine-ministry');
 
 alter table stores add column if not exists owner_email text;
+
+create table if not exists store_members (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references stores(id) on delete cascade,
+  email text not null,
+  name text,
+  role text,
+  tags text[] not null default '{}',
+  last_seen timestamptz,
+  created_at timestamptz not null default now(),
+  unique (store_id, email)
+);
+alter table store_members enable row level security;

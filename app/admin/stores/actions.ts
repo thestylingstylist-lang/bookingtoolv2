@@ -135,3 +135,14 @@ export async function deleteSession(storeId: string, sessionId: string) {
   await createAdminClient().from("store_sessions").delete().eq("id", sessionId).eq("store_id", storeId)
   refresh(storeId)
 }
+
+// The owner gives a member a role and tags; they show under the member's name.
+export async function saveMember(storeId: string, email: string, form: FormData) {
+  await guard(storeId)
+  const tags = S(form, "tags").split(",").map((t) => t.trim()).filter(Boolean).slice(0, 6)
+  await createAdminClient().from("store_members").upsert(
+    { store_id: storeId, email: email.toLowerCase(), role: S(form, "role") || null, tags },
+    { onConflict: "store_id,email" },
+  )
+  refresh(storeId)
+}

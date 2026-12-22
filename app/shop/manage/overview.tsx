@@ -2,6 +2,7 @@
 import { formatInTimeZone } from "date-fns-tz"
 import { stripe } from "@/lib/stripe"
 import { storeSessions, usd, type Store } from "@/lib/store"
+import Community from "./community"
 
 const card = "rounded-2xl bg-white/85 p-6 shadow-sm"
 const TZ = "America/New_York"
@@ -66,6 +67,8 @@ export default async function Overview({ store }: { store: Store }) {
           </>
         )}
       </section>
+
+      <Community store={store} />
 
       <section className={card}>
         <h2 className="text-lg font-semibold">Coming up</h2>

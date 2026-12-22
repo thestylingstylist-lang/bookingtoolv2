@@ -7,7 +7,7 @@ import "@fontsource/cormorant-garamond/400.css"
 import "@fontsource/im-fell-english/400.css"
 import "@fontsource/pinyon-script/400.css"
 import "@fontsource/jost/400.css"
-import { storeBySlug, storeProducts, storeSessions, readToken, memberCookie, ownedBy } from "@/lib/store"
+import { storeBySlug, storeProducts, storeSessions, readToken, memberCookie, ownedBy, seenMember, storeMember } from "@/lib/store"
 import SignInForm from "./signin-form"
 import { STORE_CSS } from "../../styles"
 
@@ -34,7 +34,8 @@ export default async function Members({ params, searchParams }: { params: Promis
       </>
     )
   } else {
-    const [products, sessions, owned] = await Promise.all([storeProducts(store.id, true), storeSessions(store.id), ownedBy(store, signedIn)])
+    const [products, sessions, owned, mine] = await Promise.all([storeProducts(store.id, true), storeSessions(store.id), ownedBy(store, signedIn), storeMember(store.id, signedIn)])
+    await seenMember(store.id, signedIn)
     const downloads = products.filter((p) => p.kind === "digital" && owned.productIds.has(p.id))
     const membership = products.find((p) => p.kind === "membership" && p.active)
     const now = Date.now()
@@ -44,6 +45,9 @@ export default async function Members({ params, searchParams }: { params: Promis
       <>
         <h1>{sp.welcome ? "Thank you. You're in." : "Welcome back."}</h1>
         <p className="lead">Signed in as {signedIn}. <a href={`/store/${slug}/members/signout`}>Sign out</a></p>
+        {(mine?.role || mine?.tags?.length) ? (
+          <p className="tags">{mine?.role && <span className="tag role">{mine.role}</span>}{mine?.tags?.map((t) => <span className="tag" key={t}>{t}</span>)}</p>
+        ) : null}
 
         {owned.member ? (
           <>
