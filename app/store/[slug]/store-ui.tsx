@@ -108,7 +108,6 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
           <div className="tint" />
           <div className="vig" />
           <div className="grain" />
-          <div className="layer doodles"><Bouquet /><Stamp letters={initials(name)} /><Candle /></div>
           <div className="copy">
             {(() => {
               const t = store.heroTitle || `Welcome to ${name}`
@@ -193,7 +192,6 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
 
       {store.quote && (
         <section className="quote">
-          <svg width="90" height="70" viewBox="0 0 90 70" aria-hidden="true" fill="none" stroke="var(--rose)" strokeWidth="1.1" strokeLinecap="round"><path d="M45 64 C44 46 45 32 45 14 M45 44 C34 40 28 30 26 20 C38 24 44 34 45 44 M45 34 C56 30 62 20 64 10 C52 14 46 24 45 34" /><circle cx="45" cy="9" r="5" /></svg>
           <p className="rise">{store.quote}</p>
           {store.quoteBy && <span className="by write">{store.quoteBy}</span>}
         </section>
@@ -253,40 +251,6 @@ function Card({ i, n, action }: { i: Item; n: number; action: React.ReactNode })
       <p className="pr">{i.price}</p>
       {action}
     </article>
-  )
-}
-
-// Fine line drawings that float over the hero and draw themselves in.
-function Bouquet() {
-  return (
-    <svg className="doodle d1" width="150" height="190" viewBox="0 0 150 190" aria-hidden="true">
-      <path d="M75 186 L70 110 M75 186 L80 110 M75 186 L62 112 M75 186 L88 112" />
-      <path d="M66 120 C56 124 46 118 50 110 C56 104 66 112 74 118 C82 112 92 104 98 110 C102 118 92 124 84 120" />
-      <path d="M74 118 L60 150 M76 118 L92 152" />
-      <path d="M70 110 C60 80 40 70 30 50 M80 110 C90 80 112 70 122 48 M75 110 C74 80 76 50 75 20" />
-      <circle cx="30" cy="44" r="9" /><circle cx="122" cy="42" r="9" /><circle cx="75" cy="14" r="10" />
-      <circle cx="52" cy="30" r="7" /><circle cx="98" cy="28" r="7" /><circle cx="58" cy="58" r="6" /><circle cx="92" cy="56" r="6" />
-      <path d="M44 74 C36 70 32 62 34 56 C42 58 46 66 44 74Z M106 74 C114 70 118 62 116 56 C108 58 104 66 106 74Z" />
-    </svg>
-  )
-}
-function Stamp({ letters }: { letters: string }) {
-  return (
-    <svg className="doodle d2" width="132" height="160" viewBox="0 0 132 160" aria-hidden="true">
-      <path d="M8 8 h116 v144 h-116 Z" strokeDasharray="3 5" />
-      <path d="M18 18 h96 v124 h-96 Z" />
-      <path d="M66 128 C64 108 66 92 66 70 M66 104 C54 98 48 88 46 78 C58 82 64 92 66 104 M66 90 C78 84 84 74 86 64 C74 68 68 78 66 90" />
-      <circle cx="66" cy="58" r="6" /><circle cx="56" cy="52" r="5" /><circle cx="76" cy="52" r="5" /><circle cx="66" cy="46" r="5" />
-      <text x="66" y="38" textAnchor="middle" fontFamily="Pinyon Script, cursive" fontSize="20" fill="#F7F0E4" stroke="none">{letters}</text>
-    </svg>
-  )
-}
-function Candle() {
-  return (
-    <svg className="doodle d3" width="70" height="120" viewBox="0 0 70 120" aria-hidden="true">
-      <path d="M35 6 C28 18 30 26 35 30 C40 26 42 18 35 6Z" /><path d="M35 30 L35 36" />
-      <path d="M26 36 h18 v64 h-18 Z" /><path d="M14 100 h42 C56 108 50 114 35 114 C20 114 14 108 14 100Z" />
-    </svg>
   )
 }
 
