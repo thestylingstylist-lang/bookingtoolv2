@@ -28,14 +28,14 @@ export const STORE_CSS = String.raw`
 .st .hero .layer{position:absolute;inset:-3%;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
 .st .hero .layer img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
 .st .hero .back{transform:translate(calc(var(--mx)*-10px),calc(var(--my)*-6px))}
-.st .hero .back img{filter:url(#breeze);animation:kb 22s ease-out both}
+.st .hero .back img{animation:kb 22s ease-out both}
 .st .hero .front{transform:translate(calc(var(--mx)*-22px),calc(var(--my)*-10px));pointer-events:none}
 .st .hero .front img{animation:kb 22s ease-out both}
 .st .hero .doodles{transform:translate(calc(var(--mx)*22px),calc(var(--my)*16px))}
 .st .hero .tint{display:none}
 .st .hero .vig{display:none}.st .hero>.grain{display:none}
 .st .hero .fade{display:none}
-.st .hero .back{-webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent 97%);mask-image:linear-gradient(to bottom,#000 78%,transparent 97%)}
+
 .st .hero .copy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 20px;transform:translate(calc(var(--mx)*-8px),calc(var(--my)*-5px));transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
 .st .hero h1{margin:0;font-weight:400;display:flex;flex-direction:column;align-items:center}
 .st .hero h1 .sc{display:block;font:400 clamp(64px,11vw,170px)/1 var(--script);color:var(--peach);text-shadow:0 2px 30px rgba(20,15,10,.35);animation:ink 2.8s .5s cubic-bezier(.6,0,.3,1) both;padding:0 .2em}
@@ -161,7 +161,7 @@ export const STORE_CSS = String.raw`
 @media(max-width:1023px){.st .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.st .d3{display:none}.st .hero{height:86vw;min-height:600px}}
 @media(max-width:699px){
   .st .top{height:64px}.st .logo span{font-size:19px}.st .logo small{font-size:7px;letter-spacing:.7em}
-  .st .hero{height:auto;min-height:0;padding-top:128vw}.st .hero .layer{inset:auto;top:0;left:0;right:0;height:128vw;transform:none}.st .hero .layer img{object-position:47% 30%}.st .hero .copy{position:relative;inset:auto;transform:none;display:block;padding:8px 24px 0;text-align:left}.st .hero h1.split{grid-template-columns:auto;justify-items:start;margin-top:0;width:auto}.st .hero h1.split .gap{display:none}.st .hero h1.split .a,.st .hero h1.split .b{justify-self:start;text-align:left;align-items:flex-start}.st .hero h1.split .b{padding-left:.7em}.st .hero h1 .sc{font-size:60px;color:var(--rose);text-shadow:none}.st .hero h1 .sf{color:var(--ink)}.st .hero .tag{color:var(--soft);text-shadow:none;margin:14px 0 0;font-size:14px}.st .hero h1.split .b .sf{margin:4px 0 0 .3em}.st .hero .acts{display:flex;position:relative;inset:auto;padding:28px 24px 0}.st .hero .acts .btn{flex:1 1 100%;background:var(--ink);color:var(--cream)}.st .hero .back{-webkit-mask-image:linear-gradient(to bottom,#000 82%,transparent 99%);mask-image:linear-gradient(to bottom,#000 82%,transparent 99%)}
+  .st .hero{height:auto;min-height:0;padding-top:128vw}.st .hero .layer{inset:auto;top:0;left:0;right:0;height:128vw;transform:none}.st .hero .layer img{object-position:47% 30%}.st .hero .copy{position:relative;inset:auto;transform:none;display:block;padding:8px 24px 0;text-align:left}.st .hero h1.split{grid-template-columns:auto;justify-items:start;margin-top:0;width:auto}.st .hero h1.split .gap{display:none}.st .hero h1.split .a,.st .hero h1.split .b{justify-self:start;text-align:left;align-items:flex-start}.st .hero h1.split .b{padding-left:.7em}.st .hero h1 .sc{font-size:60px;color:var(--rose);text-shadow:none}.st .hero h1 .sf{color:var(--ink)}.st .hero .tag{color:var(--soft);text-shadow:none;margin:14px 0 0;font-size:14px}.st .hero h1.split .b .sf{margin:4px 0 0 .3em}.st .hero .acts{display:flex;position:relative;inset:auto;padding:28px 24px 0}.st .hero .acts .btn{flex:1 1 100%;background:var(--ink);color:var(--cream)}
   .st .welcome{padding:96px 26px 88px}.st .shelf{padding:84px 0 92px}.st .head{margin-bottom:44px}.st .grid{gap:36px 14px}.st .card h3{font-size:17px;min-height:44px}
   .st .circle{min-height:680px;padding:50px 16px}.st .lace{min-height:560px;padding:60px 28px}.st .quote{padding:88px 26px}
 }
