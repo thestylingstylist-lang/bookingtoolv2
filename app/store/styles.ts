@@ -138,15 +138,14 @@ export const STORE_CSS = String.raw`
 @media(min-width:700px){
 .st .hero h1.split{display:flex;flex-direction:row;justify-content:center;align-items:baseline;gap:17vw;margin:0 0 0 -1vw;width:100%;max-width:none;white-space:nowrap}
 .st .hero h1.split .gap{display:none}
-.st .hero h1.split .b{display:contents}
+.st .hero h1.split .b{display:flex;flex-direction:column;align-items:flex-end;position:relative}
 .st .hero h1 .sc{font-size:clamp(96px,10vw,200px);line-height:.9;letter-spacing:-.01em;color:var(--peach);text-shadow:none;opacity:.94;padding:0}
-.st .hero h1 .sf{position:absolute;right:max(5vw,40px);bottom:17%;margin:0!important;text-align:right;font:400 clamp(13px,1.1vw,17px) var(--serif);letter-spacing:.6em;padding-left:.6em;text-transform:uppercase;color:var(--cream)}
-.st .hero .tag{position:absolute;right:max(5vw,40px);bottom:11%;margin:0!important;max-width:31em;white-space:normal;text-align:right;line-height:2;font:400 12px "Courier Prime",monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--cream);text-shadow:none}
+.st .hero h1 .sf{position:static;margin:.05em .2em 0 0!important;text-align:right;font:400 clamp(26px,2.8vw,46px) var(--serif);letter-spacing:.08em;padding:0;text-transform:uppercase;color:var(--peach)}
+.st .hero .tag{position:absolute;top:100%;right:.4em;margin:18px 0 0!important;width:24em;white-space:normal;text-align:right;line-height:1.9;font:400 12px "Courier Prime",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--cream);text-shadow:0 1px 10px rgba(20,15,10,.6)}
 .st .hero .copy{align-items:center;padding-bottom:6vh}
 }
-.st .hero .glow{position:absolute;inset:-10%;background:radial-gradient(ellipse 45% 55% at 72% 18%,rgba(255,196,130,.34),rgba(255,196,130,0) 70%),radial-gradient(ellipse 30% 40% at 20% 70%,rgba(255,170,110,.14),rgba(255,170,110,0) 70%);mix-blend-mode:screen;pointer-events:none;animation:glow 9s ease-in-out infinite alternate}
-@keyframes glow{from{transform:translate(0,0);opacity:.85}to{transform:translate(-3%,2%);opacity:1}}
-.st .hero .back img{filter:url(#breeze) sepia(.08) saturate(1.06)}
+
+
 
 /* motion */
 @keyframes kb{from{transform:scale(1.08)}to{transform:scale(1)}}
