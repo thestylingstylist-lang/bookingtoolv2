@@ -7,7 +7,7 @@ import "@fontsource/cormorant-garamond/400.css"
 import "@fontsource/im-fell-english/400.css"
 import "@fontsource/pinyon-script/400.css"
 import "@fontsource/jost/400.css"
-import { storeBySlug, storeProducts, storeSessions, readToken, memberCookie, ownedBy, seenMember, storeMember } from "@/lib/store"
+import { liveNow, storeBySlug, storeProducts, storeSessions, readToken, memberCookie, ownedBy, seenMember, storeMember } from "@/lib/store"
 import SignInForm from "./signin-form"
 import { STORE_CSS } from "../../styles"
 
@@ -51,6 +51,7 @@ export default async function Members({ params, searchParams }: { params: Promis
 
         {owned.member ? (
           <>
+            {liveNow(store) && <p className="lead" style={{ marginTop: 24 }}><b>Live now.</b> <a className="btn" href={liveNow(store)!} target="_blank" rel="noreferrer">Join</a></p>}
             <p style={{ marginTop: 24 }}><a className="btn" href={`/store/${slug}/community`}>Open the community</a></p>
             <h2>Live sessions</h2>
             {upcoming.length ? (

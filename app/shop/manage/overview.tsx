@@ -1,7 +1,8 @@
 // The first thing a shop owner sees: how the shop is doing, then what's coming up.
 import { formatInTimeZone } from "date-fns-tz"
 import { stripe } from "@/lib/stripe"
-import { storeSessions, usd, type Store } from "@/lib/store"
+import { storeSessions, usd, liveNow, type Store } from "@/lib/store"
+import { goLive, endLive } from "@/app/admin/stores/actions"
 import Community from "./community"
 
 const card = "rounded-2xl bg-white/85 p-6 shadow-sm"
@@ -37,10 +38,27 @@ export default async function Overview({ store }: { store: Store }) {
   const thisMonth = (orders ?? []).filter((o) => o.when.getTime() >= monthStart)
   const upcoming = sessions.filter((s) => s.starts_at && new Date(s.starts_at).getTime() >= now - 3600000).slice(0, 6)
   const today = formatInTimeZone(new Date(), TZ, "EEEE, MMMM d")
+  const live = liveNow(store)
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-6 pt-8">
       <h1 className="text-3xl font-semibold tracking-tight">Good to see you. Here&rsquo;s {today}.</h1>
+
+      <section className={card}>
+        {live ? (
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="flex items-center gap-3 text-lg font-semibold"><span className="h-2.5 w-2.5 rounded-full bg-red-600" />You&rsquo;re live. Members see a Join button now.</p>
+            <form action={endLive.bind(null, store.id)}><button className="rounded-full border border-neutral-900 px-5 py-2 text-sm">End live</button></form>
+          </div>
+        ) : (
+          <form action={goLive.bind(null, store.id)} className="flex flex-wrap items-end gap-3">
+            <label className="min-w-[260px] flex-1 text-sm text-neutral-600">Your Zoom link
+              <input name="live_url" required defaultValue={store.live_url ?? upcoming.find((s) => s.zoom_url)?.zoom_url ?? ""} placeholder="https://zoom.us/j/…" className="mt-1 block w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900" />
+            </label>
+            <button className="rounded-full bg-neutral-900 px-6 py-2.5 text-sm font-medium text-white">Go live</button>
+          </form>
+        )}
+      </section>
 
       <section className={card}>
         <h2 className="text-lg font-semibold">Your shop</h2>

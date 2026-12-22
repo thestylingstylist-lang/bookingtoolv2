@@ -111,3 +111,6 @@ alter table store_posts enable row level security;
 alter table store_post_likes enable row level security;
 alter table store_post_saves enable row level security;
 alter table store_post_comments enable row level security;
+
+alter table stores add column if not exists live_url text;
+alter table stores add column if not exists live_since timestamptz;

@@ -14,7 +14,7 @@ const ago = (iso: string) => {
   return new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric" })
 }
 
-export default function Feed({ slug, storeName, posts, me, canPost }: { slug: string; storeName: string; posts: Post[]; me: Who; canPost: boolean }) {
+export default function Feed({ slug, storeName, posts, me, canPost, live }: { slug: string; storeName: string; posts: Post[]; me: Who; canPost: boolean; live?: string | null }) {
   const [composing, setComposing] = useState(false)
   const [view, setView] = useState<"feed" | "grid">("feed")
   const open = (id: string) => { setView("feed"); setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: "start" }), 30) }
@@ -34,6 +34,7 @@ export default function Feed({ slug, storeName, posts, me, canPost }: { slug: st
         <a href={`/store/${slug}/members`} aria-label="Members' area"><Avatar name={me.name} /></a>
       </nav>
       <div className="cm-col" id="top">
+        {live && <a className="cm-live" href={live} target="_blank" rel="noreferrer"><span><i aria-hidden="true" />Live now</span><b>Join</b></a>}
         {posts.length === 0 && <p className="cm-empty">Nothing here yet. {canPost ? "Share the first post." : "Posts will appear here soon."}</p>}
         {posts.length > 0 && (
           <div className="cm-views" role="tablist" aria-label="View">
@@ -225,6 +226,13 @@ const CM_CSS = String.raw`
 .st .cm-grid .cm-band{grid-column:1/-1;aspect-ratio:auto;background:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding:clamp(28px,5vw,48px) 12%;text-align:center}
 .st .cm-grid .cm-band span{display:block;height:auto;padding:0;font:italic 400 clamp(20px,2.6vw,28px)/1.35 var(--serif);color:var(--ink)}
 .st .cm-grid .cm-band em{font:400 clamp(22px,2.4vw,28px) var(--script);font-style:normal;color:var(--rose)}
+.st .cm-live{display:flex;align-items:center;justify-content:space-between;padding:16px 2px;margin-bottom:8px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+.st .cm-live span{display:flex;align-items:center;gap:10px;font:italic 400 22px var(--serif)}
+.st .cm-live i{width:8px;height:8px;border-radius:50%;background:#B3423A;animation:cmpulse 1.6s ease-in-out infinite}
+.st .cm-live b{font:500 12px var(--sans);letter-spacing:.2em;text-transform:uppercase;border-bottom:1px solid currentColor;padding-bottom:2px}
+@keyframes cmpulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.st .cm-live i{animation:none}}
+@media(max-width:520px){.st .cm-live{padding-left:16px;padding-right:16px}}
 .st .cm-empty{text-align:center;color:var(--soft);padding:40px 20px}
 .st .cm-post{padding-bottom:28px;margin-bottom:28px;border-bottom:1px solid var(--line)}
 .st .cm-compose{background:#FBF7F0}

@@ -20,6 +20,8 @@ export type Store = {
   contact_email: string | null
   owner_email?: string | null
   who_can_post?: string | null
+  live_url?: string | null
+  live_since?: string | null
   hero_title?: string | null
   hero_subtitle?: string | null
   quote?: string | null
@@ -217,4 +219,10 @@ export async function stripeMembers(store: Store): Promise<{ email: string; name
     console.error("[store members]", e)
     return []
   }
+}
+
+// She's live from the moment she taps "Go live" until she ends it; after 6 hours it switches off on its own in case she forgets.
+export function liveNow(store: Store): string | null {
+  if (!store.live_url || !store.live_since) return null
+  return Date.now() - new Date(store.live_since).getTime() < 6 * 3600000 ? store.live_url : null
 }
