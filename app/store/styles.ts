@@ -136,13 +136,14 @@ export const STORE_CSS = String.raw`
 
 /* campaign scale: one huge line she walks through, a tiny spaced line beneath, warm light behind her */
 @media(min-width:700px){
-.st .hero h1.split{display:flex;flex-direction:row;justify-content:center;align-items:baseline;gap:17vw;margin:0 0 0 -1vw;width:100%;max-width:none;white-space:nowrap}
+.st .hero h1.split{display:block;margin:0;width:auto;max-width:none;white-space:nowrap}
 .st .hero h1.split .gap{display:none}
-.st .hero h1.split .b{display:flex;flex-direction:column;align-items:flex-end;position:relative}
-.st .hero h1 .sc{font-size:clamp(96px,10vw,200px);line-height:.9;letter-spacing:-.01em;color:var(--peach);text-shadow:none;opacity:.94;padding:0}
-.st .hero h1 .sf{position:static;margin:.05em .2em 0 0!important;text-align:right;font:400 clamp(26px,2.8vw,46px) var(--serif);letter-spacing:.08em;padding:0;text-transform:uppercase;color:var(--peach)}
-.st .hero .tag{position:absolute;top:100%;right:.4em;margin:18px 0 0!important;width:24em;white-space:normal;text-align:right;line-height:1.9;font:400 12px "Courier Prime",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--cream);text-shadow:0 1px 10px rgba(20,15,10,.6)}
-.st .hero .copy{align-items:center;padding-bottom:6vh}
+.st .hero h1 .sc{font-size:clamp(96px,10.5vw,210px);line-height:.9;color:var(--peach);text-shadow:none;opacity:.95;padding:0}
+.st .hero h1.split .a{position:absolute;right:56%;top:31%}
+.st .hero h1.split .b{position:absolute;left:56.5%;top:32%;display:flex;flex-direction:column;align-items:flex-start}
+.st .hero h1 .sf{position:static;margin:.1em 0 0 1.3em!important;text-align:left;font:400 clamp(26px,2.8vw,46px) var(--serif);letter-spacing:.08em;padding:0;text-transform:uppercase;color:var(--peach)}
+.st .hero .tag{position:absolute;left:59%;top:60%;margin:0!important;width:26em;white-space:normal;text-align:left;line-height:1.9;font:400 12px "Courier Prime",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--cream);text-shadow:0 1px 10px rgba(20,15,10,.6)}
+.st .hero .copy{display:block}
 }
 
 
@@ -161,7 +162,7 @@ export const STORE_CSS = String.raw`
 @media(max-width:1023px){.st .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.st .d3{display:none}.st .hero{height:86vw;min-height:600px}}
 @media(max-width:699px){
   .st .top{height:64px}.st .logo span{font-size:19px}.st .logo small{font-size:7px;letter-spacing:.7em}
-  .st .hero{height:auto;min-height:0;padding-top:128vw}.st .hero .layer{inset:auto;top:0;left:0;right:0;height:128vw;transform:none}.st .hero .layer img{object-position:47% 30%}.st .hero .copy{position:relative;inset:auto;transform:none;display:block;padding:8px 24px 0;text-align:left}.st .hero h1.split{grid-template-columns:auto;justify-items:start;margin-top:0;width:auto}.st .hero h1.split .gap{display:none}.st .hero h1.split .a,.st .hero h1.split .b{justify-self:start;text-align:left;align-items:flex-start}.st .hero h1.split .b{padding-left:.7em}.st .hero h1 .sc{font-size:60px;color:var(--rose);text-shadow:none}.st .hero h1 .sf{color:var(--ink)}.st .hero .tag{color:var(--soft);text-shadow:none;margin:14px 0 0;font-size:14px}.st .hero h1.split .b .sf{margin:4px 0 0 .3em}.st .hero .acts{display:flex;position:relative;inset:auto;padding:28px 24px 0}.st .hero .acts .btn{flex:1 1 100%;background:var(--ink);color:var(--cream)}
+  .st .hero{height:auto;min-height:0;padding-top:128vw}.st .hero .layer{inset:auto;top:0;left:-4%;right:-4%;height:128vw}.st .hero .layer img{object-position:47% 30%}.st .hero .copy{position:relative;inset:auto;transform:none;display:block;padding:8px 24px 0;text-align:left}.st .hero h1.split{grid-template-columns:auto;justify-items:start;margin-top:0;width:auto}.st .hero h1.split .gap{display:none}.st .hero h1.split .a,.st .hero h1.split .b{justify-self:start;text-align:left;align-items:flex-start}.st .hero h1.split .b{padding-left:.7em}.st .hero h1 .sc{font-size:60px;color:var(--rose);text-shadow:none}.st .hero h1 .sf{color:var(--ink)}.st .hero .tag{color:var(--soft);text-shadow:none;margin:14px 0 0;font-size:14px}.st .hero h1.split .b .sf{margin:4px 0 0 .3em}.st .hero .acts{display:flex;position:relative;inset:auto;padding:28px 24px 0}.st .hero .acts .btn{flex:1 1 100%;background:var(--ink);color:var(--cream)}
   .st .welcome{padding:96px 26px 88px}.st .shelf{padding:84px 0 92px}.st .head{margin-bottom:44px}.st .grid{gap:36px 14px}.st .card h3{font-size:17px;min-height:44px}
   .st .circle{min-height:680px;padding:50px 16px}.st .lace{min-height:560px;padding:60px 28px}.st .quote{padding:88px 26px}
 }
