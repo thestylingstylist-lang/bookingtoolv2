@@ -188,3 +188,15 @@ The whole point? To help you slow down, breathe, and get closer to God—one scr
 
 -- Hero photo (safe to run again if the store already exists).
 update stores set banner_url = '/stores/dorraine-ministry/hero.jpg' where slug = 'dorraine-ministry';
+
+-- Journal design: the hero lines and a closing quote (safe to run again).
+alter table stores add column if not exists hero_title text;
+alter table stores add column if not exists hero_subtitle text;
+alter table stores add column if not exists quote text;
+alter table stores add column if not exists quote_by text;
+update stores set
+  hero_title = 'Faith, a Way',
+  hero_subtitle = 'of Life',
+  quote = 'This is not about doing more. It''s about learning how to rest in God while still living fully.',
+  quote_by = 'Dorraine'
+where slug = 'dorraine-ministry';
