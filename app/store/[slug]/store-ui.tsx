@@ -101,9 +101,6 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
 
       {store.banner ? (
         <section className="hero" ref={heroRef} onPointerMove={tilt} onPointerLeave={untilt}>
-          <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
-            <filter id="breeze"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.012" numOctaves="2" seed="4"><animate attributeName="baseFrequency" dur="16s" values="0.006 0.012;0.008 0.016;0.006 0.012" repeatCount="indefinite" /></feTurbulence><feDisplacementMap in="SourceGraphic" scale="7" /></filter>
-          </svg>
           <div className="layer back"><img src={store.banner} alt="" /></div>
           <div className="tint" />
           <div className="vig" />
