@@ -1,8 +1,8 @@
 // A seller's store: soft, romantic, editorial — the journal look.
 export const STORE_CSS = String.raw`
-.st{--ink:#3B332B;--soft:#6B5E51;--rose:#8E6A58;--tan:#E6C9A6;--cream:#F7F0E4;--line:rgba(59,51,43,.16);--paper:#F2ECE1;--linen:#E9E0D2;--sage:#545A42;--peach:#E9B48C;
+.st{--ink:#3B332B;--soft:#6B5E51;--rose:#8E6A58;--tan:#E6C9A6;--cream:#F7F0E4;--line:rgba(59,51,43,.16);--paper:#FBFCF9;--linen:#E9E0D2;--sage:#545A42;--peach:#E9B48C;
   --serif:"IM Fell English",Georgia,serif;--body:"Cormorant Garamond",Georgia,serif;--script:"Pinyon Script",cursive;--sans:Jost,system-ui,sans-serif;
-  min-height:100vh;background:var(--paper) url(/textures/paper.jpg);background-size:600px;background-blend-mode:multiply;color:var(--ink);font:400 20px/1.6 var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
+  min-height:100vh;background:var(--paper);color:var(--ink);font:400 20px/1.6 var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
 .st *{box-sizing:border-box}
 .st a{color:inherit}
 .st .cap{font:400 11px var(--sans);letter-spacing:.34em;text-transform:uppercase}
@@ -110,7 +110,7 @@ export const STORE_CSS = String.raw`
 
 /* cart drawer */
 .st .drawer{position:fixed;inset:0;z-index:60;display:flex;justify-content:flex-end;background:rgba(40,33,26,.32)}
-.st .drawer .panel{width:min(480px,100%);height:100%;overflow:auto;background:var(--paper) url(/textures/paper.jpg);background-size:600px;background-blend-mode:multiply;padding:28px 26px;display:flex;flex-direction:column}
+.st .drawer .panel{width:min(480px,100%);height:100%;overflow:auto;background:var(--paper);padding:28px 26px;display:flex;flex-direction:column}
 .st .drawer h2{margin:0 0 18px;font:400 32px var(--script);color:var(--rose);display:flex;justify-content:space-between;align-items:center}
 .st .drawer .x{background:none;border:0;font-size:28px;cursor:pointer;line-height:1;color:var(--ink);width:44px;height:44px}
 .st .line-it{display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
