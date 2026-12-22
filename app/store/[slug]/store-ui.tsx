@@ -31,16 +31,31 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
   const [solid, setSolid] = useState(!store.banner)
   const [menu, setMenu] = useState(false)
   const heroRef = useRef<HTMLElement>(null)
-  // Depth: each layer of the hero follows the pointer at its own pace.
+  // Depth: each layer of the hero follows the pointer (mouse or finger) at its own pace,
+  // and drifts gently on its own when nobody is touching it, so it feels alive.
+  const lastTouch = useRef(0)
+  const setDepth = (x: number, y: number) => {
+    heroRef.current?.style.setProperty("--mx", x.toFixed(3))
+    heroRef.current?.style.setProperty("--my", y.toFixed(3))
+  }
   const tilt = (e: React.PointerEvent) => {
-    if (e.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return
     const el = heroRef.current
     if (!el) return
     const r = el.getBoundingClientRect()
-    el.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3))
-    el.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3))
+    lastTouch.current = Date.now()
+    setDepth(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1)
   }
-  const untilt = () => { heroRef.current?.style.setProperty("--mx", "0"); heroRef.current?.style.setProperty("--my", "0") }
+  const untilt = () => { lastTouch.current = Date.now() - 1500 }
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const id = setInterval(() => {
+      if (Date.now() - lastTouch.current < 2500) return
+      const t = Date.now() / 1000
+      setDepth(Math.sin(t / 3.2) * 0.6, Math.sin(t / 4.1) * 0.35)
+    }, 400)
+    return () => clearInterval(id)
+  }, [])
   const [checkout, setCheckout] = useState<{ secret: string; account: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
@@ -100,7 +115,7 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
       </header>
 
       {store.banner ? (
-        <section className="hero" ref={heroRef} onPointerMove={tilt} onPointerLeave={untilt}>
+        <section className="hero" ref={heroRef} onPointerMove={tilt} onPointerDown={tilt} onPointerLeave={untilt}>
           <div className="layer back"><img src={store.banner} alt="" /></div>
           <div className="tint" />
           <div className="vig" />
@@ -108,17 +123,18 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
           <div className="copy">
             {(() => {
               const t = store.heroTitle || `Welcome to ${name}`
-              const [a, b] = t.includes(", ") ? [t.slice(0, t.indexOf(", ") + 1), t.slice(t.indexOf(", ") + 2)] : [t, ""]
+              const [a, b] = t.includes(", ") ? [t.slice(0, t.indexOf(", ")), t.slice(t.indexOf(", ") + 2)] : [t, ""]
               return b ? (
                 <h1 className="split">
                   <span className="sc a">{a}</span>
                   <span className="gap" />
-                  <span className="b"><span className="sc">{b}</span>{store.heroSubtitle && <span className="sf">{store.heroSubtitle}</span>}{store.tagline && <span className="tag">{store.tagline}</span>}</span>
+                  <span className="b"><span className="sc">{b}</span>{store.heroSubtitle && <span className="sf">{store.heroSubtitle}</span>}</span>
                 </h1>
               ) : (
                 <h1><span className="sc">{t}</span>{store.heroSubtitle && <span className="sf">{store.heroSubtitle}</span>}</h1>
               )
             })()}
+            {store.tagline && <p className="tag">{store.tagline}</p>}
           </div>
           <div className="fade" />
           {store.front && <div className="layer front"><img src={store.front} alt="" /></div>}
