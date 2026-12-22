@@ -148,6 +148,9 @@ export const STORE_CSS = String.raw`
 
 
 
+.st .tags{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.st .tag{display:inline-block;padding:4px 12px;border:1px solid var(--line);border-radius:999px;font:400 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.st .tag.role{background:var(--ink);color:var(--cream);border-color:var(--ink)}
 /* motion */
 @keyframes kb{from{transform:scale(1.08)}to{transform:scale(1)}}
 @keyframes ink{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}

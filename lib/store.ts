@@ -176,3 +176,44 @@ export function ownerFromCookie(value: string | undefined | null): { st: string;
   const t = readToken<{ st: string; e: string; x: number }>(value ?? null)
   return t && t.st ? { st: t.st, e: t.e } : null
 }
+
+// Community members: who they are to the shop owner (role, tags) and when they last came by.
+export type StoreMember = { id: string; store_id: string; email: string; name: string | null; role: string | null; tags: string[]; last_seen: string | null }
+export async function seenMember(storeId: string, email: string) {
+  try {
+    await db().from("store_members").upsert({ store_id: storeId, email, last_seen: new Date().toISOString() }, { onConflict: "store_id,email" })
+  } catch {}
+}
+export async function storeMember(storeId: string, email: string): Promise<StoreMember | null> {
+  try {
+    const { data } = await db().from("store_members").select("*").eq("store_id", storeId).eq("email", email).maybeSingle()
+    return (data as StoreMember) ?? null
+  } catch { return null }
+}
+export async function storeMembers(storeId: string): Promise<StoreMember[]> {
+  try {
+    const { data } = await db().from("store_members").select("*").eq("store_id", storeId)
+    return (data as StoreMember[]) ?? []
+  } catch { return [] }
+}
+// Paying members, read live from the owner's Stripe: email, name, whether the membership is still running.
+export async function stripeMembers(store: Store): Promise<{ email: string; name: string | null; active: boolean; since: number }[]> {
+  if (!store.stripe_account_id) return []
+  try {
+    const acct = { stripeAccount: store.stripe_account_id }
+    const subs = await stripe().subscriptions.list({ status: "all", limit: 100, expand: ["data.customer"] }, acct)
+    const out = new Map<string, { email: string; name: string | null; active: boolean; since: number }>()
+    for (const s of subs.data) {
+      const c = s.customer as { email?: string | null; name?: string | null; deleted?: boolean }
+      const email = (c && !c.deleted && c.email ? c.email : "").toLowerCase()
+      if (!email) continue
+      const active = ["active", "trialing", "past_due"].includes(s.status)
+      const prev = out.get(email)
+      if (!prev || active) out.set(email, { email, name: c.name ?? null, active: active || !!prev?.active, since: s.created })
+    }
+    return [...out.values()]
+  } catch (e) {
+    console.error("[store members]", e)
+    return []
+  }
+}
