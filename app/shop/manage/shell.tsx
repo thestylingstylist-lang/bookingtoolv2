@@ -45,8 +45,9 @@ export default function ShopShell({ name, slug, logo, children }: { name: string
         </div>
         {row(`${P}/community`, "Community", "community", path.startsWith(`${P}/community`))}
         {row(`${P}/calendar`, "Booking", "booking", under(BOOK))}
-        <div className="mt-5">{row(`${P}/settings`, "Settings", "settings", path.startsWith(`${P}/settings`))}</div>
       </nav>
+      {/* Settings belongs to her account, so it sits down here with it, away from the shop. */}
+      <div className="mb-2">{row(`${P}/settings`, "Settings", "settings", path.startsWith(`${P}/settings`))}</div>
       <div className="rounded-[16px] bg-white/70 p-3.5">
         <div className="flex items-center gap-3">
           {logo ? <img src={logo} alt="" className="h-9 w-9 rounded-[10px] object-cover" /> : <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-lxink font-lux text-sm text-white">{name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("")}</span>}
