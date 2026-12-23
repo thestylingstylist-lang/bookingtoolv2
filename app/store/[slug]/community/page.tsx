@@ -21,7 +21,7 @@ export default async function Community({ params }: { params: Promise<{ slug: st
   if (!who) redirect(`/store/${slug}/members`)
   const posts = await feed(store, who)
   return (
-    <div className="st">
+    <div className="st app">
       <header className="top solid">
         <nav className="l"><a className="ic" href={`/store/${slug}/members`} aria-label="Back to the members' area"><svg width="24" height="14" viewBox="0 0 24 14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2"><path d="M23 7H2M8 1 2 7l6 6" /></svg></a></nav>
         <a className="logo" href={`/store/${slug}`}><span>{store.name.split(/\s+/)[0]}</span><small>Community</small></a>

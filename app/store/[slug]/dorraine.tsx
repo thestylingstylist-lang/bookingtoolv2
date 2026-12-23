@@ -83,7 +83,7 @@ export function DorraineStory({ membership, items, add, label }: { membership: I
 export const DORRAINE_CSS = String.raw`
 .st .ds-intro{background:url(${P}/paper-band.jpg) center bottom/cover;padding:110px 24px 150px;text-align:center}
 .st .ds-intro p{max-width:760px;margin:0 auto 26px;font:400 15px/1.75 "Courier Prime",monospace;color:#2B2520}
-.st .ds-split{display:grid;grid-template-columns:52% 48%;background:var(--paper);padding:10px 0 10px 10px;align-items:center}
+.st .ds-split{display:grid;grid-template-columns:52% 48%;background:#fff;padding:10px 0 10px 10px;align-items:center}
 .st .ds-photo img{display:block;width:100%;aspect-ratio:427/453;object-fit:cover;object-position:45% 40%}
 .st .ds-copy{text-align:center;padding:40px 6vw}
 .st .ds-script{margin:0;font:400 clamp(34px,3.4vw,52px)/1.1 var(--script);color:#2B2520}
@@ -98,7 +98,7 @@ export const DORRAINE_CSS = String.raw`
 .st .ds-spaced{margin:6px 0 0;font:400 clamp(16px,1.5vw,22px) "Courier Prime",monospace;letter-spacing:.42em;padding-left:.42em}
 .st .ds-rule{width:120px;height:1px;background:rgba(247,240,228,.8);margin:16px 0 6px}
 .st .ds-royal .ds-body{color:#F2EADF;max-width:500px;text-shadow:0 1px 10px rgba(40,25,20,.35)}
-.st .ds-res{background:var(--paper);padding:80px max(3vw,20px) 130px}
+.st .ds-res{background:#F8F0E3;padding:80px max(3vw,20px) 130px}
 .st .ds-res{position:relative}.st .ds-mono-h{margin:0 0 50px;font:400 26px "Courier Prime",monospace;color:#2B2520}
 .st .ds-arrows{position:absolute;right:max(3vw,20px);top:74px;display:flex;gap:8px}
 .st .ds-arrows button{width:46px;height:46px;border:1px solid #2B2520;background:none;font-size:18px;cursor:pointer;color:#2B2520}

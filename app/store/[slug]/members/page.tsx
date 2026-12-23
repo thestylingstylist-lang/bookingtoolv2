@@ -114,7 +114,7 @@ export default async function Members({ params, searchParams }: { params: Promis
   }
 
   return (
-    <div className="st">
+    <div className="st app">
       <header className="top solid">
         <nav className="l"><a className="ic" href={`/store/${slug}`} aria-label="Back to the store"><svg width="24" height="14" viewBox="0 0 24 14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2"><path d="M23 7H2M8 1 2 7l6 6" /></svg></a></nav>
         <a className="logo" href={`/store/${slug}`}>{store.logo_url ? <img src={store.logo_url} alt={store.name} /> : <><span>{store.name.split(/\s+/)[0]}</span>{store.name.split(/\s+/).length > 1 && <small>{store.name.split(/\s+/).slice(1).join(" ")}</small>}</>}</a>
