@@ -20,17 +20,26 @@ export async function createManualOrder(form: FormData) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) redirect("/shop/manage/orders?v=drafts&e=email")
   const products = await storeProducts(store.id, true)
   const lines: { description: string; amount: number }[] = []
-  for (const id of form.getAll("product")) {
+  const ids = form.getAll("line_product").map(String), names = form.getAll("line_name").map(String), qtys = form.getAll("line_qty").map(String), prices = form.getAll("line_price").map(String)
+  ids.forEach((id, i) => {
+    const qty = Math.min(99, Math.max(1, parseInt(qtys[i]) || 1))
     const p = products.find((x) => x.id === id)
-    if (p && p.price_cents > 0) lines.push({ description: p.title, amount: p.price_cents })
-  }
-  const extra = String(form.get("item") ?? "").trim().slice(0, 80)
-  const extraAmt = Math.round((parseFloat(String(form.get("amount") ?? "")) || 0) * 100)
-  if (extra && extraAmt >= 50) lines.push({ description: extra, amount: extraAmt })
+    const each = p ? (p.sale_cents && p.sale_cents < p.price_cents ? p.sale_cents : p.price_cents) : id === "custom" ? Math.round((parseFloat(prices[i]) || 0) * 100) : 0
+    const title = p ? p.title : (names[i] ?? "").trim().slice(0, 80)
+    if (title && each >= 50) lines.push({ description: qty > 1 ? `${title} × ${qty}` : title, amount: each * qty })
+  })
   if (!lines.length) redirect("/shop/manage/orders?v=drafts&e=items")
   const paid = form.get("paid") === "yes"
   const s = stripe()
-  const customer = (await s.customers.list({ email, limit: 1 }, acct)).data[0] ?? (await s.customers.create({ email, name: name || undefined }, acct))
+  const A = (p: string) => {
+    const g = (k: string) => String(form.get(`${p}_${k}`) ?? "").trim().slice(0, 100)
+    return g("line1") ? { line1: g("line1"), line2: g("line2") || undefined, city: g("city"), state: g("state"), postal_code: g("zip"), country: "US" } : undefined
+  }
+  const ship = A("ship"), bill = form.get("same_billing") ? ship : A("bill")
+  const phone = String(form.get("phone") ?? "").trim().slice(0, 30) || undefined
+  const found = (await s.customers.list({ email, limit: 1 }, acct)).data[0]
+  const details = { name: name || undefined, phone, address: bill, ...(ship ? { shipping: { name: name || email, address: ship, phone } } : {}) }
+  const customer = found ? await s.customers.update(found.id, details, acct) : await s.customers.create({ email, ...details }, acct)
   const invoice = await s.invoices.create({ customer: customer.id, collection_method: "send_invoice", days_until_due: 7, metadata: { source: "manual" }, auto_advance: false }, acct)
   for (const l of lines) await s.invoiceItems.create({ customer: customer.id, invoice: invoice.id, amount: l.amount, currency: "usd", description: l.description }, acct)
   await s.invoices.finalizeInvoice(invoice.id!, {}, acct)
