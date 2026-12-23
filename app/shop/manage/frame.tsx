@@ -15,6 +15,7 @@ const ICONS: Record<string, React.ReactNode> = {
   sessions: <><rect x="3" y="6" width="13" height="12" rx="2" /><path d="m16 10 5-3v10l-5-3" /></>,
   store: <><path d="M4 9.5 5.5 4h13L20 9.5" /><path d="M5.5 12.5V20h13v-7.5" /></>,
   card: <><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3 10h18" /></>,
+  mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 6.5 8.5 6.5 8.5-6.5" /></>,
   tag: <><path d="M3.5 12.5 11.5 4.5H20v8.5l-8 8z" /><path d="m9 15 6-6" /></>,
 }
 export const Ico = ({ k, s = 16 }: { k: string; s?: number }) => (

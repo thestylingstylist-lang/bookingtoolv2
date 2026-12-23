@@ -41,10 +41,10 @@ export async function createManualOrder(form: FormData) {
     await sendEmail({
       to: email,
       subject: `Your receipt from ${store.name}`,
-      html: `<p>Hi${name ? ` ${esc(name.split(" ")[0])}` : ""},</p><p>Thank you. Here's your receipt from ${esc(store.name)}.</p><table style="width:100%;max-width:420px;border-collapse:collapse">${rows}<tr><td style="padding:10px 0;border-top:1px solid #ddd"><b>Total paid</b></td><td style="padding:10px 0;border-top:1px solid #ddd;text-align:right"><b>${usd(total)}</b></td></tr></table><p>${new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</p>`,
+      html: `<p>Hi${name ? ` ${esc(name.split(" ")[0])}` : ""},</p><p>${store.emails?.manual ? esc(store.emails.manual).replace(/\n/g, "<br>") : `Thank you. Here's your receipt from ${esc(store.name)}.`}</p><table style="width:100%;max-width:420px;border-collapse:collapse">${rows}<tr><td style="padding:10px 0;border-top:1px solid #ddd"><b>Total paid</b></td><td style="padding:10px 0;border-top:1px solid #ddd;text-align:right"><b>${usd(total)}</b></td></tr></table><p>${new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</p>`,
       text: `Thank you. Here's your receipt from ${store.name}.\n\n${lines.map((l) => `${l.description}  ${usd(l.amount)}`).join("\n")}\nTotal paid  ${usd(total)}`,
       fromName: store.name,
-      replyTo: store.owner_email ?? undefined,
+      replyTo: store.contact_email || store.owner_email || undefined,
     })
   } else {
     await s.invoices.sendInvoice(invoice.id!, {}, acct)
@@ -69,6 +69,18 @@ export async function refundOrder(sessionId: string) {
       pi = typeof p === "string" ? p : p?.id
     }
     if (pi) await s.refunds.create({ payment_intent: pi, metadata: { order: sessionId } }, acct)
+    const to = cs.customer_details?.email
+    if (to && pi) {
+      const amt = usd(cs.amount_total ?? 0)
+      await sendEmail({
+        to,
+        subject: `Your refund from ${store.name}`,
+        html: `<p>Hi${cs.customer_details?.name ? ` ${esc(cs.customer_details.name.split(" ")[0])}` : ""},</p><p>We&rsquo;ve refunded ${amt} to your card. It usually shows up in 5 to 10 days, depending on your bank.${cs.subscription ? " Your membership has been stopped, so you won't be charged again." : ""}</p><p>${store.emails?.refund ? esc(store.emails.refund).replace(/\n/g, "<br>") : "If you have any questions, just reply to this email."}</p><p>${esc(store.name)}</p>`,
+        text: `We've refunded ${amt} to your card. It usually shows up in 5 to 10 days.${cs.subscription ? " Your membership has been stopped, so you won't be charged again." : ""}\n\n${store.name}`,
+        fromName: store.name,
+        replyTo: store.contact_email || store.owner_email || undefined,
+      })
+    }
     if (cs.subscription) await s.subscriptions.cancel(typeof cs.subscription === "string" ? cs.subscription : cs.subscription.id, {}, acct)
   } catch (e) {
     console.error("[refund]", e)
@@ -76,4 +88,15 @@ export async function refundOrder(sessionId: string) {
   }
   revalidatePath("/shop/manage/orders")
   redirect("/shop/manage/orders?ok=refunded")
+}
+
+// Her own words for the emails customers get. Blank goes back to our wording.
+export async function saveEmails(form: FormData) {
+  const store = await ownerStore()
+  const t = (k: string) => String(form.get(k) ?? "").replace(/\r/g, "").trim().slice(0, 800)
+  const emails = { thanks: t("thanks"), refund: t("refund"), manual: t("manual") }
+  const { createAdminClient } = await import("@/lib/supabase/admin")
+  await createAdminClient().from("stores").update({ emails }).eq("id", store.id)
+  revalidatePath("/shop/manage/emails")
+  redirect("/shop/manage/emails?ok=1")
 }

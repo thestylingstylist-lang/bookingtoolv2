@@ -23,6 +23,7 @@ export type Store = {
   live_url?: string | null
   allow_gift?: boolean | null
   page?: Record<string, string> | null
+  emails?: { thanks?: string; refund?: string; manual?: string } | null
   live_since?: string | null
   hero_title?: string | null
   hero_subtitle?: string | null
