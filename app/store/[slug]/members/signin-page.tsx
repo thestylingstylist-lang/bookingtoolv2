@@ -25,7 +25,7 @@ export default function SignInPage({ slug, name, logo, photo, next, title, line,
   )
 }
 
-const SI_CSS = `
+export const SI_CSS = `
 .si-page{grid-template-columns:minmax(0,1.1fr) minmax(360px,1fr)}
 .si-photo{position:relative;min-height:100vh;background:#E7E4DE}
 .si-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

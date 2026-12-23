@@ -1,8 +1,8 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { useCart, cents, dollars, kindLabel, typeLabel } from "./cart"
-import { CO_CSS } from "../checkout-css"
+import { useBag } from "./bag"
+import { AccountPanel } from "./account-panel"
 import { DorraineStory, DORRAINE_CSS } from "./dorraine"
 
 export type Item = { id: string; kind: "digital" | "membership" | "external"; title: string; description: string | null; price: string; cents: number; image: string | null; external_url: string | null; access?: "paid" | "donation" | "free" | null; was?: string | null }
@@ -10,11 +10,9 @@ type StoreInfo = { slug: string; name: string; intro: string | null; logo: strin
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("")
 
-export function StoreFront({ store, items, membership, membershipIntro, ready, gift = false, tax = false, page = {} }: { store: StoreInfo; items: Item[]; membership: Item | null; membershipIntro: string | null; ready: boolean; gift?: boolean; tax?: boolean; page?: Record<string, string> }) {
+export function StoreFront({ store, items, membership, membershipIntro, ready, gift = false, tax = false, page = {}, signedIn = false }: { signedIn?: boolean; store: StoreInfo; items: Item[]; membership: Item | null; membershipIntro: string | null; ready: boolean; gift?: boolean; tax?: boolean; page?: Record<string, string> }) {
   const { slug, name } = store
-  const { ids, save, x, extras } = useCart(slug)
-  const [open, setOpen] = useState(false)
-  const [solid, setSolid] = useState(!store.banner)
+    const [solid, setSolid] = useState(!store.banner)
   const [menu, setMenu] = useState(false)
   const heroRef = useRef<HTMLElement>(null)
   // Depth: each layer of the hero follows the pointer (mouse or finger) at its own pace,
@@ -42,22 +40,10 @@ export function StoreFront({ store, items, membership, membershipIntro, ready, g
     }, 400)
     return () => clearInterval(id)
   }, [])
-  const [err, setErr] = useState("")
   const all = useMemo(() => [...(membership ? [membership] : []), ...items], [membership, items])
-  const inCart = all.filter((i) => ids.includes(i.id) && i.kind !== "external" && i.access !== "free")
-  const canGift = gift && inCart.some((i) => i.kind === "membership")
-  const giftCents = canGift ? cents(x.gift) : 0
-  const total = inCart.reduce((a, i) => a + (i.access === "donation" ? cents(x.given[i.id]) : i.cents), 0) + giftCents
-  // "Edit cart" from checkout comes back here with the cart open.
-  useEffect(() => { if (new URLSearchParams(location.search).get("cart") === "1") setOpen(true) }, [])
-  useEffect(() => {
-    if (!open) return
-    const prev = document.body.style.overflow
-    document.body.style.overflow = "hidden"
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false)
-    addEventListener("keydown", esc)
-    return () => { document.body.style.overflow = prev; removeEventListener("keydown", esc) }
-  }, [open])
+  const bag = useBag({ slug, all, gift, tax, ready })
+  const { ids, inCart, open, setOpen } = bag
+  const [acct, setAcct] = useState(false)
 
   useEffect(() => {
     if (!store.banner) return
@@ -67,21 +53,7 @@ export function StoreFront({ store, items, membership, membershipIntro, ready, g
     return () => window.removeEventListener("scroll", on)
   }, [store.banner])
 
-  const add = (i: Item) => {
-    if (i.access === "free") { window.location.href = `/store/${slug}/members?get=${i.id}`; return }
-    let next = ids.includes(i.id) ? ids : [...ids, i.id]
-    if (i.kind === "membership") next = next.filter((x) => x === i.id || all.find((a) => a.id === x)?.kind !== "membership")
-    save(next)
-    setOpen(true)
-  }
-  const remove = (id: string) => save(ids.filter((x) => x !== id))
-
-  function go() {
-    setErr("")
-    if (giftCents > 0 && giftCents < 50) return setErr("A monthly gift needs to be at least $0.50.")
-    if (inCart.some((i) => i.access === "donation" && cents(x.given[i.id]) < 50)) return setErr("Enter an amount of at least $0.50 for each donation.")
-    window.location.href = `/store/${slug}/checkout`
-  }
+  const add = bag.add
 
   const digital = items.filter((i) => i.kind === "digital")
   const external = items.filter((i) => i.kind === "external")
@@ -94,6 +66,7 @@ export function StoreFront({ store, items, membership, membershipIntro, ready, g
           <button className="ic" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><svg width="26" height="16" viewBox="0 0 26 16" aria-hidden="true" stroke="currentColor" strokeWidth="1.2"><path d="M0 1h26M0 8h26M0 15h26" /></svg></button>
           {menu && (
             <div className="menu" onClick={() => setMenu(false)}>
+              <a href={`/store/${slug}/shop`}>Shop</a>
               {digital.length > 0 && <a href="#journals">Journals</a>}
               {membership && <a href="#circle">The Circle</a>}
               {external.length > 0 && <a href="#printed">Printed journals</a>}
@@ -103,7 +76,7 @@ export function StoreFront({ store, items, membership, membershipIntro, ready, g
         </nav>
         <a className="logo" href={`/store/${slug}`}>{store.logo ? <img src={store.logo} alt={name} /> : <><span>{name.split(/\s+/)[0]}</span>{name.split(/\s+/).length > 1 && <small>{name.split(/\s+/).slice(1).join(" ")}</small>}</>}</a>
         <nav className="r">
-          <a className="ic" href={`/store/${slug}/account`} aria-label="Your account"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2"><circle cx="11" cy="7" r="4.5" /><path d="M2.5 21c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7" /></svg></a>
+          {signedIn ? <a className="ic" href={`/store/${slug}/account`} aria-label="Your account"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2"><circle cx="11" cy="7" r="4.5" /><path d="M2.5 21c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7" /></svg></a> : <button className="ic" onClick={() => setAcct(true)} aria-label="Sign in to your account"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2"><circle cx="11" cy="7" r="4.5" /><path d="M2.5 21c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7" /></svg></button>}
           <button className="ic bag" onClick={() => setOpen(true)} aria-label={`Cart, ${inCart.length} items`}><svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2"><path d="M2 6.5h16l-1 14.5H3Z" /><path d="M6.5 8.5V5a3.5 3.5 0 0 1 7 0v3.5" /></svg>{inCart.length > 0 && <i>{inCart.length}</i>}</button>
         </nav>
       </header>
@@ -228,59 +201,8 @@ export function StoreFront({ store, items, membership, membershipIntro, ready, g
         </div>
       </footer>
 
-      {open && (
-        <div className="co cart" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
-          <div className="sheet" role="dialog" aria-label="Your cart">
-            <div className="list">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <button className="k" style={{ background: "none", border: 0, padding: 0, cursor: "pointer" }} onClick={() => setOpen(false)}>&larr; Back to the store</button>
-                <button className="x sm" aria-label="Close" onClick={() => setOpen(false)}>&times;</button>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 16 }}>
-                <h1>Your cart</h1>
-                <span className="k">{inCart.length} {inCart.length === 1 ? "item" : "items"}</span>
-              </div>
-              {inCart.length === 0 ? (
-                <p className="mute" style={{ marginTop: 40 }}>Your cart is empty.</p>
-              ) : (
-                <>
-                  <div className="th k"><span>Item</span><span className="ty">Type</span><span style={{ textAlign: "right" }}>Price</span><span /></div>
-                  {inCart.map((i) => (
-                    <div key={i.id} className="it">
-                      <span className="who">{i.image ? <img src={i.image} alt="" /> : <span className="ph" />}<span style={{ minWidth: 0 }}><b>{i.title}</b><span className="k">{kindLabel(i)}</span></span></span>
-                      <span className="ty">{typeLabel(i)}</span>
-                      <span className="pr">
-                        {i.access === "donation" ? (
-                          <span className="money">$<input inputMode="decimal" value={x.given[i.id] ?? ""} onChange={(e) => extras({ given: { ...x.given, [i.id]: e.target.value.replace(/[^0-9.]/g, "") } })} placeholder="Your amount" aria-label={`Your amount for ${i.title}`} /></span>
-                        ) : (
-                          <>{i.was && <s className="mute" style={{ marginRight: 8 }}>{i.was}</s>}{i.price}</>
-                        )}
-                      </span>
-                      <button className="rm" onClick={() => remove(i.id)} aria-label={`Remove ${i.title}`}>&times;</button>
-                    </div>
-                  ))}
-                  <p className="mute" style={{ fontSize: 12.5, marginTop: 28 }}>Downloads{inCart.some((i) => i.kind === "membership") ? " and your membership" : ""} open the moment you pay.</p>
-                </>
-              )}
-            </div>
-            <div className="sum">
-              <button className="x lg" aria-label="Close" onClick={() => setOpen(false)}>&times;</button>
-              <h2>Summary</h2>
-              <div className="row"><span>Subtotal</span><span>{dollars(total - giftCents)}</span></div>
-              {tax && <div className="row mute"><span>Tax</span><span>At checkout</span></div>}
-              <div className="opt">
-                <div className="row"><span>Discount code</span><input className="inl" value={x.code} onChange={(e) => extras({ code: e.target.value.toUpperCase().replace(/\s/g, "") })} placeholder="Enter code" aria-label="Discount code" /></div>
-                {canGift && <div className="row"><span style={{ whiteSpace: "nowrap" }}>Monthly gift <small className="mute">&middot; optional</small></span><span className="money">$<input inputMode="decimal" value={x.gift} onChange={(e) => extras({ gift: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="0" aria-label="Monthly gift in dollars" /></span></div>}
-              </div>
-              <div className="tot" style={{ marginTop: "auto" }}><span className="k">Total today</span><b>{dollars(total)}</b></div>
-              {inCart.some((i) => i.kind === "membership") && <p className="mute" style={{ fontSize: 12, margin: "10px 0 0" }}>Your membership renews each month. Cancel anytime from the members&rsquo; area.</p>}
-              {err && <p className="err">{err}</p>}
-              <button className="dark" style={{ marginTop: 22 }} onClick={go} disabled={!inCart.length || !ready}>{ready ? "Checkout" : "Checkout opens soon"}</button>
-            </div>
-          </div>
-          <style>{CO_CSS}</style>
-        </div>
-      )}
+      {bag.sheet}
+      <AccountPanel slug={slug} open={acct} close={() => setAcct(false)} />
     </>
   )
 }
