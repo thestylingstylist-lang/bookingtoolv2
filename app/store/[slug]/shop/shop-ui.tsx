@@ -56,25 +56,49 @@ export default function ShopUI({ slug, name, logo, items, gift, tax, ready, sign
           </div>
         </main>
       ) : null}
-      {product && (
-        <section className="sh-det">
-          <div>
-            <span className="k">Description</span>
-            <p>{product.description || "Details coming soon."}</p>
-          </div>
-          <div>
-            <span className="k">Product details</span>
-            <dl>
-              <div><dt>Type</dt><dd>{product.kind === "membership" ? "Monthly membership" : product.kind === "external" ? "Printed book" : "Digital download"}</dd></div>
-              {product.category && <div><dt>Category</dt><dd>{product.category}</dd></div>}
-              {groupOf(product) !== kindOf(product) && <div><dt>Collection</dt><dd>{groupOf(product)}</dd></div>}
-              <div><dt>Price</dt><dd>{product.price}</dd></div>
-              <div><dt>Delivery</dt><dd>{product.kind === "external" ? "Printed and shipped by Amazon" : product.kind === "membership" ? "Instant access to the members’ area" : "Instant download after you pay"}</dd></div>
-              {product.kind === "membership" && <div><dt>Billing</dt><dd>Renews monthly. Cancel anytime.</dd></div>}
-            </dl>
-          </div>
-        </section>
-      )}
+      {product && (() => {
+        // The description: paragraphs tell the story; lines starting with "-" become "What's included".
+        const lines = (product.description ?? "").split("\n")
+        const incl = lines.filter((l) => /^\s*[-•*]\s+/.test(l)).map((l) => l.replace(/^\s*[-•*]\s+/, ""))
+        const about = lines.filter((l) => !/^\s*[-•*]\s+/.test(l)).join("\n").trim()
+        const more = items.filter((i) => i.id !== product.id).slice(0, 3)
+        return (
+          <>
+            <section className="sh-det">
+              <div className="sh-det-head"><h2>{product.title}</h2><button className="sh-buy" onClick={() => buy(product)}>{action(product)}</button></div>
+              <div className="sh-det-body">
+                <dl>
+                  <div><dt>Type</dt><dd>{product.kind === "membership" ? "Monthly membership" : product.kind === "external" ? "Printed book" : "Digital download"}</dd></div>
+                  {product.category && <div><dt>Category</dt><dd>{product.category}</dd></div>}
+                  {groupOf(product) !== kindOf(product) && <div><dt>Collection</dt><dd>{groupOf(product)}</dd></div>}
+                  <div><dt>Price</dt><dd>{product.price}</dd></div>
+                  <div><dt>Delivery</dt><dd>{product.kind === "external" ? "Printed and shipped by Amazon" : product.kind === "membership" ? "Instant access to the members\u2019 area" : "Instant download after you pay"}</dd></div>
+                  {product.kind === "membership" && <div><dt>Billing</dt><dd>Renews monthly. Cancel anytime.</dd></div>}
+                </dl>
+                <div className="sh-det-tx">
+                  <div><span className="k">About</span><p>{about || "Details coming soon."}</p></div>
+                  {incl.length > 0 && <div><span className="k">What&rsquo;s included</span><ul>{incl.map((t, n) => <li key={n}>{t}</li>)}</ul></div>}
+                </div>
+              </div>
+            </section>
+            {more.length > 0 && (
+              <section className="sh-more">
+                <span className="k">Explore the collection</span>
+                <h2>More from {name.split(/\s+/)[0]}</h2>
+                <div className="sh-more-row">
+                  {more.map((i) => (
+                    <a key={i.id} href={`${base}/shop/${i.id}`} className="sh-it">
+                      <span className="sh-ph">{i.image ? <img src={i.image} alt="" loading="lazy" /> : null}</span>
+                      <span className="sh-name">{i.title}</span>
+                      <span className="sh-pr">{i.was && <s>{i.was}</s>}{i.price}</span>
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )}
+          </>
+        )
+      })()}
       {product ? null : (
         <main className="sh-main">
           <aside className="sh-cats">
@@ -144,14 +168,22 @@ html,body{margin:0;background:#F3F2EF}
 .sh-price{font-size:15px;margin:0 0 22px}
 .sh-desc{color:#5D5953;line-height:1.7;margin:0 0 30px;white-space:pre-line}
 .sh-buy{border:0;background:var(--ink);color:#fff;padding:17px 44px;font:500 11.5px Jost,system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;cursor:pointer}
-.sh-det{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);padding:clamp(48px,6vw,96px) clamp(24px,6vw,96px) 80px;border-top:1px solid #DDDAD3}
-.sh-det p{margin:16px 0 0;max-width:640px;line-height:1.8;color:#5D5953;white-space:pre-line}
-.sh-det dl{margin:16px 0 0}
-.sh-det dl div{display:flex;justify-content:space-between;gap:20px;padding:12px 0;border-top:1px solid #DDDAD3}
-.sh-det dl div:last-child{border-bottom:1px solid #DDDAD3}
+.sh-det{padding:clamp(48px,6vw,96px) clamp(24px,5vw,72px) 72px;border-top:1px solid #DDDAD3}
+.sh-det-head{display:flex;justify-content:space-between;align-items:center;gap:24px;padding-bottom:22px;border-bottom:1px solid #CFCBC3}
+.sh-det-head h2,.sh-more h2{font:400 clamp(28px,3vw,40px)/1.1 "Cormorant Garamond",Georgia,serif;margin:0}
+.sh-det-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(32px,6vw,96px);padding-top:28px}
+.sh-det dl{margin:0}
+.sh-det dl div{display:flex;justify-content:space-between;gap:20px;padding:12px 0;border-bottom:1px solid #DDDAD3}
 .sh-det dt{color:var(--mute)}
 .sh-det dd{margin:0;text-align:right}
-@media(max-width:860px){.sh-det{grid-template-columns:1fr}}
+.sh-det-tx>div+div{margin-top:30px;padding-top:26px;border-top:1px solid #DDDAD3}
+.sh-det-tx p{margin:14px 0 0;line-height:1.8;color:#5D5953;white-space:pre-line}
+.sh-det-tx ul{margin:14px 0 0;padding:0;list-style:none;columns:2;column-gap:40px}
+.sh-det-tx li{padding:4px 0;break-inside:avoid}
+.sh-more{padding:clamp(40px,5vw,72px) clamp(24px,5vw,72px) 72px}
+.sh-more h2{margin:10px 0 30px}
+.sh-more-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+@media(max-width:860px){.sh-det-body{grid-template-columns:1fr}.sh-det-head .sh-buy{padding:14px 22px}.sh-det-tx ul{columns:1}.sh-more-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}
 .sh-foot{padding:0 clamp(20px,4vw,56px) 36px;text-align:center;font-size:11px;letter-spacing:.06em;color:#A39E95}
 .sh-foot a:hover{color:var(--ink)}
 .sh-note{font-size:12.5px;color:var(--mute);margin:14px 0 0}
