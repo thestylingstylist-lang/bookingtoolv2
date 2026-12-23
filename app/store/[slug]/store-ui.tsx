@@ -103,7 +103,6 @@ export function StoreFront({ store, items, membership, membershipIntro, ready, g
         </nav>
         <a className="logo" href={`/store/${slug}`}>{store.logo ? <img src={store.logo} alt={name} /> : <><span>{name.split(/\s+/)[0]}</span>{name.split(/\s+/).length > 1 && <small>{name.split(/\s+/).slice(1).join(" ")}</small>}</>}</a>
         <nav className="r">
-          <a className="mlink" href={`/store/${slug}/members`}>Members</a>
           <a className="ic" href={`/store/${slug}/account`} aria-label="Your account"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2"><circle cx="11" cy="7" r="4.5" /><path d="M2.5 21c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7" /></svg></a>
           <button className="ic bag" onClick={() => setOpen(true)} aria-label={`Cart, ${inCart.length} items`}><svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2"><path d="M2 6.5h16l-1 14.5H3Z" /><path d="M6.5 8.5V5a3.5 3.5 0 0 1 7 0v3.5" /></svg>{inCart.length > 0 && <i>{inCart.length}</i>}</button>
         </nav>
