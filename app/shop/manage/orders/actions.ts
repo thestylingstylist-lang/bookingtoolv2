@@ -52,3 +52,28 @@ export async function createManualOrder(form: FormData) {
   revalidatePath("/shop/manage/orders")
   redirect(`/shop/manage/orders?v=drafts&ok=${paid ? "receipt" : "link"}`)
 }
+
+// Refund an order in full. A membership is also stopped so they aren't charged again.
+export async function refundOrder(sessionId: string) {
+  const store = await ownerStore()
+  if (!store.stripe_account_id) return
+  const acct = { stripeAccount: store.stripe_account_id }
+  const s = stripe()
+  try {
+    const cs = await s.checkout.sessions.retrieve(sessionId, {}, acct)
+    let pi = typeof cs.payment_intent === "string" ? cs.payment_intent : cs.payment_intent?.id
+    if (!pi && cs.invoice) {
+      const inv = typeof cs.invoice === "string" ? cs.invoice : cs.invoice.id!
+      const pays = await s.invoicePayments.list({ invoice: inv, limit: 1 }, acct)
+      const p = pays.data[0]?.payment?.payment_intent
+      pi = typeof p === "string" ? p : p?.id
+    }
+    if (pi) await s.refunds.create({ payment_intent: pi, metadata: { order: sessionId } }, acct)
+    if (cs.subscription) await s.subscriptions.cancel(typeof cs.subscription === "string" ? cs.subscription : cs.subscription.id, {}, acct)
+  } catch (e) {
+    console.error("[refund]", e)
+    redirect("/shop/manage/orders?e=refund")
+  }
+  revalidatePath("/shop/manage/orders")
+  redirect("/shop/manage/orders?ok=refunded")
+}
