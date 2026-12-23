@@ -40,19 +40,29 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
     // A monthly gift in the amount they chose, billed with the membership.
     const gift = Math.round(Number(giftCents) || 0)
     if (store.allow_gift && membership.length && gift >= 50 && gift <= 1000000) line_items.push({ price_data: { currency: "usd", unit_amount: gift, recurring: { interval: "month" }, product_data: { name: "Monthly gift" } }, quantity: 1 })
-    const session = await stripe().checkout.sessions.create(
+    // Sales tax is her switch. Stripe works out the right amount from the buyer's address, using the tax
+    // settings in her own Stripe. If her Stripe isn't set up for tax yet, checkout still opens without it.
+    const back = `${await origin()}/store/${store.slug}/thanks?session_id={CHECKOUT_SESSION_ID}`
+    const open = (tax: boolean) => stripe().checkout.sessions.create(
       {
+        ...(tax ? { automatic_tax: { enabled: true }, billing_address_collection: "required" as const } : {}),
         ui_mode: "embedded",
         mode: membership.length ? "subscription" : "payment",
         allow_promotion_codes: true,
         line_items,
         ...(membership.length ? {} : { customer_creation: "always" as const }),
-        return_url: `${await origin()}/store/${store.slug}/thanks?session_id={CHECKOUT_SESSION_ID}`,
+        return_url: back,
         metadata: { store_id: store.id, donated: donated.join(",").slice(0, 480) },
         ...(membership.length && membership[0].access === "donation" ? { subscription_data: { metadata: { membership: membership[0].id } } } : {}),
       },
-      { stripeAccount: store.stripe_account_id },
+      { stripeAccount: store.stripe_account_id! },
     )
+    let session
+    try { session = await open(!!store.collect_tax) } catch (e) {
+      if (!store.collect_tax) throw e
+      console.error("[store checkout] tax isn't set up in her Stripe yet", e)
+      session = await open(false)
+    }
     return { ok: true, clientSecret: session.client_secret!, account: store.stripe_account_id }
   } catch (e) {
     console.error("[store checkout]", e)

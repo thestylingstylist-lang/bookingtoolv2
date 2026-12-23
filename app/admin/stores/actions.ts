@@ -60,6 +60,7 @@ export async function saveStore(id: string, form: FormData) {
   if (["owner", "roles", "everyone"].includes(rule)) update.who_can_post = rule
   if (form.has("live_url")) { const u = S(form, "live_url"); update.live_url = /^https:\/\//.test(u) ? u : null }
   if (form.has("gift_field")) update.allow_gift = form.get("allow_gift") === "on"
+  if (form.has("tax_field")) update.collect_tax = form.get("collect_tax") === "on"
   // The sign-in email: the owner can change her own. A new one must be typed twice and not belong to another store.
   const newEmail = S(form, "owner_email").toLowerCase()
   if (form.has("owner_email") && newEmail) {
