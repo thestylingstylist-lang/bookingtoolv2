@@ -21,7 +21,7 @@ async function guard(storeId?: string) {
 }
 function refresh(id: string) {
   revalidatePath(`/admin/stores/${id}`)
-  revalidatePath("/shop/manage")
+  revalidatePath("/shop/manage", "layout")
 }
 const S = (f: FormData, k: string) => String(f.get(k) ?? "").trim()
 const cents = (v: string) => Math.max(0, Math.round(parseFloat(v.replace(/[$,]/g, "")) * 100) || 0)
@@ -58,6 +58,7 @@ export async function saveStore(id: string, form: FormData) {
   }
   const rule = S(form, "who_can_post")
   if (["owner", "roles", "everyone"].includes(rule)) update.who_can_post = rule
+  if (form.has("live_url")) { const u = S(form, "live_url"); update.live_url = /^https:\/\//.test(u) ? u : null }
   if (form.has("gift_field")) update.allow_gift = form.get("allow_gift") === "on"
   // The sign-in email: the owner can change her own. A new one must be typed twice and not belong to another store.
   const newEmail = S(form, "owner_email").toLowerCase()

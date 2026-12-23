@@ -8,9 +8,9 @@ import Community from "./community"
 const card = "rounded-2xl bg-white/85 p-6 shadow-sm"
 const TZ = "America/New_York"
 
-type Order = { id: string; when: Date; who: string; items: string; total: number; status: string }
+export type Order = { id: string; when: Date; who: string; items: string; total: number; status: string }
 
-async function recentOrders(store: Store): Promise<Order[] | null> {
+export async function recentOrders(store: Store): Promise<Order[] | null> {
   if (!store.stripe_account_id) return null
   try {
     const acct = { stripeAccount: store.stripe_account_id }
