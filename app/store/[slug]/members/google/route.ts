@@ -16,7 +16,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   if (!code) {
     const { data, error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${url.origin}/store/${slug}/members/google`, queryParams: { prompt: "select_account" } } })
     if (error || !data.url) { console.error("[member google]", error); return back("?e=google") }
-    return NextResponse.redirect(data.url, 303)
+    const go = NextResponse.redirect(data.url, 303)
+    // If Google's return lands on the home page instead, this tells the site which store to finish in.
+    go.cookies.set("mb_google_store", slug, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 600 })
+    return go
   }
   const { data, error } = await supabase.auth.exchangeCodeForSession(code)
   const email = data.user?.email?.toLowerCase()
@@ -25,6 +28,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   if (error || !email) { console.error("[member google]", error); return back("?e=google") }
   await createAdminClient().from("store_members").upsert({ store_id: store.id, email, ...(name ? { name } : {}), last_seen: new Date().toISOString() }, { onConflict: "store_id,email" })
   const res = back("")
+  res.cookies.delete("mb_google_store")
   res.cookies.set(memberCookie(slug), signToken({ s: slug, e: email, x: Date.now() + 30 * 86400000 }), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 30 * 86400 })
   return res
 }

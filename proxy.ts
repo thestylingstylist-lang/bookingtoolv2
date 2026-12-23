@@ -7,6 +7,13 @@ type CookieToSet = { name: string; value: string; options?: Record<string, unkno
 
 // Keeps the agent's session fresh and guards the dashboard.
 export async function proxy(request: NextRequest) {
+  // A store member's Google sign-in that came back to the home page: send it on to finish in their store.
+  const googleStore = request.cookies.get("mb_google_store")?.value
+  if (request.nextUrl.pathname === "/" && request.nextUrl.searchParams.get("code") && googleStore && /^[a-z0-9-]+$/.test(googleStore)) {
+    const to = new URL(`/store/${googleStore}/members/google`, request.url)
+    to.searchParams.set("code", request.nextUrl.searchParams.get("code")!)
+    return NextResponse.redirect(to, 303)
+  }
   let response = NextResponse.next({ request })
 
   const supabase = createServerClient(
@@ -126,5 +133,7 @@ export const config = {
     "/card",
     "/team",
     "/reset-password",
+    // Only when a sign-in code lands on the home page, never for ordinary visits.
+    { source: "/", has: [{ type: "query", key: "code" }] },
   ],
 }
