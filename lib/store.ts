@@ -51,7 +51,16 @@ export type StoreProduct = {
   category?: string | null
   vendor?: string | null
   sku?: string | null
+  cost_cents?: number | null
+  low_stock_at?: number | null
+  barcode?: string | null
+  location?: string | null
+  variants?: { name: string; stock: number | null }[] | null
 }
+
+// When an item counts as running low: her own number, or 3 if she hasn't set one.
+export const lowAt = (p: { low_stock_at?: number | null }) => p.low_stock_at ?? 3
+export const stockOf = (p: { stock?: number | null; variants?: { stock: number | null }[] | null }) => (p.variants?.length ? p.variants.reduce((a, v) => a + (v.stock ?? 0), 0) : p.stock ?? null)
 
 export type StoreSession = {
   id: string

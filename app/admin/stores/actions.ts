@@ -99,6 +99,20 @@ export async function saveProduct(storeId: string, productId: string | null, for
   if (form.has("category")) row.category = S(form, "category").slice(0, 60) || null
   if (form.has("vendor")) row.vendor = S(form, "vendor").slice(0, 80) || null
   if (form.has("sku")) row.sku = S(form, "sku").slice(0, 40) || null
+  // Retail details: what it costs her, when to warn her, barcode, where it's kept, and sizes or colours with their own counts.
+  if (form.has("cost")) { const c = parseFloat(S(form, "cost")); row.cost_cents = c >= 0 ? Math.round(c * 100) : null }
+  if (form.has("low_stock_at")) { const n = parseInt(S(form, "low_stock_at")); row.low_stock_at = n >= 0 ? n : null }
+  if (form.has("barcode")) row.barcode = S(form, "barcode").slice(0, 40) || null
+  if (form.has("location")) row.location = S(form, "location").slice(0, 60) || null
+  if (form.has("variant_name_0")) {
+    const vs: { name: string; stock: number | null }[] = []
+    for (let i = 0; i < 8; i++) {
+      const name = S(form, `variant_name_${i}`).slice(0, 40)
+      const n = parseInt(S(form, `variant_qty_${i}`))
+      if (name) vs.push({ name, stock: Number.isFinite(n) && n >= 0 ? n : null })
+    }
+    row.variants = vs.length ? vs : null
+  }
   if (form.has("stock")) { const n = parseInt(S(form, "stock")); row.stock = Number.isFinite(n) && n >= 0 ? n : null }
   const img = await uploadImage(storeId, form.get("image_file") as File | null)
   if (img) row.image_url = img
@@ -110,10 +124,10 @@ export async function saveProduct(storeId: string, productId: string | null, for
     if (old && (old.price_cents !== price || old.kind !== kind || old.title !== row.title)) row.stripe_price_id = null
     const { error } = await admin.from("store_products").update(row).eq("id", productId)
     // Until the "access" column exists, save everything else.
-    if (error && /access|stock|collection|category|vendor|sku/.test(error.message)) { for (const k of ["access", "stock", "collection", "category", "vendor", "sku"]) delete row[k]; await admin.from("store_products").update(row).eq("id", productId) }
+    if (error && /access|stock|collection|category|vendor|sku|cost_cents|low_stock_at|barcode|location|variants/.test(error.message)) { for (const k of ["access", "stock", "collection", "category", "vendor", "sku", "cost_cents", "low_stock_at", "barcode", "location", "variants"]) delete row[k]; await admin.from("store_products").update(row).eq("id", productId) }
   } else {
     const { error } = await admin.from("store_products").insert(row)
-    if (error && /access|stock|collection|category|vendor|sku/.test(error.message)) { for (const k of ["access", "stock", "collection", "category", "vendor", "sku"]) delete row[k]; await admin.from("store_products").insert(row) }
+    if (error && /access|stock|collection|category|vendor|sku|cost_cents|low_stock_at|barcode|location|variants/.test(error.message)) { for (const k of ["access", "stock", "collection", "category", "vendor", "sku", "cost_cents", "low_stock_at", "barcode", "location", "variants"]) delete row[k]; await admin.from("store_products").insert(row) }
   }
   refresh(storeId)
 }
@@ -211,7 +225,14 @@ export async function savePage(storeId: string, form: FormData) {
 export async function saveStock(storeId: string, form: FormData) {
   await guard(storeId)
   const admin = createAdminClient()
+  const vids = new Set([...form.keys()].filter((k) => k.startsWith("vstock_")).map((k) => k.split("_")[1]))
+  for (const id of vids) {
+    const { data } = await admin.from("store_products").select("variants").eq("id", id).eq("store_id", storeId).maybeSingle()
+    const vs = ((data?.variants as { name: string; stock: number | null }[] | null) ?? []).map((v, i) => { const n = parseInt(String(form.get(`vstock_${id}_${i}`) ?? "")); return { ...v, stock: Number.isFinite(n) && n >= 0 ? n : null } })
+    await admin.from("store_products").update({ variants: vs }).eq("id", id).eq("store_id", storeId)
+  }
   for (const [k, v] of form.entries()) {
+    if (k.startsWith("vstock_")) continue
     if (!k.startsWith("stock_")) continue
     const n = parseInt(String(v))
     await admin.from("store_products").update({ stock: Number.isFinite(n) && n >= 0 ? n : null }).eq("id", k.slice(6)).eq("store_id", storeId)

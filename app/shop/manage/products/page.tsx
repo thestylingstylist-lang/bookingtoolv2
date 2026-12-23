@@ -1,6 +1,6 @@
 // Products as a calm list: photo, name, who can open it, price, status. Tap one to change it.
 import Link from "next/link"
-import { storeProducts, usd, type StoreProduct } from "@/lib/store"
+import { storeProducts, usd, lowAt, stockOf, type StoreProduct } from "@/lib/store"
 import { saveProduct, deleteProduct, saveStock } from "@/app/admin/stores/actions"
 import FileField from "@/app/admin/stores/[id]/file-field"
 import { ownerStore } from "../owner"
@@ -61,10 +61,12 @@ export default async function Products({ searchParams }: { searchParams: Promise
           {products.map((p) => (
             <div key={p.id} className="grid grid-cols-[56px_1fr_80px] items-center gap-4 border-b border-lxink/10 py-4 lg:grid-cols-[64px_2fr_90px_120px_100px_1fr_1fr_1fr_1fr] lg:gap-5">
               {p.image_url ? <img src={p.image_url} alt="" className="aspect-square w-full object-cover" /> : <span className="aspect-square w-full bg-[#E9E4DA]" />}
-              <span className="min-w-0"><b className="block truncate text-[13.5px] font-medium">{p.title}</b><small className="text-[11.5px] text-lxsoft">{price(p)}</small></span>
+              <span className="min-w-0"><b className="block truncate text-[13.5px] font-medium">{p.title}</b><small className="text-[11.5px] text-lxsoft">{price(p)}{p.cost_cents != null && p.access !== "free" ? ` · costs you ${usd(p.cost_cents)} · you keep ${usd(Math.max(0, p.price_cents - p.cost_cents))}` : ""}</small>{p.variants?.length ? <small className="block text-[11px] text-lxsoft">{p.variants.map((v) => `${v.name} ${v.stock ?? "∞"}`).join(" · ")}</small> : null}{p.location || p.barcode ? <small className="block text-[11px] text-[#a29d95]">{[p.location, p.barcode].filter(Boolean).join(" · ")}</small> : null}</span>
               <span className="hidden font-mono text-[11.5px] tracking-wider text-lxsoft lg:block">{p.sku ?? "—"}</span>
-              <span className={"hidden text-[10.5px] uppercase tracking-[.18em] lg:block " + (!p.active ? "text-[#a29d95]" : p.stock === 0 ? "text-[#B3423A]" : p.stock != null && p.stock <= 3 ? "text-[#8C7040]" : "text-lxink")}>{!p.active ? "Hidden" : p.stock === 0 ? "Sold out" : p.stock != null && p.stock <= 3 ? "Running low" : "Active"}</span>
-              <input name={`stock_${p.id}`} defaultValue={p.stock ?? ""} inputMode="numeric" placeholder="∞" aria-label={`How many ${p.title} left`} className="w-full border-0 border-b border-lxink/20 bg-transparent px-0 py-1 text-[13.5px] outline-none focus:border-lxink" />
+              <span className={"hidden text-[10.5px] uppercase tracking-[.18em] lg:block " + (!p.active ? "text-[#a29d95]" : stockOf(p) === 0 ? "text-[#B3423A]" : stockOf(p) != null && stockOf(p)! <= lowAt(p) ? "text-[#8C7040]" : "text-lxink")}>{!p.active ? "Hidden" : stockOf(p) === 0 ? "Sold out" : stockOf(p) != null && stockOf(p)! <= lowAt(p) ? "Running low" : "Active"}</span>
+              {p.variants?.length ? (
+                <span className="flex flex-col gap-1">{p.variants.map((v, i) => <label key={i} className="flex items-center gap-2 text-[11px] text-lxsoft"><span className="w-12 truncate">{v.name}</span><input name={`vstock_${p.id}_${i}`} defaultValue={v.stock ?? ""} inputMode="numeric" placeholder="∞" className="w-full border-0 border-b border-lxink/20 bg-transparent px-0 py-0.5 text-[12.5px] text-lxink outline-none focus:border-lxink" /></label>)}</span>
+              ) : <input name={`stock_${p.id}`} defaultValue={p.stock ?? ""} inputMode="numeric" placeholder="∞" aria-label={`How many ${p.title} left`} className="w-full border-0 border-b border-lxink/20 bg-transparent px-0 py-1 text-[13.5px] outline-none focus:border-lxink" />}
               <span className="hidden text-[12.5px] text-lxsoft lg:block">{p.category ?? "—"}</span>
               <span className="hidden text-[12.5px] text-lxsoft lg:block">{KIND[p.kind]}</span>
               <span className="hidden text-[12.5px] text-lxsoft lg:block">{p.kind === "external" ? "Amazon" : "Your store"}</span>
@@ -115,6 +117,25 @@ function Editor({ storeId, p, collections }: { storeId: string; p: StoreProduct 
         <label className={lab}>Category<input name="category" defaultValue={p?.category ?? ""} placeholder="Journals" className={field} /></label>
         <label className={lab}>SKU (your own item number)<input name="sku" defaultValue={p?.sku ?? ""} placeholder="DM-001" className={field + " uppercase"} /></label>
         <label className={lab}>Vendor (who makes it)<input name="vendor" defaultValue={p?.vendor ?? ""} placeholder="You" className={field} /></label>
+        <details className="rounded-[14px] bg-[#F6F4F0] px-4 py-3 sm:col-span-2" open={!!(p?.variants?.length || p?.cost_cents || p?.barcode || p?.location)}>
+          <summary className="cursor-pointer text-[13px] text-lxink">Inventory details <span className="text-lxsoft">· cost, low-stock alert, sizes or colours</span></summary>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className={lab}>What one costs you<input name="cost" inputMode="decimal" defaultValue={p?.cost_cents != null ? (p.cost_cents / 100).toFixed(2) : ""} placeholder="6.00" className={field} /></label>
+            <label className={lab}>Warn me when it drops to<input name="low_stock_at" inputMode="numeric" defaultValue={p?.low_stock_at ?? ""} placeholder="3" className={field} /></label>
+            <label className={lab}>Barcode<input name="barcode" defaultValue={p?.barcode ?? ""} className={field} /></label>
+            <label className={lab}>Where it&rsquo;s kept<input name="location" defaultValue={p?.location ?? ""} placeholder="Shelf B, home office" className={field} /></label>
+            <div className={lab + " sm:col-span-2"}>Sizes or colours, each with its own count (optional)
+              <div className="grid gap-2 sm:grid-cols-2">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <div key={i} className="flex gap-2">
+                    <input name={`variant_name_${i}`} defaultValue={p?.variants?.[i]?.name ?? ""} placeholder={["Small", "Medium", "Large", "Sage", "Blush", "Ivory"][i]} className={field} />
+                    <input name={`variant_qty_${i}`} defaultValue={p?.variants?.[i]?.stock ?? ""} inputMode="numeric" placeholder="Qty" className={field + " w-20"} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </details>
         <label className={lab + " sm:col-span-2"}>Description<textarea name="description" rows={3} defaultValue={p?.description ?? ""} className={field} /></label>
         <label className={lab}>Amazon link (Amazon only)<input name="external_url" defaultValue={p?.external_url ?? ""} className={field} /></label>
         <div className={lab}>The file they download<FileField storeId={storeId} current={p?.file_path ?? null} /></div>
