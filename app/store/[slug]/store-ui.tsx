@@ -10,7 +10,7 @@ type StoreInfo = { slug: string; name: string; intro: string | null; logo: strin
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("")
 
-export function StoreFront({ store, items, membership, membershipIntro, ready, gift = false, tax = false, page = {}, signedIn = false }: { signedIn?: boolean; store: StoreInfo; items: Item[]; membership: Item | null; membershipIntro: string | null; ready: boolean; gift?: boolean; tax?: boolean; page?: Record<string, string> }) {
+export function StoreFront({ store, items, membership, membershipIntro, ready, gift = false, tax = false, page = {}, signedIn = false, membersPhoto = null }: { signedIn?: boolean; membersPhoto?: string | null; store: StoreInfo; items: Item[]; membership: Item | null; membershipIntro: string | null; ready: boolean; gift?: boolean; tax?: boolean; page?: Record<string, string> }) {
   const { slug, name } = store
     const [solid, setSolid] = useState(!store.banner)
   const [menu, setMenu] = useState(false)
@@ -44,6 +44,7 @@ export function StoreFront({ store, items, membership, membershipIntro, ready, g
   const bag = useBag({ slug, all, gift, tax, ready })
   const { ids, inCart, open, setOpen } = bag
   const [acct, setAcct] = useState(false)
+  const [mem, setMem] = useState(false)
 
   useEffect(() => {
     if (!store.banner) return
@@ -70,7 +71,7 @@ export function StoreFront({ store, items, membership, membershipIntro, ready, g
               {digital.length > 0 && <a href="#journals">Journals</a>}
               {membership && <a href="#circle">The Circle</a>}
               {external.length > 0 && <a href="#printed">Printed journals</a>}
-              <a href={`/store/${slug}/members`}>Members</a>
+              {signedIn ? <a href={`/store/${slug}/members`}>Members</a> : <a href={`/store/${slug}/members`} onClick={(e) => { e.preventDefault(); setMem(true) }}>Members</a>}
             </div>
           )}
         </nav>
@@ -203,6 +204,7 @@ export function StoreFront({ store, items, membership, membershipIntro, ready, g
 
       {bag.sheet}
       <AccountPanel slug={slug} open={acct} close={() => setAcct(false)} />
+      <AccountPanel slug={slug} open={mem} close={() => setMem(false)} members photo={membersPhoto} join={membership ? `/store/${slug}/shop/${membership.id}` : `/store/${slug}/shop`} />
     </>
   )
 }

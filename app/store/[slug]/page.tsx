@@ -42,6 +42,7 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
         tax={!!store.collect_tax}
         ready={!!store.stripe_account_id}
         signedIn={!!me && me.s === store.slug}
+        membersPhoto={(store.slug === "dorraine-ministry" ? pageText(store.page).royal_photo : null) || store.banner_url}
       />
       <style>{STORE_CSS}</style>
     </div>
