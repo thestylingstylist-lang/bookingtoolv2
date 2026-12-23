@@ -36,7 +36,7 @@ export default function ShopShell({ name, slug, logo, children }: { name: string
         <p className="m-0 mt-1.5 text-[10px] font-medium uppercase tracking-[.3em] text-[#8a857d]">Shop</p>
       </div>
       <nav className="mt-9 flex flex-1 flex-col gap-1">
-        {row(P, "Home", "home", path === P)}
+        {row(P, "Today", "home", path === P)}
         {row(`${P}/orders`, "Shop", "shop", under(SHOP))}
         {/* Discounts belongs to the shop: the curved line says so without words. */}
         <div className="relative ml-[22px] pl-[22px]">
