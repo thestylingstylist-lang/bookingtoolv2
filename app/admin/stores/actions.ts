@@ -93,9 +93,12 @@ export async function saveProduct(storeId: string, productId: string | null, for
     const { data: old } = await admin.from("store_products").select("price_cents, kind, title").eq("id", productId).maybeSingle()
     // A new price, type or name gets a fresh price in the seller's Stripe next time it sells.
     if (old && (old.price_cents !== price || old.kind !== kind || old.title !== row.title)) row.stripe_price_id = null
-    await admin.from("store_products").update(row).eq("id", productId)
+    const { error } = await admin.from("store_products").update(row).eq("id", productId)
+    // Until the "access" column exists, save everything else.
+    if (error && /access/.test(error.message)) { delete row.access; await admin.from("store_products").update(row).eq("id", productId) }
   } else {
-    await admin.from("store_products").insert(row)
+    const { error } = await admin.from("store_products").insert(row)
+    if (error && /access/.test(error.message)) { delete row.access; await admin.from("store_products").insert(row) }
   }
   refresh(storeId)
 }
