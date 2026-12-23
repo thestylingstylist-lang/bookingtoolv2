@@ -1,90 +1,141 @@
-// Home: the shop at a glance in squares, then the week on the calendar, front and centre.
+// Home: her day as one line across the screen. Green marks only what needs her; everything else was handled.
 import { formatInTimeZone } from "date-fns-tz"
-import { storeSessions, storeMembers, stripeMembers, usd, liveNow } from "@/lib/store"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { storeSessions, storeMembers, stripeMembers, storeProducts, usd, liveNow } from "@/lib/store"
 import { goLive, endLive } from "@/app/admin/stores/actions"
-import WeekView, { addDays, type WeekItem } from "@/app/calendar/week-view"
-import { recentOrders } from "./overview"
+import { recentOrders, abandonedCarts } from "./overview"
 import { ownerStore } from "./owner"
+import { panel, hint } from "./frame"
 
 const TZ = "America/New_York"
 const DAY = 86400000
-const sq = "flex min-h-[210px] flex-col border border-lxhair bg-white p-6"
-const kicker = "m-0 text-[11px] uppercase tracking-[.18em] text-lxsoft"
+type Moment = { at: Date; title: string; note: string; kind: "need" | "done" | "next"; action?: React.ReactNode }
 
 export default async function Home() {
   const store = await ownerStore()
-  const [orders, sessions, paying, records] = await Promise.all([recentOrders(store), storeSessions(store.id), stripeMembers(store), storeMembers(store.id)])
+  const [orders, carts, sessions, paying, records, products] = await Promise.all([recentOrders(store, 50), abandonedCarts(store), storeSessions(store.id), stripeMembers(store), storeMembers(store.id), storeProducts(store.id, true)])
+  let posts = 0
+  try { const { count } = await createAdminClient().from("store_posts").select("id", { count: "exact", head: true }).eq("store_id", store.id); posts = count ?? 0 } catch {}
+
   const now = new Date()
+  const today = formatInTimeZone(now, TZ, "yyyy-MM-dd")
+  const isToday = (d: Date) => formatInTimeZone(d, TZ, "yyyy-MM-dd") === today
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
-  const month = (orders ?? []).filter((o) => o.when.getTime() >= monthStart)
+  const earned = (orders ?? []).filter((o) => o.when.getTime() >= monthStart).reduce((a, o) => a + o.total, 0)
   const seen = new Map(records.map((r) => [r.email.toLowerCase(), r.last_seen ? new Date(r.last_seen).getTime() : 0]))
-  const activeMembers = paying.filter((p) => p.active)
-  const active = activeMembers.filter((p) => now.getTime() - (seen.get(p.email) ?? 0) <= 30 * DAY).length
+  const members = paying.filter((p) => p.active)
+  const activeWeek = members.filter((p) => now.getTime() - (seen.get(p.email) ?? 0) <= 7 * DAY).length
   const live = liveNow(store)
 
-  const todayKey = formatInTimeZone(now, TZ, "yyyy-MM-dd")
-  const monday = addDays(todayKey, -(Number(formatInTimeZone(now, TZ, "i")) - 1))
-  const items: WeekItem[] = sessions.filter((s) => s.starts_at).map((s) => {
-    const start = new Date(s.starts_at!)
-    return { id: s.id, start, end: new Date(start.getTime() + 3600000), color: "#C2A46B", title: s.title, tag: "Live session", href: "/shop/manage/calendar" }
-  })
+  const moments: Moment[] = []
+  for (const o of (orders ?? []).filter((o) => isToday(o.when))) moments.push({ at: o.when, title: `New order · ${usd(o.total)}`, note: `${o.who} · ${o.items}. Sent automatically.`, kind: "done" })
+  for (const m of paying.filter((p) => isToday(new Date(p.since * 1000)))) moments.push({ at: new Date(m.since * 1000), title: "New member", note: `${m.name || m.email} joined.`, kind: "done" })
+  const needs = (carts ?? []).filter((c) => now.getTime() - c.when.getTime() < 2 * DAY && c.email)
+  for (const c of needs.filter((c) => isToday(c.when))) moments.push({ at: c.when, title: "Unfinished checkout", note: c.who, kind: "need" })
+  for (const s of sessions.filter((s) => s.starts_at && isToday(new Date(s.starts_at)))) {
+    const at = new Date(s.starts_at!)
+    moments.push({ at, title: s.title, note: `${formatInTimeZone(at, TZ, "h:mm a")} · live`, kind: at > now ? "next" : "done" })
+  }
+  moments.sort((a, b) => a.at.getTime() - b.at.getTime())
+
+  const startH = 7, endH = 22
+  const pos = (d: Date) => {
+    const h = Number(formatInTimeZone(d, TZ, "H")) + Number(formatInTimeZone(d, TZ, "m")) / 60
+    return Math.min(96, Math.max(0, ((h - startH) / (endH - startH)) * 100))
+  }
+  const steps = [
+    { done: products.some((p) => p.active), label: "Add your first product", href: "/shop/manage/products" },
+    { done: !!store.stripe_account_id, label: "Connect your payments", href: "/shop/manage/settings" },
+    { done: !!store.live_url, label: "Add your Zoom link so you can go live", href: "/shop/manage/settings" },
+    { done: posts > 0, label: "Write a welcome post for new members", href: `/store/${store.slug}/community` },
+  ]
+  const needCount = needs.length
+  const first = (store.owner_email ? store.name : store.name).split(/\s+/)[0]
 
   return (
-    <div className="px-6 py-8 sm:px-10">
-      <p className={kicker}>{formatInTimeZone(now, TZ, "EEEE, MMMM d")}</p>
-      <h1 className="m-0 mt-2 font-lux text-[38px] font-normal leading-tight">Good to see you.</h1>
-
-      <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <a href="/shop/manage/orders" className={`${sq} text-lxink no-underline hover:border-lxgold`}>
-          <p className={kicker}>Your shop</p>
-          {orders === null ? <p className="mt-auto text-sm text-lxsoft">Connect Stripe in Settings and your sales show up here.</p> : (
-            <>
-              <p className="m-0 mt-auto font-lux text-[44px] leading-none">{usd(month.reduce((a, o) => a + o.total, 0))}</p>
-              <p className="m-0 mt-2 text-sm text-lxsoft">{month.length} {month.length === 1 ? "order" : "orders"} this month · 0 waiting</p>
-            </>
-          )}
-        </a>
-        <a href="/shop/manage/community" className={`${sq} text-lxink no-underline hover:border-lxgold`}>
-          <p className={kicker}>Your community</p>
-          <p className="m-0 mt-auto font-lux text-[44px] leading-none">{activeMembers.length}</p>
-          <p className="m-0 mt-2 text-sm text-lxsoft">{activeMembers.length === 1 ? "member" : "members"} · {active} active this month</p>
-        </a>
-        <div className={sq}>
-          <p className={kicker}>Coming up</p>
-          {(() => {
-            const next = sessions.find((s) => s.starts_at && new Date(s.starts_at).getTime() >= now.getTime() - 3600000)
-            return next ? (
-              <>
-                <p className="m-0 mt-auto font-lux text-[24px] leading-tight">{next.title}</p>
-                <p className="m-0 mt-2 text-sm text-lxsoft">{formatInTimeZone(new Date(next.starts_at!), TZ, "EEE, MMM d · h:mm a")} ET</p>
-              </>
-            ) : <p className="mt-auto text-sm text-lxsoft">Nothing scheduled. <a href="/shop/manage/calendar" className="text-lxink">Add a session</a></p>
-          })()}
+    <div className="flex flex-col gap-6 p-3 sm:p-4 sm:pl-0">
+      <div className="flex flex-col gap-7 rounded-[28px] bg-[#F8F7F5] px-6 py-8 sm:px-10">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="m-0 text-[11px] font-medium uppercase tracking-[.2em] text-[#8a857d]">{formatInTimeZone(now, TZ, "EEEE, MMMM d")}</p>
+            <h1 className="m-0 mt-2 font-lux text-[40px] font-normal leading-[1.05] sm:text-[46px]">Good {Number(formatInTimeZone(now, TZ, "H")) < 12 ? "morning" : Number(formatInTimeZone(now, TZ, "H")) < 17 ? "afternoon" : "evening"}, {first}.</h1>
+            <p className="m-0 mt-2 text-lxsoft">{needCount === 0 ? "Nothing needs you right now. Everything is handled." : `${needCount === 1 ? "One thing needs" : `${needCount} things need`} you today. Everything else is handled.`}</p>
+          </div>
+          <div className="flex gap-10 text-right">
+            <div><b className="block font-lux text-[32px] font-normal">{usd(earned)}</b><span className="text-[12px] text-[#8a857d]">this month</span></div>
+            <div><b className="block font-lux text-[32px] font-normal">{members.length}</b><span className="text-[12px] text-[#8a857d]">members</span></div>
+            <div><b className="block font-lux text-[32px] font-normal">{activeWeek}</b><span className="text-[12px] text-[#8a857d]">active this week</span></div>
+          </div>
         </div>
-        <div className={sq}>
-          <p className={kicker}>Live</p>
-          {live ? (
-            <>
-              <p className="m-0 mt-auto flex items-center gap-2 font-lux text-[24px]"><span className="h-2 w-2 rounded-full bg-red-600" />You&rsquo;re live</p>
-              <form action={endLive.bind(null, store.id)} className="mt-3"><button className="rounded-[2px] border border-lxink px-5 py-2 text-sm">End live</button></form>
-            </>
-          ) : store.live_url ? (
-            <form action={goLive.bind(null, store.id)} className="mt-auto">
-              <input type="hidden" name="live_url" value={store.live_url} />
-              <p className="m-0 mb-3 text-sm text-lxsoft">Members see a Join button the moment you start.</p>
-              <button className="rounded-[2px] bg-lxink px-6 py-2.5 text-sm text-white">Go live</button>
-            </form>
-          ) : <p className="mt-auto text-sm text-lxsoft">Add your Zoom link in <a href="/shop/manage/settings" className="text-lxink">Settings</a> to go live.</p>}
+
+        <section className={panel + " pb-8 pt-7"}>
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 className="m-0 font-lux text-[26px] font-normal">Your day</h2>
+            <div className="flex gap-5 text-[12px] text-lxsoft">
+              <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#9BD63A]" />Needs you</span>
+              <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-lxink" />Handled for you</span>
+              <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full border border-[#aaa] bg-white" />Coming up</span>
+            </div>
+          </div>
+          {moments.length === 0 ? (
+            <p className={hint + " mt-6"}>A quiet day so far. Orders, new members and live sessions show up here as they happen.</p>
+          ) : (
+            <div className="relative mt-6 hidden h-[260px] md:block">
+              <div className="absolute inset-x-0 top-[130px] h-px bg-[#DCD8D2]" />
+              <div className="absolute inset-x-0 top-[142px] flex justify-between text-[11px] text-[#a29d95]">{[7, 9, 11, 13, 15, 17, 19, 21].map((h) => <span key={h}>{h % 12 === 0 ? 12 : h % 12} {h < 12 ? "am" : "pm"}</span>)}</div>
+              <div className="absolute bottom-6 top-6 w-px bg-lxink" style={{ left: `${pos(now)}%` }}><span className="absolute -left-[18px] -top-5 rounded-full bg-lxink px-2 py-0.5 text-[11px] text-white">Now</span></div>
+              {moments.map((m, i) => {
+                const up = i % 2 === 0
+                return (
+                  <div key={i} className="absolute w-[220px]" style={{ left: `min(${pos(m.at)}%, calc(100% - 220px))`, top: up ? 20 : 150 }}>
+                    <div className={"rounded-[14px] px-3.5 py-2.5 " + (m.kind === "need" ? "bg-[#E8F8C4]" : m.kind === "next" ? "border border-dashed border-[#cfcac2]" : "bg-[#F4F2EF]")}>
+                      <b className="block text-[14px] font-medium">{m.title}</b><small className="text-[12px] text-lxsoft">{m.note}</small>
+                    </div>
+                  </div>
+                )
+              })}
+              {moments.map((m, i) => <span key={"d" + i} className={"absolute top-[125px] h-[11px] w-[11px] rounded-full border-2 border-white shadow-[0_0_0_1px_#DCD8D2] " + (m.kind === "need" ? "bg-[#9BD63A]" : m.kind === "next" ? "bg-white" : "bg-lxink")} style={{ left: `${pos(m.at)}%` }} />)}
+            </div>
+          )}
+          {moments.length > 0 && (
+            <div className="mt-5 flex flex-col gap-2 md:hidden">
+              {moments.map((m, i) => <div key={i} className={"rounded-[14px] px-3.5 py-2.5 " + (m.kind === "need" ? "bg-[#E8F8C4]" : "bg-[#F4F2EF]")}><b className="block text-[14px] font-medium">{formatInTimeZone(m.at, TZ, "h:mm a")} · {m.title}</b><small className="text-[12px] text-lxsoft">{m.note}</small></div>)}
+            </div>
+          )}
+        </section>
+
+        <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
+          <section className={panel}>
+            <h3 className="m-0 mb-2 font-lux text-[22px] font-normal">Needs you</h3>
+            {needs.length === 0 && <p className={hint}>You&rsquo;re all caught up.</p>}
+            {needs.slice(0, 4).map((c) => (
+              <div key={c.id} className="flex items-start gap-3.5 border-t border-[#EEEBE7] py-3 first-of-type:border-0">
+                <i className="mt-1.5 h-[9px] w-[9px] shrink-0 rounded-full bg-[#9BD63A]" />
+                <div className="flex-1"><b className="font-medium">{c.who} didn&rsquo;t finish checking out</b><small className="mt-0.5 block text-[12.5px] text-lxsoft">{c.items} · {usd(c.total)}. A kind note often brings people back.</small></div>
+                <a href={`mailto:${c.email}?subject=${encodeURIComponent(`Your cart at ${store.name}`)}`} className="whitespace-nowrap rounded-full bg-lxink px-3.5 py-1.5 text-[12.5px] text-white no-underline">Send a note</a>
+              </div>
+            ))}
+            <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-[#EEEBE7] pt-4">
+              {live ? (
+                <><span className="flex items-center gap-2 text-[14px]"><i className="h-2 w-2 rounded-full bg-red-600" />You&rsquo;re live</span><form action={endLive.bind(null, store.id)}><button className="rounded-full border border-lxink px-4 py-1.5 text-[13px]">End live</button></form></>
+              ) : store.live_url ? (
+                <form action={goLive.bind(null, store.id)} className="flex items-center gap-3"><input type="hidden" name="live_url" value={store.live_url} /><button className="rounded-full bg-lxink px-5 py-2 text-[13px] text-white">Go live</button><span className={hint}>Members see a Join button the moment you start.</span></form>
+              ) : <p className={hint}>Add your Zoom link in <a href="/shop/manage/settings" className="text-lxink">Settings</a> to go live.</p>}
+            </div>
+          </section>
+          <section className={panel}>
+            <h3 className="m-0 mb-1 font-lux text-[22px] font-normal">Getting set up</h3>
+            <p className={hint + " mb-3"}>One step at a time. Each takes a few minutes.</p>
+            <div className="flex flex-col gap-2.5">
+              {steps.map((s, i) => (
+                <a key={s.label} href={s.href} className={"flex items-center gap-3 text-[14px] no-underline " + (s.done ? "text-[#8a857d] line-through" : "text-lxink")}>
+                  <span className={"grid h-6 w-6 place-items-center rounded-full text-[12px] " + (s.done ? "bg-[#C6EE6A] text-lxink no-underline" : "bg-[#F4F2EF]")}>{s.done ? "✓" : i + 1}</span>{s.label}
+                </a>
+              ))}
+            </div>
+          </section>
         </div>
       </div>
-
-      <section className="mt-10">
-        <div className="flex items-baseline justify-between">
-          <h2 className="m-0 font-lux text-[26px] font-normal">This week</h2>
-          <a href="/shop/manage/calendar" className="text-sm text-lxink">Open the calendar</a>
-        </div>
-        <WeekView monday={monday} todayKey={todayKey} now={now} tz={TZ} items={items} due={[]} weekdays={[1, 2, 3, 4, 5, 6, 7]} dayStart={9} dayEnd={18} />
-      </section>
     </div>
   )
 }

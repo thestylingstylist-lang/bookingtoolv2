@@ -40,6 +40,7 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
       {
         ui_mode: "embedded",
         mode: membership.length ? "subscription" : "payment",
+        allow_promotion_codes: true,
         line_items,
         ...(membership.length ? {} : { customer_creation: "always" as const }),
         return_url: `${await origin()}/store/${store.slug}/thanks?session_id={CHECKOUT_SESSION_ID}`,
