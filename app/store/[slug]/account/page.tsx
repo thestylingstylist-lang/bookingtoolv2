@@ -25,7 +25,7 @@ export default async function ShopAccount({ params, searchParams }: { params: Pr
   const photo = (slug === "dorraine-ministry" ? page.royal_photo : null) || store.banner_url
   if (!me || me.s !== slug) {
     const note = sp.expired ? "That link has expired. Sign in, or ask for a new link." : sp.e === "google" ? "Google sign-in didn't go through. Please try again, or use your email." : undefined
-    return <SignInPage slug={slug} name={store.name} logo={store.logo_url} photo={photo} next="account" title="Your account." line="Your orders and downloads, all in one place." note={note} />
+    return <SignInPage slug={slug} name={store.name} logo={store.logo_url} photo={photo} next="account" title="Welcome." line="Your orders and downloads, all in one place." note={note} />
   }
   const [products, owned, mine] = await Promise.all([storeProducts(store.id, true), ownedBy(store, me.e), storeMember(store.id, me.e)])
   const bought = products.filter((p) => p.kind === "digital" && owned.productIds.has(p.id))
