@@ -45,7 +45,8 @@ export default async function StoreEditor({ id, owner = false }: { id: string; o
           <label className={`${label} sm:col-span-2`}>Welcome text<textarea name="intro" defaultValue={store.intro ?? ""} rows={6} className={input} /></label>
           <label className={`${label} sm:col-span-2`}>Membership text<textarea name="membership_intro" defaultValue={store.membership_intro ?? ""} rows={3} className={input} /></label>
           <label className={label}>Booking page link<input name="booking_url" defaultValue={store.booking_url ?? ""} placeholder="https://www.marvberry.com/book/…" className={input} /></label>
-          {owner ? <span /> : <label className={label}>Owner&rsquo;s sign-in email<input name="owner_email" defaultValue={store.owner_email ?? ""} className={input} /></label>}
+          <label className={label}>{owner ? "Your sign-in email" : "Owner\u2019s sign-in email"}<input name="owner_email" type="email" defaultValue={store.owner_email ?? ""} className={input} /></label>
+          <label className={label}>Type the sign-in email again<input name="owner_email_again" type="email" placeholder="Only if you're changing it" className={input} /></label>
           <label className={label}>Logo link<input name="logo_url" defaultValue={store.logo_url ?? ""} className={input} /><input type="file" name="logo_file" accept="image/*" /></label>
           <label className={label}>Banner link<input name="banner_url" defaultValue={store.banner_url ?? ""} className={input} /><input type="file" name="banner_file" accept="image/*" /></label>
           <label className={label}>Who can post in the community

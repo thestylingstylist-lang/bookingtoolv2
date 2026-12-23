@@ -59,7 +59,16 @@ export async function saveStore(id: string, form: FormData) {
   const rule = S(form, "who_can_post")
   if (["owner", "roles", "everyone"].includes(rule)) update.who_can_post = rule
   if (form.has("gift_field")) update.allow_gift = form.get("allow_gift") === "on"
-  if (form.has("owner_email") && (await isAdmin())) update.owner_email = S(form, "owner_email").toLowerCase() || null
+  // The sign-in email: the owner can change her own. A new one must be typed twice and not belong to another store.
+  const newEmail = S(form, "owner_email").toLowerCase()
+  if (form.has("owner_email") && newEmail) {
+    const { data: cur } = await createAdminClient().from("stores").select("owner_email").eq("id", id).maybeSingle()
+    if (newEmail !== (cur?.owner_email ?? "").toLowerCase()) {
+      const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail) && newEmail === S(form, "owner_email_again").toLowerCase()
+      const { data: taken } = await createAdminClient().from("stores").select("id").eq("owner_email", newEmail).neq("id", id).maybeSingle()
+      if (ok && !taken) update.owner_email = newEmail
+    }
+  }
   const logo = await uploadImage(id, form.get("logo_file") as File | null)
   const banner = await uploadImage(id, form.get("banner_file") as File | null)
   if (logo) update.logo_url = logo
