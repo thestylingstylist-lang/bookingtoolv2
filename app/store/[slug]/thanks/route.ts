@@ -5,6 +5,8 @@ import { stripe } from "@/lib/stripe"
 import { sendEmail } from "@/lib/email"
 import { storeBySlug, storeProducts, signToken, memberCookie } from "@/lib/store"
 
+const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!)
+
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const url = new URL(req.url)
@@ -22,25 +24,34 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       await s.checkout.sessions.update(id, { metadata: { ...cs.metadata, told: "1" } }, acct)
       const items = await s.checkout.sessions.listLineItems(id, { limit: 100 }, acct)
       const products = await storeProducts(store.id, true)
-      const bought = items.data.map((li) => products.find((p) => p.stripe_price_id === li.price?.id)).filter(Boolean)
-      const lines = bought.map((p) => `<li>${p!.title}${p!.kind === "membership" ? " (membership)" : ""}</li>`).join("")
+      // Every line on the receipt, including donations, sale prices and monthly gifts (those don't carry a saved price).
+      const rows = items.data.map((li) => {
+        const p = products.find((x) => x.stripe_price_id === li.price?.id) ?? products.find((x) => x.title === li.description)
+        const monthly = !!li.price?.recurring
+        return { title: li.description || p?.title || "Item", amount: li.amount_total, monthly, kind: p?.kind }
+      })
+      const member = rows.some((r) => r.kind === "membership" || r.monthly)
       const t = signToken({ s: slug, e: email, x: Date.now() + 7 * 86400000 })
       const enter = `${url.origin}/store/${slug}/members/enter?t=${encodeURIComponent(t)}`
+      const first = (cs.customer_details?.name ?? "").split(" ")[0]
+      const money = (c: number) => `$${(c / 100).toFixed(2)}`
+      const table = `<table style="width:100%;max-width:440px;border-collapse:collapse;margin:18px 0">${rows.map((r) => `<tr><td style="padding:8px 0;border-bottom:1px solid #eee">${esc(r.title)}${r.monthly ? ` <span style="color:#888">monthly</span>` : ""}</td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right">${money(r.amount)}</td></tr>`).join("")}<tr><td style="padding:10px 0"><b>Total</b></td><td style="padding:10px 0;text-align:right"><b>${money(cs.amount_total ?? 0)}</b></td></tr></table>`
       await sendEmail({
         to: email,
         subject: `Thank you for your order from ${store.name}`,
-        html: `<p>Thank you for your order.</p><ul>${lines}</ul><p>Your downloads${bought.some((p) => p!.kind === "membership") ? " and your membership" : ""} are waiting in the members&rsquo; area.</p><p><a href="${enter}">Open the members&rsquo; area</a></p><p>Next time, sign in at ${members} with this email address.</p>`,
-        text: `Thank you for your order.\n\n${bought.map((p) => `- ${p!.title}`).join("\n")}\n\nOpen the members' area: ${enter}\n\nNext time, sign in at ${members} with this email address.`,
+        html: `<p>${first ? `Hi ${esc(first)},` : "Hi,"}</p><p>${store.emails?.thanks ? esc(store.emails.thanks).replace(/\n/g, "<br>") : "Thank you for your order. Here&rsquo;s your receipt."}</p>${table}<p>${member ? "Your membership and anything you downloaded are" : "Everything you bought is"} waiting in the members&rsquo; area.</p><p><a href="${enter}" style="display:inline-block;background:#1F1E1C;color:#fff;padding:11px 22px;border-radius:999px;text-decoration:none">Open the members&rsquo; area</a></p><p style="color:#888;font-size:13px">Next time, sign in at ${members} with this email address.${member ? " You can cancel your membership any time from the members' area." : ""}</p>`,
+        text: `${store.emails?.thanks ?? "Thank you for your order. Here's your receipt."}\n\n${rows.map((r) => `${r.title}${r.monthly ? " (monthly)" : ""}  ${money(r.amount)}`).join("\n")}\nTotal  ${money(cs.amount_total ?? 0)}\n\nOpen the members' area: ${enter}\n\nNext time, sign in at ${members} with this email address.`,
         fromName: store.name,
-        ...(store.contact_email ? { replyTo: store.contact_email } : {}),
+        ...(store.contact_email || store.owner_email ? { replyTo: (store.contact_email || store.owner_email)! } : {}),
       })
-      if (store.contact_email) {
+      const owner = store.contact_email || store.owner_email
+      if (owner) {
         await sendEmail({
-          to: store.contact_email,
-          subject: `New order: ${bought.map((p) => p!.title).join(", ")}`,
-          html: `<p>${cs.customer_details?.name ?? email} (${email}) just bought:</p><ul>${lines}</ul><p>Total: $${((cs.amount_total ?? 0) / 100).toFixed(2)}</p>`,
-          text: `${cs.customer_details?.name ?? email} (${email}) just bought: ${bought.map((p) => p!.title).join(", ")}. Total: $${((cs.amount_total ?? 0) / 100).toFixed(2)}`,
-          fromName: "Marvberry",
+          to: owner,
+          subject: `New order · ${money(cs.amount_total ?? 0)} · ${rows.map((r) => r.title).join(", ")}`,
+          html: `<p>${esc(cs.customer_details?.name ?? email)} (${esc(email)}) just bought:</p>${table}<p>It&rsquo;s been delivered to them automatically. You&rsquo;ll see it on your Today page.</p>`,
+          text: `${cs.customer_details?.name ?? email} (${email}) just bought: ${rows.map((r) => r.title).join(", ")}. Total: ${money(cs.amount_total ?? 0)}`,
+          fromName: "Marvberry Shop",
         })
       }
     }

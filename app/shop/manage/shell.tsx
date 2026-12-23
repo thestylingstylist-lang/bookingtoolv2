@@ -17,7 +17,7 @@ const ICON: Record<string, React.ReactNode> = {
 const Icon = ({ k }: { k: string }) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">{ICON[k]}</svg>
 )
-const SHOP = ["/orders", "/products", "/customers"].map((x) => P + x)
+const SHOP = ["/orders", "/products", "/customers", "/emails"].map((x) => P + x)
 const BOOK = ["/calendar", "/sessions", "/clients"].map((x) => P + x)
 
 export default function ShopShell({ name, slug, logo, children }: { name: string; slug: string; logo: string | null; children: React.ReactNode }) {

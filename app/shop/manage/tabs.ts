@@ -5,6 +5,7 @@ export const shopTabs = (on: string): Tab[] => [
   { href: `${P}/orders`, label: "Orders", icon: "orders" },
   { href: `${P}/products`, label: "Products", icon: "products" },
   { href: `${P}/customers`, label: "Customers", icon: "customers" },
+  { href: `${P}/emails`, label: "Communication", icon: "mail" },
 ].map((t) => ({ ...t, on: t.label === on }))
 export const bookingTabs = (on: string): Tab[] => [
   { href: `${P}/calendar`, label: "Calendar", icon: "calendar" },
