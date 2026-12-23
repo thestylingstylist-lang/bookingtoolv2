@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { cookies } from "next/headers"
 import { formatInTimeZone } from "date-fns-tz"
-import { liveNow, storeBySlug, storeProducts, storeSessions, readToken, memberCookie, ownedBy, seenMember, storeMember, usd } from "@/lib/store"
+import { storeBySlug, storeProducts, storeSessions, readToken, memberCookie, ownedBy, seenMember, storeMember, usd } from "@/lib/store"
 import { pageText } from "@/lib/page-content"
 import MemberShell, { MB_CSS } from "./shell"
 import SignIn from "./signin"
@@ -60,11 +60,9 @@ export default async function Members({ params, searchParams }: { params: Promis
   ]
   const yours = items.filter((i) => i.open).length
   const first = (mine?.name ?? "").trim().split(/\s+/)[0]
-  const live = owned.member ? liveNow(store) : null
 
   return (
     <MemberShell slug={slug} name={store.name} logo={store.logo_url} on="library" member={owned.member} who={mine?.name || signedIn}>
-      {live && <a className="live" href={live} target="_blank" rel="noreferrer"><span><i />{store.name.split(/\s+/)[0]} is live now</span><span className="dark">Join</span></a>}
       <div className="lb-head">
         <h1 className="serif">{sp.welcome ? "You're in. Welcome." : first ? `Welcome back, ${first}.` : "Welcome back."}</h1>
         <span className="k">{yours} in your library</span>
