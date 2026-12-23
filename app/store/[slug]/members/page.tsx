@@ -72,7 +72,7 @@ export default async function Members({ params, searchParams }: { params: Promis
       <div className="lb-grid">
         {items.map((a) => (
           <a key={a.id} className={`lb-it${a.open ? "" : " locked"}`} href={a.href} {...(a.out ? { target: "_blank", rel: "noreferrer" } : {})}>
-            <span className="lb-ph">{a.image ? <img src={a.image} alt="" loading="lazy" /> : null}</span>
+            <span className="lb-ph">{a.image ? <img src={a.image} alt="" loading="lazy" /> : null}{!a.open && <span className="lb-lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1"><rect x="5" y="10.5" width="14" height="10" rx="2" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1.3" /></svg></span>}</span>
             <b className="serif">{a.title}</b>
             <small>{a.status}</small>
           </a>
@@ -130,8 +130,9 @@ const LB_CSS = `
 .lb-it:hover .lb-ph img{transform:scale(1.03)}
 .lb-it b{display:block;font-size:20px;line-height:1.2;margin-top:14px}
 .lb-it small{color:var(--mute);font-size:12px}
-.lb-it.locked{opacity:.55}
-.lb-it.locked:hover{opacity:.8}
+.lb-ph{position:relative}
+.lb-lock{position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:rgba(24,20,16,.28)}
+.lb-lock svg{width:clamp(76px,8vw,116px);height:clamp(76px,8vw,116px);padding:22%;border:1px solid rgba(255,255,255,.85);border-radius:50%}
 .lb-sessions{margin-top:64px;max-width:760px}
 .lb-row{display:flex;justify-content:space-between;align-items:center;gap:20px;border-top:1px solid var(--line);padding:16px 0}
 .lb-row:last-child{border-bottom:1px solid var(--line)}
