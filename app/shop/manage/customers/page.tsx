@@ -2,7 +2,7 @@ import { formatInTimeZone } from "date-fns-tz"
 import { usd } from "@/lib/store"
 import { recentOrders } from "../overview"
 import { ownerStore } from "../owner"
-import Frame, { panel, hint } from "../frame"
+import Frame, { flat, hint } from "../frame"
 import { shopTabs } from "../tabs"
 
 export default async function Customers() {
@@ -18,7 +18,7 @@ export default async function Customers() {
   const people = [...by.values()].sort((a, b) => b.last.getTime() - a.last.getTime())
   return (
     <Frame kicker="Shop" title="Customers" tabs={shopTabs("Customers")}>
-      <div className={panel + " py-2"}>
+      <div className={flat}>
         <div className="hidden grid-cols-[1.4fr_1.6fr_100px_120px_140px] gap-4 py-4 text-[11px] uppercase tracking-[.16em] text-[#8a857d] md:grid"><span>Name</span><span>Email</span><span>Orders</span><span>Spent</span><span>Last order</span></div>
         {people.length === 0 && <p className={hint + " border-t border-[#EEEBE7] py-5"}>{store.stripe_account_id ? "No customers yet. Everyone who buys from you shows up here." : "Connect your payments in Settings, and your customers show up here."}</p>}
         {people.map((c) => (

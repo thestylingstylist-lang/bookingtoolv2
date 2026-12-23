@@ -2,7 +2,7 @@ import { formatInTimeZone } from "date-fns-tz"
 import { usd } from "@/lib/store"
 import { recentOrders, abandonedCarts, type Order } from "../overview"
 import { ownerStore } from "../owner"
-import Frame, { panel, hint } from "../frame"
+import Frame, { flat, hint } from "../frame"
 import { shopTabs } from "../tabs"
 import Manual from "./manual"
 import { refundOrder, markShipped } from "./actions"
@@ -30,9 +30,9 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
       ) : v === "money" ? (
         <Money store={store} />
       ) : v === "labels" ? (
-        <div className={panel}><p className="m-0 font-lux text-[22px]">No shipping labels</p><p className={hint + " mt-1"}>When you sell something you mail yourself, its label shows here. Downloads, memberships and books on Amazon never need one.</p></div>
+        <div className="py-2"><p className="m-0 font-lux text-[22px]">No shipping labels</p><p className={hint + " mt-1"}>When you sell something you mail yourself, its label shows here. Downloads, memberships and books on Amazon never need one.</p></div>
       ) : !store.stripe_account_id ? (
-        <div className={panel}><p className={hint}>Connect your payments in <a href="/shop/manage/settings" className="text-lxink">Settings</a>, and every order shows up here.</p></div>
+        <div className="py-2"><p className={hint}>Connect your payments in <a href="/shop/manage/settings" className="text-lxink">Settings</a>, and every order shows up here.</p></div>
       ) : (
         <>
           {(await searchParams).ok === "refunded" && <div className="rounded-[16px] bg-[#E8F8C4] px-5 py-3 text-[14px]">Refunded. The money goes back to their card in 5 to 10 days.</div>}
@@ -49,7 +49,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
 
 function Table({ rows, empty, refundable }: { rows: Order[]; empty: string; refundable?: boolean }) {
   return (
-    <div className={panel + " py-2"}>
+    <div className={flat}>
       <div className="hidden grid-cols-[160px_1.2fr_2fr_110px_220px] gap-4 py-4 text-[11px] uppercase tracking-[.16em] text-[#8a857d] md:grid"><span>Date</span><span>Customer</span><span>Items</span><span>Total</span><span>Status</span></div>
       {rows.length === 0 && <p className={hint + " border-t border-[#EEEBE7] py-5"}>{empty}</p>}
       {rows.map((o) => (
@@ -88,7 +88,7 @@ function Table({ rows, empty, refundable }: { rows: Order[]; empty: string; refu
 async function Money({ store }: { store: { stripe_account_id: string | null } }) {
   let rows: { id: string; when: Date; what: string; amount: number; fee: number; net: number; payout?: boolean }[] = []
   // No Stripe connected means no money to show. Never read any other account.
-  if (!store.stripe_account_id) return <div className={panel}><p className={hint}>Connect your payments in <a href="/shop/manage/settings" className="text-lxink">Settings</a>, and your money shows up here.</p></div>
+  if (!store.stripe_account_id) return <div className="py-2"><p className={hint}>Connect your payments in <a href="/shop/manage/settings" className="text-lxink">Settings</a>, and your money shows up here.</p></div>
   try {
     const list = await stripe().balanceTransactions.list({ limit: 50 }, { stripeAccount: store.stripe_account_id })
     const NAME: Record<string, string> = { charge: "Sale", payment: "Sale", refund: "Refund", payment_refund: "Refund", payout: "Paid to your bank", stripe_fee: "Stripe fee", adjustment: "Adjustment" }
@@ -98,7 +98,7 @@ async function Money({ store }: { store: { stripe_account_id: string | null } })
   const money = (c: number) => `${c < 0 ? "−" : ""}${usd(Math.abs(c))}`
   return (
     <>
-      <div className={panel + " py-2"}>
+      <div className={flat}>
         <div className="hidden grid-cols-[160px_1.5fr_1fr_1fr_1fr] gap-4 py-4 text-[11px] uppercase tracking-[.16em] text-[#8a857d] md:grid"><span>Date</span><span>What</span><span>Amount</span><span>Fee</span><span>You get</span></div>
         {rows.length === 0 && <p className={hint + " border-t border-[#EEEBE7] py-5"}>No money has moved yet. Sales, refunds and payouts to your bank show here.</p>}
         {rows.map((r) => (
