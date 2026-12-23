@@ -8,15 +8,17 @@ import Community from "./community"
 const card = "rounded-2xl bg-white/85 p-6 shadow-sm"
 const TZ = "America/New_York"
 
-export type Order = { id: string; when: Date; who: string; email: string; items: string; total: number; status: string }
+export type Order = { id: string; when: Date; who: string; email: string; items: string; total: number; status: string; refunded?: boolean }
 
 export async function recentOrders(store: Store, limit = 20): Promise<Order[] | null> {
   if (!store.stripe_account_id) return null
   try {
     const acct = { stripeAccount: store.stripe_account_id }
     const s = stripe()
-    const list = await s.checkout.sessions.list({ status: "complete", limit, expand: ["data.line_items"] }, acct)
+    const [list, refunds] = await Promise.all([s.checkout.sessions.list({ status: "complete", limit, expand: ["data.line_items"] }, acct), s.refunds.list({ limit: 100 }, acct).catch(() => ({ data: [] as { metadata?: Record<string, string> | null }[] }))])
+    const refunded = new Set(refunds.data.map((r) => r.metadata?.order).filter(Boolean))
     return list.data.map((cs) => ({
+      refunded: refunded.has(cs.id),
       id: cs.id,
       when: new Date(cs.created * 1000),
       who: cs.customer_details?.name || cs.customer_details?.email || "A customer",
@@ -24,7 +26,7 @@ export async function recentOrders(store: Store, limit = 20): Promise<Order[] | 
       items: (cs.line_items?.data ?? []).map((l) => l.description).filter(Boolean).join(", ") || "—",
       total: cs.amount_total ?? 0,
       // Everything sold here is delivered on the spot: downloads by link, memberships straight into the members' area.
-      status: cs.mode === "subscription" ? "Member, active" : "Delivered",
+      status: refunded.has(cs.id) ? "Refunded" : cs.mode === "subscription" ? "Member, active" : "Delivered",
     }))
   } catch (e) {
     console.error("[owner orders]", e)
