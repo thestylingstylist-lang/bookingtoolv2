@@ -37,12 +37,12 @@ export default function ShopShell({ name, slug, logo, children }: { name: string
       </div>
       <nav className="mt-9 flex flex-1 flex-col gap-1">
         {row(P, "Today", "home", path === P)}
-        {row(`${P}/orders`, "Shop", "shop", under(SHOP))}
+        {row(`${P}/orders`, "Shop", "shop", under(SHOP) || path.startsWith(`${P}/discounts`))}
         {/* Discounts belongs to the shop: the curved line says so without words. */}
-        <div className="relative ml-[22px] pl-[22px]">
+        {(under(SHOP) || path.startsWith(`${P}/discounts`)) && <div className="relative ml-[22px] pl-[22px]">
           <span aria-hidden className="absolute left-0 top-[-6px] h-[26px] w-4 rounded-bl-[12px] border-b border-l border-[#CFCAC2]" />
           <Link href={`${P}/discounts`} className={"block rounded-[12px] px-3 py-2 text-[13.5px] no-underline " + (path.startsWith(`${P}/discounts`) ? "bg-white text-lxink shadow-[0_2px_8px_rgba(0,0,0,.06)]" : "text-lxsoft hover:text-lxink")}>Discounts</Link>
-        </div>
+        </div>}
         {row(`${P}/community`, "Community", "community", path.startsWith(`${P}/community`))}
         {row(`${P}/calendar`, "Booking", "booking", under(BOOK))}
       </nav>
