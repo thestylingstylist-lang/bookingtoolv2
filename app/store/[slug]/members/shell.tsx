@@ -12,7 +12,10 @@ export default function MemberShell({ slug, name, logo, on, member, who, childre
   return (
     <div className="mb">
       <aside className="mb-nav">
-        <a className="mb-mark" href={base}>{logo ? <img src={logo} alt={name} /> : name.split(/\s+/)[0]}</a>
+        <div className="mb-top">
+          <a className="mb-mark" href={base}>{logo ? <img src={logo} alt={name} /> : name.split(/\s+/)[0]}</a>
+          <a className="mb-home" href={base} aria-label="Back to the store" title="Back to the store"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3.8l8.5 6.7" /><path d="M5.8 9v10.7h12.4V9" /><path d="M10 19.7v-5.2h4v5.2" /></svg></a>
+        </div>
         <span className="mb-k">Members</span>
         <nav>
           {link("library", `${base}/members`, "Library")}
@@ -36,7 +39,10 @@ html,body{margin:0;background:#FBFCF9}
 .mb .k,.mb-k{font:400 10.5px Jost,system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
 .mb .mute{color:var(--mute)}
 .mb-nav{position:sticky;top:0;height:100vh;padding:40px 30px;display:flex;flex-direction:column;gap:8px}
-.mb-mark{font:400 19px "Cormorant Garamond",Georgia,serif;letter-spacing:.24em;text-transform:uppercase;margin-bottom:44px}
+.mb-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:44px}
+.mb-mark{font:400 19px "Cormorant Garamond",Georgia,serif;letter-spacing:.24em;text-transform:uppercase}
+.mb-home{display:grid;place-items:center;width:34px;height:34px;color:var(--mute);border-radius:50%;transition:color .2s,background .2s}
+.mb-home:hover{color:var(--ink);background:#F0EEE9}
 .mb-mark img{height:34px;width:auto;display:block}
 .mb-nav nav{display:flex;flex-direction:column;gap:4px;margin-top:6px}
 .mb-nav nav a{color:#A39E95;font-size:14px;padding:5px 0}
@@ -59,7 +65,8 @@ html,body{margin:0;background:#FBFCF9}
 @media (max-width:860px){
   .mb{grid-template-columns:1fr}
   .mb-nav{position:sticky;top:0;z-index:30;height:auto;padding:16px 20px 0;background:rgba(251,252,249,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);gap:0}
-  .mb-mark{margin-bottom:8px;font-size:16px}
+  .mb-top{margin-bottom:8px}
+  .mb-mark{font-size:16px}
   .mb-k,.mb-me{display:none}
   .mb-nav nav{flex-direction:row;gap:22px;margin:0;overflow-x:auto}
   .mb-nav nav a{padding:10px 0 12px;border-bottom:1.5px solid transparent}
