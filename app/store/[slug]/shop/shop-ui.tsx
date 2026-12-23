@@ -13,6 +13,7 @@ export default function ShopUI({ slug, name, logo, items, gift, tax, ready, sign
   const bag = useBag({ slug, all: items, gift, tax, ready })
   const [acct, setAcct] = useState(false)
   const [cat, setCat] = useState("All")
+  const [menu, setMenu] = useState(false)
   const base = `/store/${slug}`
   // Categories: her collections if she named them, otherwise by kind.
   const groupOf = (i: ShopItem) => i.collection?.trim() || kindOf(i)
@@ -26,8 +27,12 @@ export default function ShopUI({ slug, name, logo, items, gift, tax, ready, sign
   return (
     <div className="sh">
       <header className="sh-top">
+        <div className="sh-l">
+          <button className="sh-ic" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><svg width="24" height="14" viewBox="0 0 26 16" aria-hidden="true" stroke="currentColor" strokeWidth="1.2"><path d="M0 1h26M0 8h26M0 15h26" /></svg></button>
+          {menu && <div className="sh-menu" onClick={() => setMenu(false)}><a href={base}>Home</a><a href={`${base}/shop`}>Shop</a><a href={`${base}/members`}>Members</a></div>}
+        </div>
         <a className="sh-mark" href={base}>{logo ? <img src={logo} alt={name} /> : name.split(/\s+/)[0]}</a>
-        <nav>
+        <nav className="sh-r">
           {signedIn ? <a className="sh-ic" href={`${base}/account`} aria-label="Your account">{person}</a> : <button className="sh-ic" onClick={() => setAcct(true)} aria-label="Sign in to your account">{person}</button>}
           <button className="sh-ic" onClick={() => bag.setOpen(true)} aria-label={`Bag, ${bag.inCart.length} items`}>
             <svg width="19" height="21" viewBox="0 0 20 22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2"><path d="M2 6.5h16l-1 14.5H3Z" /><path d="M6.5 8.5V5a3.5 3.5 0 0 1 7 0v3.5" /></svg>
@@ -54,7 +59,6 @@ export default function ShopUI({ slug, name, logo, items, gift, tax, ready, sign
           <aside className="sh-cats">
             <span className="k">Shop</span>
             {cats.map((c) => <button key={c} className={c === cat ? "on" : ""} onClick={() => setCat(c)}>{c}</button>)}
-            <span className="sh-more"><a href={base}>Home</a><a href={`${base}/members`}>Members</a></span>
           </aside>
           <div className="sh-grid">
             {shown.map((i) => (
@@ -82,10 +86,14 @@ html,body{margin:0;background:#F3F2EF}
 .sh *{box-sizing:border-box}
 .sh a{color:inherit;text-decoration:none}
 .sh .k{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
-.sh-top{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:22px clamp(20px,4vw,56px);background:rgba(243,242,239,.94);backdrop-filter:blur(8px)}
+.sh-top{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:22px clamp(20px,4vw,56px);background:rgba(243,242,239,.94);backdrop-filter:blur(8px)}
 .sh-mark{font:400 20px "Cormorant Garamond",Georgia,serif;letter-spacing:.24em;text-transform:uppercase}
 .sh-mark img{height:36px;width:auto;display:block}
-.sh-top nav{display:flex;align-items:center;gap:6px}
+.sh-l{position:relative;justify-self:start}
+.sh-r{display:flex;align-items:center;gap:6px;justify-self:end}
+.sh-menu{position:absolute;top:50px;left:0;min-width:200px;display:flex;flex-direction:column;gap:2px;padding:16px 22px;background:#F3F2EF;border:1px solid #DDDAD3}
+.sh-menu a{padding:7px 0;font-size:11.5px;letter-spacing:.22em;text-transform:uppercase}
+.sh-menu a:hover{color:var(--mute)}
 .sh-ic{position:relative;display:grid;place-items:center;width:42px;height:42px;background:none;border:0;color:var(--ink);cursor:pointer}
 .sh-ic i{position:absolute;top:4px;right:2px;min-width:16px;height:16px;border-radius:8px;background:var(--ink);color:#fff;font:500 10px/16px Jost,sans-serif;font-style:normal;text-align:center;padding:0 4px}
 .sh-main{display:grid;grid-template-columns:200px minmax(0,1fr);gap:clamp(24px,4vw,64px);padding:40px clamp(20px,4vw,56px) 100px}
@@ -93,8 +101,6 @@ html,body{margin:0;background:#F3F2EF}
 .sh-cats .k{margin-bottom:10px}
 .sh-cats button{background:none;border:0;padding:3px 0;font:400 14px Jost,system-ui,sans-serif;color:#A39E95;cursor:pointer}
 .sh-cats button.on,.sh-cats button:hover{color:var(--ink)}
-.sh-more{display:flex;flex-direction:column;gap:6px;margin-top:22px;padding-top:16px;border-top:1px solid #DDDAD3;font-size:12.5px;color:var(--mute)}
-.sh-more a:hover{color:var(--ink)}
 .sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:56px 32px}
 .sh-it{display:flex;flex-direction:column;align-items:center;text-align:center}
 .sh-ph{display:block;width:100%;aspect-ratio:4/5;overflow:hidden}
@@ -121,7 +127,6 @@ html,body{margin:0;background:#F3F2EF}
   .sh-cats{position:static;flex-direction:row;flex-wrap:wrap;gap:4px 18px}
   .sh-cats .k{display:none}
   .sh-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 16px}
-  .sh-more{flex-direction:row;gap:18px;margin:0;padding:0;border:0}
   .sh-p{grid-template-columns:1fr}
   .sh-p-ph img{position:static;max-height:70vh}
 }
