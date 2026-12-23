@@ -7,6 +7,7 @@ import { storeBySlug, storeProducts, storeSessions, readToken, memberCookie, own
 import { pageText } from "@/lib/page-content"
 import MemberShell, { MB_CSS } from "./shell"
 import SignIn from "./signin"
+import { CloseSignIn } from "./close"
 
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = { title: "Members", robots: { index: false } }
@@ -27,8 +28,9 @@ export default async function Members({ params, searchParams }: { params: Promis
     const note = sp.expired ? "That link has expired. Sign in, or ask for a new link." : sp.e === "google" ? "Google sign-in didn't go through. Please try again, or use your email." : sp.get ? "Sign in or create a free account, and your free download is waiting inside." : undefined
     return (
       <div className="mb si-page">
-        <div className="si-photo">{photo ? <img src={photo} alt="" /> : null}</div>
+        <a className="si-photo" href={`/store/${slug}`} aria-label="Back to the store">{photo ? <img src={photo} alt="" /> : null}</a>
         <div className="si-side">
+          <CloseSignIn href={`/store/${slug}`} />
           <a className="mb-mark" href={`/store/${slug}`}>{store.logo_url ? <img src={store.logo_url} alt={store.name} /> : store.name.split(/\s+/)[0]}</a>
           <div className="si-body">
             <span className="k">Members</span>
@@ -102,7 +104,10 @@ const SI_CSS = `
 .si-page{grid-template-columns:minmax(0,1.1fr) minmax(360px,1fr)}
 .si-photo{position:relative;min-height:100vh;background:#E7E4DE}
 .si-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.si-side{padding:44px clamp(28px,6vw,90px);display:flex;flex-direction:column;min-height:100vh}
+.si-photo{display:block;cursor:pointer}
+.si-side{position:relative;padding:44px clamp(28px,6vw,90px);display:flex;flex-direction:column;min-height:100vh}
+.si-x{position:absolute;top:26px;right:26px;width:44px;height:44px;display:grid;place-items:center;font-size:30px;line-height:1;color:var(--mute)}
+.si-x:hover{color:var(--ink)}
 .si-body{margin:auto 0;max-width:420px;width:100%;padding:40px 0}
 .si-body h1{font-size:clamp(44px,5vw,62px);line-height:1;margin:12px 0 10px}
 .si-tabs{display:flex;gap:26px;border-bottom:1px solid var(--line)}
