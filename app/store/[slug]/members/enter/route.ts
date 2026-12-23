@@ -1,12 +1,20 @@
-// The sign-in link from the email: check it, remember the member for 30 days, open the members' area.
+// Links from email: a sign-in link, or the one-time "confirm your account" link. Either way, they're in for 30 days.
 import { NextResponse } from "next/server"
-import { readToken, signToken, memberCookie } from "@/lib/store"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { readToken, signToken, memberCookie, storeBySlug } from "@/lib/store"
 
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const t = readToken<{ s: string; e: string; x: number }>(new URL(req.url).searchParams.get("t"))
+  const t = readToken<{ s: string; e: string; x: number; n?: string; h?: string }>(new URL(req.url).searchParams.get("t"))
   if (!t || t.s !== slug) return NextResponse.redirect(new URL(`/store/${slug}/members?expired=1`, req.url), 303)
-  const res = NextResponse.redirect(new URL(`/store/${slug}/members`, req.url), 303)
+  if (t.h) {
+    const store = await storeBySlug(slug)
+    if (store) {
+      const { error } = await createAdminClient().from("store_members").upsert({ store_id: store.id, email: t.e, ...(t.n ? { name: t.n } : {}), password_hash: t.h, last_seen: new Date().toISOString() }, { onConflict: "store_id,email" })
+      if (error) console.error("[member confirm]", error)
+    }
+  }
+  const res = NextResponse.redirect(new URL(`/store/${slug}/members${t.h ? "?welcome=1" : ""}`, req.url), 303)
   res.cookies.set(memberCookie(slug), signToken({ s: slug, e: t.e, x: Date.now() + 30 * 86400000 }), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 30 * 86400 })
   return res
 }

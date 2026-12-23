@@ -3,7 +3,7 @@
 import { headers } from "next/headers"
 import { stripe } from "@/lib/stripe"
 import { sendEmail } from "@/lib/email"
-import { storeBySlug, storeProducts, priceFor, ownedBy, signToken, seenMember } from "@/lib/store"
+import { storeBySlug, storeProducts, priceFor, ownedBy, signToken, seenMember, storeMember } from "@/lib/store"
 
 async function origin() {
   const h = await headers()
@@ -85,7 +85,8 @@ export async function sendMemberLink(slug: string, _prev: unknown, form: FormDat
     const owned = await ownedBy(store, email)
     const hasFree = (await storeProducts(store.id)).some((p) => p.access === "free")
     if (hasFree && !owned.member && !owned.productIds.size) await seenMember(store.id, email)
-    if (owned.member || owned.productIds.size || hasFree) {
+    const account = await storeMember(store.id, email)
+    if (owned.member || owned.productIds.size || hasFree || account) {
       const t = signToken({ s: store.slug, e: email, x: Date.now() + 30 * 60 * 1000 })
       const link = `${await origin()}/store/${store.slug}/members/enter?t=${encodeURIComponent(t)}`
       await sendEmail({
