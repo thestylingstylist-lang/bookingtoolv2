@@ -1,7 +1,7 @@
 // Home: her day as one line across the screen. Green marks only what needs her; everything else was handled.
 import { formatInTimeZone } from "date-fns-tz"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { storeSessions, storeMembers, stripeMembers, storeProducts, usd, liveNow } from "@/lib/store"
+import { storeSessions, storeMembers, stripeMembers, storeProducts, usd, liveNow, lowAt, stockOf } from "@/lib/store"
 import { goLive, endLive } from "@/app/admin/stores/actions"
 import { recentOrders, abandonedCarts } from "./overview"
 import { ownerStore } from "./owner"
@@ -51,7 +51,8 @@ export default async function Home() {
     { done: !!store.live_url, label: "Add your Zoom link so you can go live", href: "/shop/manage/settings" },
     { done: posts > 0, label: "Write a welcome post for new members", href: `/store/${store.slug}/community` },
   ]
-  const needCount = needs.length
+  const low = products.filter((p) => p.active && stockOf(p) != null && stockOf(p)! <= lowAt(p))
+  const needCount = needs.length + low.length
   const first = (store.owner_email ? store.name : store.name).split(/\s+/)[0]
 
   return (
@@ -108,7 +109,14 @@ export default async function Home() {
         <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]" id="needs">
           <section className={panel}>
             <h3 className="m-0 mb-2 font-lux text-[22px] font-normal">Needs you</h3>
-            {needs.length === 0 && <p className={hint}>You&rsquo;re all caught up.</p>}
+            {needCount === 0 && <p className={hint}>You&rsquo;re all caught up.</p>}
+            {low.slice(0, 3).map((p) => (
+              <div key={p.id} className="flex items-start gap-3.5 border-t border-[#EEEBE7] py-3 first-of-type:border-0">
+                <i className="mt-1.5 h-[9px] w-[9px] shrink-0 rounded-full bg-[#9BD63A]" />
+                <div className="flex-1"><b className="font-medium">{stockOf(p) === 0 ? `${p.title} is sold out` : `${p.title} is running low`}</b><small className="mt-0.5 block text-[12.5px] text-lxsoft">{stockOf(p) === 0 ? "It shows as sold out until you add more." : `${stockOf(p)} left. Time to reorder${p.vendor ? ` from ${p.vendor}` : ""}.`}</small></div>
+                <a href="/shop/manage/products?v=inventory" className="whitespace-nowrap rounded-full bg-lxink px-3.5 py-1.5 text-[12.5px] text-white no-underline">Update count</a>
+              </div>
+            ))}
             {needs.slice(0, 4).map((c) => (
               <div key={c.id} className="flex items-start gap-3.5 border-t border-[#EEEBE7] py-3 first-of-type:border-0">
                 <i className="mt-1.5 h-[9px] w-[9px] shrink-0 rounded-full bg-[#9BD63A]" />

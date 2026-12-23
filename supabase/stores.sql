@@ -122,3 +122,8 @@ alter table store_products add column if not exists collection text;
 alter table store_products add column if not exists category text;
 alter table store_products add column if not exists vendor text;
 alter table store_products add column if not exists sku text;
+alter table store_products add column if not exists cost_cents int;
+alter table store_products add column if not exists low_stock_at int;
+alter table store_products add column if not exists barcode text;
+alter table store_products add column if not exists location text;
+alter table store_products add column if not exists variants jsonb;
