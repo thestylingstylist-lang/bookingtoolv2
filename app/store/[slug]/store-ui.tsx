@@ -6,7 +6,7 @@ import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe
 import { startStoreCheckout } from "./actions"
 import { DorraineStory, DORRAINE_CSS } from "./dorraine"
 
-export type Item = { id: string; kind: "digital" | "membership" | "external"; title: string; description: string | null; price: string; cents: number; image: string | null; external_url: string | null; access?: "paid" | "donation" | "free" | null }
+export type Item = { id: string; kind: "digital" | "membership" | "external"; title: string; description: string | null; price: string; cents: number; image: string | null; external_url: string | null; access?: "paid" | "donation" | "free" | null; was?: string | null }
 type StoreInfo = { slug: string; name: string; intro: string | null; logo: string | null; banner: string | null; heroTitle: string | null; heroSubtitle: string | null; quote: string | null; quoteBy: string | null; email: string | null; front: string | null; tagline: string | null }
 
 // The cart lives in this browser, per store.
@@ -287,7 +287,7 @@ function Card({ i, n, action }: { i: Item; n: number; action: React.ReactNode })
       <div className="ph">{i.image ? <img src={i.image} alt={i.title} loading="lazy" /> : null}</div>
       <p className="cap no">No. {String(n + 1).padStart(2, "0")}</p>
       <h3>{i.title}</h3>
-      <p className="pr">{i.price}</p>
+      <p className="pr">{i.was && <s style={{ opacity: 0.5, marginRight: 8 }}>{i.was}</s>}{i.price}</p>
       {action}
     </article>
   )

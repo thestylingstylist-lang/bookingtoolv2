@@ -51,6 +51,7 @@ export type StoreProduct = {
   category?: string | null
   vendor?: string | null
   sku?: string | null
+  sale_cents?: number | null
   cost_cents?: number | null
   low_stock_at?: number | null
   barcode?: string | null

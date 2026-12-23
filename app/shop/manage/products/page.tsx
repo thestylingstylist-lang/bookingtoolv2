@@ -1,7 +1,7 @@
 // Products as a calm list: photo, name, who can open it, price, status. Tap one to change it.
 import Link from "next/link"
 import { storeProducts, usd, lowAt, stockOf, type StoreProduct } from "@/lib/store"
-import { saveProduct, deleteProduct, saveStock } from "@/app/admin/stores/actions"
+import { saveProduct, deleteProduct, saveStock, toggleProduct } from "@/app/admin/stores/actions"
 import FileField from "@/app/admin/stores/[id]/file-field"
 import { ownerStore } from "../owner"
 import Frame, { panel, hint } from "../frame"
@@ -10,7 +10,7 @@ import { shopTabs } from "../tabs"
 const field = "w-full rounded-[12px] border border-[#E3DFD9] bg-white px-3.5 py-2.5 text-[14px] text-lxink"
 const lab = "grid gap-1.5 text-[12px] text-lxsoft"
 const KIND: Record<string, string> = { digital: "Download", membership: "Membership", external: "On Amazon" }
-const price = (p: StoreProduct) => (p.access === "free" ? "Free" : p.access === "donation" ? "By donation" : `${usd(p.price_cents)}${p.kind === "membership" ? " / mo" : ""}`)
+const price = (p: StoreProduct) => (p.access === "free" ? "Free" : p.access === "donation" ? "By donation" : p.sale_cents && p.kind !== "membership" ? `${usd(p.sale_cents)} (was ${usd(p.price_cents)})` : `${usd(p.price_cents)}${p.kind === "membership" ? " / mo" : ""}`)
 const thumb = (p: StoreProduct, s = "h-12 w-12") => p.image_url ? <img src={p.image_url} alt="" className={`${s} shrink-0 rounded-[12px] object-cover`} /> : <span className={`${s} shrink-0 rounded-[12px] bg-[#EFEDEA]`} />
 
 export default async function Products({ searchParams }: { searchParams: Promise<{ v?: string; edit?: string }> }) {
@@ -35,14 +35,22 @@ export default async function Products({ searchParams }: { searchParams: Promise
         <div className={panel + " py-2"}>
           {products.length === 0 && <p className={hint + " py-5"}>Nothing here yet. Add your first product and it shows up in your store.</p>}
           {products.map((p) => (
-            <Link key={p.id} href={`?edit=${p.id}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-4 border-t border-[#EEEBE7] py-3.5 text-lxink no-underline first:border-0 md:grid-cols-[auto_2fr_1fr_1fr_120px_110px]">
-              {thumb(p)}
-              <span className="min-w-0"><b className="block truncate text-[14.5px] font-medium">{p.title}</b><small className="text-[12.5px] text-lxsoft md:hidden">{KIND[p.kind]} · {price(p)}</small></span>
-              <span className="hidden text-[13.5px] text-lxsoft md:block">{KIND[p.kind]}</span>
-              <span className="hidden text-[13.5px] text-lxsoft md:block">{p.collection ?? "—"}</span>
-              <span className="hidden text-[14px] md:block">{price(p)}</span>
-              <span className="flex items-center gap-2 text-[13px]"><i className={"h-2 w-2 rounded-full " + (p.active ? "bg-lxink" : "bg-[#CFCAC2]")} />{p.active ? "In your store" : "Hidden"}</span>
-            </Link>
+            <div key={p.id} className="flex items-center gap-3 border-t border-[#EEEBE7] first:border-0">
+              <Link href={`?edit=${p.id}`} className="grid flex-1 grid-cols-[auto_1fr_auto] items-center gap-4 py-3.5 text-lxink no-underline md:grid-cols-[auto_2fr_1fr_1fr_150px_110px]">
+                {thumb(p)}
+                <span className="min-w-0"><b className={"block truncate text-[14.5px] font-medium " + (p.active ? "" : "text-lxsoft")}>{p.title}</b><small className="text-[12.5px] text-lxsoft md:hidden">{KIND[p.kind]} · {price(p)}</small></span>
+                <span className="hidden text-[13.5px] text-lxsoft md:block">{KIND[p.kind]}</span>
+                <span className="hidden text-[13.5px] text-lxsoft md:block">{p.collection ?? "—"}</span>
+                <span className="hidden text-[14px] md:block">{p.sale_cents && p.kind !== "membership" && p.access !== "free" && p.access !== "donation" ? <><s className="mr-1.5 text-lxsoft">{usd(p.price_cents)}</s>{usd(p.sale_cents)}</> : price(p)}</span>
+                <span className="flex items-center gap-2 text-[13px]"><i className={"h-2 w-2 rounded-full " + (p.active ? "bg-lxink" : "bg-[#CFCAC2]")} />{p.active ? "In your store" : "Hidden"}</span>
+              </Link>
+              <form action={toggleProduct.bind(null, store.id, p.id, !p.active)}>
+                <button aria-label={p.active ? `Hide ${p.title} from your store` : `Show ${p.title} in your store`} title={p.active ? "Hide from your store" : "Show in your store"} className={"grid h-9 w-9 place-items-center rounded-full hover:bg-[#F4F2EF] " + (p.active ? "text-lxink" : "text-[#b5b0a8]")}>
+                  {p.active ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                    : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4.4-1M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>}
+                </button>
+              </form>
+            </div>
           ))}
         </div>
       )}
@@ -100,7 +108,11 @@ function Editor({ storeId, p, collections }: { storeId: string; p: StoreProduct 
     <form action={saveProduct.bind(null, storeId, p?.id ?? null)} className={panel + " grid gap-4 py-6 md:grid-cols-[180px_1fr]"}>
       <div className="flex flex-col gap-2">
         {p?.image_url ? <img src={p.image_url} alt="" className="aspect-[4/5] w-full rounded-[16px] object-cover" /> : <span className="aspect-[4/5] w-full rounded-[16px] bg-[#EFEDEA]" />}
-        <input type="file" name="image_file" accept="image/*" className="text-[12px]" />
+        <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-full border border-[#D9D4CC] bg-white px-4 py-2 text-[13px] text-lxink hover:border-lxink">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>
+          {p?.image_url ? "Change photo" : "Add a photo"}
+          <input type="file" name="image_file" accept="image/*" className="sr-only" />
+        </label>
         <input type="hidden" name="image_url" defaultValue={p?.image_url ?? ""} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -113,6 +125,7 @@ function Editor({ storeId, p, collections }: { storeId: string; p: StoreProduct 
           <select name="access" defaultValue={p?.access ?? "paid"} className={field}><option value="paid">Paid</option><option value="donation">By donation</option><option value="free">Free</option></select>
         </label>
         <label className={lab}>Price (for Paid)<input name="price" inputMode="decimal" defaultValue={p ? (p.price_cents / 100).toFixed(2) : ""} placeholder="15.00" className={field} /></label>
+        <label className={lab}>Sale price (optional)<input name="sale" inputMode="decimal" defaultValue={p?.sale_cents != null ? (p.sale_cents / 100).toFixed(2) : ""} placeholder="Leave blank when it's not on sale" className={field} /></label>
         <label className={lab}>Collection<input name="collection" list="collections" defaultValue={p?.collection ?? ""} placeholder="Devotionals" className={field} /><datalist id="collections">{collections.map((c) => <option key={c} value={c} />)}</datalist></label>
         <label className={lab}>Category<input name="category" defaultValue={p?.category ?? ""} placeholder="Journals" className={field} /></label>
         <label className={lab}>SKU (your own item number)<input name="sku" defaultValue={p?.sku ?? ""} placeholder="DM-001" className={field + " uppercase"} /></label>

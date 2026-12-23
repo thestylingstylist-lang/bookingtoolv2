@@ -100,6 +100,7 @@ export async function saveProduct(storeId: string, productId: string | null, for
   if (form.has("vendor")) row.vendor = S(form, "vendor").slice(0, 80) || null
   if (form.has("sku")) row.sku = S(form, "sku").slice(0, 40) || null
   // Retail details: what it costs her, when to warn her, barcode, where it's kept, and sizes or colours with their own counts.
+  if (form.has("sale")) { const c = parseFloat(S(form, "sale")); row.sale_cents = c > 0 ? Math.round(c * 100) : null }
   if (form.has("cost")) { const c = parseFloat(S(form, "cost")); row.cost_cents = c >= 0 ? Math.round(c * 100) : null }
   if (form.has("low_stock_at")) { const n = parseInt(S(form, "low_stock_at")); row.low_stock_at = n >= 0 ? n : null }
   if (form.has("barcode")) row.barcode = S(form, "barcode").slice(0, 40) || null
@@ -124,10 +125,10 @@ export async function saveProduct(storeId: string, productId: string | null, for
     if (old && (old.price_cents !== price || old.kind !== kind || old.title !== row.title)) row.stripe_price_id = null
     const { error } = await admin.from("store_products").update(row).eq("id", productId)
     // Until the "access" column exists, save everything else.
-    if (error && /access|stock|collection|category|vendor|sku|cost_cents|low_stock_at|barcode|location|variants/.test(error.message)) { for (const k of ["access", "stock", "collection", "category", "vendor", "sku", "cost_cents", "low_stock_at", "barcode", "location", "variants"]) delete row[k]; await admin.from("store_products").update(row).eq("id", productId) }
+    if (error && /access|stock|collection|category|vendor|sku|sale_cents|cost_cents|low_stock_at|barcode|location|variants/.test(error.message)) { for (const k of ["access", "stock", "collection", "category", "vendor", "sku", "sale_cents", "sale_cents", "cost_cents", "low_stock_at", "barcode", "location", "variants"]) delete row[k]; await admin.from("store_products").update(row).eq("id", productId) }
   } else {
     const { error } = await admin.from("store_products").insert(row)
-    if (error && /access|stock|collection|category|vendor|sku|cost_cents|low_stock_at|barcode|location|variants/.test(error.message)) { for (const k of ["access", "stock", "collection", "category", "vendor", "sku", "cost_cents", "low_stock_at", "barcode", "location", "variants"]) delete row[k]; await admin.from("store_products").insert(row) }
+    if (error && /access|stock|collection|category|vendor|sku|sale_cents|cost_cents|low_stock_at|barcode|location|variants/.test(error.message)) { for (const k of ["access", "stock", "collection", "category", "vendor", "sku", "sale_cents", "sale_cents", "cost_cents", "low_stock_at", "barcode", "location", "variants"]) delete row[k]; await admin.from("store_products").insert(row) }
   }
   refresh(storeId)
 }
@@ -238,4 +239,12 @@ export async function saveStock(storeId: string, form: FormData) {
     await admin.from("store_products").update({ stock: Number.isFinite(n) && n >= 0 ? n : null }).eq("id", k.slice(6)).eq("store_id", storeId)
   }
   refresh(storeId)
+}
+
+// The eye: hide a product from her store or show it again. Nothing is deleted.
+export async function toggleProduct(storeId: string, productId: string, show: boolean) {
+  await guard(storeId)
+  await createAdminClient().from("store_products").update({ active: show }).eq("id", productId).eq("store_id", storeId)
+  refresh(storeId)
+  revalidatePath("/shop/manage/products")
 }
