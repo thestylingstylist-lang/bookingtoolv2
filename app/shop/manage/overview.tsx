@@ -8,18 +8,19 @@ import Community from "./community"
 const card = "rounded-2xl bg-white/85 p-6 shadow-sm"
 const TZ = "America/New_York"
 
-export type Order = { id: string; when: Date; who: string; items: string; total: number; status: string }
+export type Order = { id: string; when: Date; who: string; email: string; items: string; total: number; status: string }
 
-export async function recentOrders(store: Store): Promise<Order[] | null> {
+export async function recentOrders(store: Store, limit = 20): Promise<Order[] | null> {
   if (!store.stripe_account_id) return null
   try {
     const acct = { stripeAccount: store.stripe_account_id }
     const s = stripe()
-    const list = await s.checkout.sessions.list({ status: "complete", limit: 20, expand: ["data.line_items"] }, acct)
+    const list = await s.checkout.sessions.list({ status: "complete", limit, expand: ["data.line_items"] }, acct)
     return list.data.map((cs) => ({
       id: cs.id,
       when: new Date(cs.created * 1000),
       who: cs.customer_details?.name || cs.customer_details?.email || "A customer",
+      email: (cs.customer_details?.email ?? "").toLowerCase(),
       items: (cs.line_items?.data ?? []).map((l) => l.description).filter(Boolean).join(", ") || "—",
       total: cs.amount_total ?? 0,
       // Everything sold here is delivered on the spot: downloads by link, memberships straight into the members' area.
@@ -105,4 +106,24 @@ export default async function Overview({ store }: { store: Store }) {
       </section>
     </div>
   )
+}
+
+// Carts someone started and didn't finish: Stripe lets the unfinished checkout expire after a day.
+export async function abandonedCarts(store: Store): Promise<Order[] | null> {
+  if (!store.stripe_account_id) return null
+  try {
+    const list = await stripe().checkout.sessions.list({ status: "expired", limit: 30, expand: ["data.line_items"] }, { stripeAccount: store.stripe_account_id })
+    return list.data.map((cs) => ({
+      id: cs.id,
+      when: new Date(cs.created * 1000),
+      who: cs.customer_details?.name || cs.customer_details?.email || "Someone who didn't leave an email",
+      email: (cs.customer_details?.email ?? "").toLowerCase(),
+      items: (cs.line_items?.data ?? []).map((l) => l.description).filter(Boolean).join(", ") || "—",
+      total: cs.amount_total ?? 0,
+      status: "Didn't finish",
+    }))
+  } catch (e) {
+    console.error("[abandoned carts]", e)
+    return []
+  }
 }

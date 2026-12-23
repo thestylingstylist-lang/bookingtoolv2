@@ -1,8 +1,9 @@
 import { formatInTimeZone } from "date-fns-tz"
-import StoreEditor from "@/app/admin/stores/[id]/editor"
 import WeekView, { addDays, type WeekItem } from "@/app/calendar/week-view"
 import { storeSessions } from "@/lib/store"
 import { ownerStore } from "../owner"
+import Frame, { panel } from "../frame"
+import { bookingTabs } from "../tabs"
 
 const TZ = "America/New_York"
 
@@ -11,21 +12,20 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
   const sessions = await storeSessions(store.id)
   const now = new Date()
   const todayKey = formatInTimeZone(now, TZ, "yyyy-MM-dd")
-  const shift = (parseInt((await searchParams).w ?? "0") || 0) * 7
-  const monday = addDays(addDays(todayKey, -(Number(formatInTimeZone(now, TZ, "i")) - 1)), shift)
+  const w = parseInt((await searchParams).w ?? "0") || 0
+  const monday = addDays(addDays(todayKey, -(Number(formatInTimeZone(now, TZ, "i")) - 1)), w * 7)
   const items: WeekItem[] = sessions.filter((s) => s.starts_at).map((s) => {
     const start = new Date(s.starts_at!)
-    return { id: s.id, start, end: new Date(start.getTime() + 3600000), color: "#C2A46B", title: s.title, tag: "Live session" }
+    return { id: s.id, start, end: new Date(start.getTime() + 3600000), color: "#9BD63A", title: s.title, tag: "Live session", href: "/shop/manage/sessions" }
   })
-  const w = shift / 7
+  const pills = [
+    { href: `?w=${w - 1}`, label: "← Last week" },
+    { href: "?", label: "This week", on: w === 0 },
+    { href: `?w=${w + 1}`, label: "Next week →" },
+  ]
   return (
-    <div className="px-6 py-8 sm:px-10">
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <h1 className="m-0 font-lux text-[38px] font-normal">Calendar</h1>
-        <div className="flex gap-4 text-sm"><a href={`?w=${w - 1}`} className="text-lxink">&larr; Last week</a>{w !== 0 && <a href="?" className="text-lxink">This week</a>}<a href={`?w=${w + 1}`} className="text-lxink">Next week &rarr;</a></div>
-      </div>
-      <WeekView monday={monday} todayKey={todayKey} now={now} tz={TZ} items={items} due={[]} weekdays={[1, 2, 3, 4, 5, 6, 7]} dayStart={9} dayEnd={18} />
-      <div className="mt-10"><StoreEditor id={store.id} owner part="sessions" /></div>
-    </div>
+    <Frame kicker="Booking" title="Calendar" tabs={bookingTabs("Calendar")} pills={pills} action={<a href="/shop/manage/sessions" className="inline-flex rounded-full bg-lxink px-5 py-2.5 text-[13.5px] text-white no-underline">+ Add a session</a>}>
+      <div className={panel + " px-2 py-2 sm:px-3"}><WeekView monday={monday} todayKey={todayKey} now={now} tz={TZ} items={items} due={[]} weekdays={[1, 2, 3, 4, 5, 6, 7]} dayStart={9} dayEnd={18} /></div>
+    </Frame>
   )
 }
