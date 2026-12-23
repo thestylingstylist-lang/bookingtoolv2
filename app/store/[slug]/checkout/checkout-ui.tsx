@@ -1,0 +1,206 @@
+"use client"
+
+import { useEffect, useMemo, useRef, useState } from "react"
+import { loadStripe, type Appearance } from "@stripe/stripe-js"
+import { CheckoutElementsProvider, PaymentElement, useCheckoutElements } from "@stripe/react-stripe-js/checkout"
+import { startStoreCheckout } from "../actions"
+import { readCart, cents, dollars, type CartExtras } from "../cart"
+
+type Item = { id: string; kind: string; title: string; image: string | null; access: string; cents: number; price: string }
+type Props = { slug: string; name: string; logo: string | null; items: Item[]; gift: boolean; stripeKey: string; ready: boolean }
+
+// Stripe's card box takes our look: same font, same colours, underlined fields, no boxes.
+const appearance: Appearance = {
+  theme: "flat",
+  variables: { fontFamily: "Jost, system-ui, sans-serif", fontSizeBase: "15px", colorPrimary: "#22201D", colorBackground: "#FBFCF9", colorText: "#22201D", colorTextSecondary: "#8B867E", colorTextPlaceholder: "#A9A49B", colorDanger: "#9A3B2E", borderRadius: "0px", spacingUnit: "4px" },
+  rules: {
+    ".Input": { border: "0", borderBottom: "1px solid #CFCBC3", boxShadow: "none", backgroundColor: "transparent", padding: "10px 0" },
+    ".Input:focus": { borderBottomColor: "#22201D", boxShadow: "none" },
+    ".Label": { fontSize: "11px", color: "#8B867E" },
+    ".Tab": { border: "1px solid #E4E2DC", boxShadow: "none", backgroundColor: "transparent" },
+    ".Tab--selected": { borderColor: "#22201D", boxShadow: "none" },
+  },
+}
+
+export function CheckoutFlow(p: Props) {
+  const [cart, setCart] = useState<{ ids: string[]; x: CartExtras } | null>(null)
+  const [open, setOpen] = useState<{ secret: string; account: string; tax: boolean } | null>(null)
+  const [err, setErr] = useState("")
+  useEffect(() => setCart(readCart(p.slug)), [p.slug])
+  const inCart = cart ? p.items.filter((i) => cart.ids.includes(i.id)) : []
+  const member = inCart.some((i) => i.kind === "membership")
+  const giftCents = cart && p.gift && member ? cents(cart.x.gift) : 0
+  const lineCents = (i: Item) => (i.access === "donation" ? cents(cart?.x.given[i.id]) : i.cents)
+  const estimate = inCart.reduce((a, i) => a + lineCents(i), 0) + giftCents
+
+  useEffect(() => {
+    if (!cart || !inCart.length || !p.ready) return
+    const given = Object.fromEntries(Object.entries(cart.x.given).map(([k, v]) => [k, cents(v)]))
+    startStoreCheckout(p.slug, inCart.map((i) => i.id), giftCents, given).then((r) => (r.ok ? setOpen({ secret: r.clientSecret, account: r.account, tax: r.tax }) : setErr(r.error)))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cart])
+
+  const stripe = useMemo(() => (open && p.stripeKey ? loadStripe(p.stripeKey, { stripeAccount: open.account }) : null), [open, p.stripeKey])
+  const shell = { ...p, inCart, lineCents, giftCents, member }
+
+  if (cart && !inCart.length) return <Shell {...shell} total={dollars(0)}><Empty slug={p.slug} /></Shell>
+  if (!open || !stripe) return <Shell {...shell} total={dollars(estimate)}><p className="mute">{err || (p.ready ? "Getting your checkout ready…" : "Checkout opens soon. Please check back shortly.")}</p></Shell>
+  return (
+    <CheckoutElementsProvider stripe={stripe} options={{ clientSecret: open.secret, elementsOptions: { appearance, fonts: [{ family: "Jost", src: `url(${location.origin}/fonts/jost-400.woff2)`, weight: "400" }] } }}>
+      <Flow {...shell} tax={open.tax} code={cart?.x.code ?? ""} estimate={estimate} />
+    </CheckoutElementsProvider>
+  )
+}
+
+type ShellProps = Props & { inCart: Item[]; lineCents: (i: Item) => number; giftCents: number; member: boolean; total: string; sums?: { label: string; value: string }[]; discount?: React.ReactNode; children: React.ReactNode; step?: number; steps?: number }
+
+function Shell(s: ShellProps) {
+  return (
+    <div className="co page">
+      <main className="main">
+        <div className="top">
+          <a className="mark" href={`/store/${s.slug}`}>{s.logo ? <img src={s.logo} alt={s.name} /> : s.name.split(/\s+/)[0]}</a>
+          {s.step && s.steps ? <span className="k">Step {s.step} of {s.steps} &middot; <span style={{ color: "var(--ink)" }}>{s.step === 1 ? "Your details" : "Payment"}</span></span> : null}
+        </div>
+        <div className="body">
+          <div>
+            <span className="k">Checkout</span>
+            {s.steps ? <div className="steps">{Array.from({ length: s.steps }, (_, n) => <i key={n} className={n < (s.step ?? 0) ? "on" : ""} />)}</div> : null}
+          </div>
+          <div>{s.children}</div>
+        </div>
+      </main>
+      <aside className="side">
+        <div className="row" style={{ alignItems: "baseline", padding: 0, marginBottom: 14 }}><h2>Your order</h2><a className="mute" style={{ fontSize: 12 }} href={`/store/${s.slug}?cart=1`}>Edit cart</a></div>
+        {s.inCart.map((i) => (
+          <div className="mi" key={i.id}>
+            {i.image ? <img src={i.image} alt="" /> : <span className="ph" />}
+            <div><b>{i.title}</b><small>{i.kind === "membership" ? "Monthly" : "Download"}</small></div>
+            <span>{dollars(s.lineCents(i))}</span>
+          </div>
+        ))}
+        {s.giftCents > 0 && <div className="row" style={{ marginTop: 10 }}><span>Monthly gift</span><span>{dollars(s.giftCents)}</span></div>}
+        <div style={{ marginTop: 12 }}>{(s.sums ?? []).map((r) => <div className="row" key={r.label}><span className="mute">{r.label}</span><span>{r.value}</span></div>)}</div>
+        {s.discount}
+        <div className="tot"><span className="k">Total today</span><b>{s.total}</b></div>
+        {s.member && <p className="mute" style={{ fontSize: 12, margin: "10px 0 0" }}>Renews each month. Cancel anytime from the members&rsquo; area.</p>}
+      </aside>
+    </div>
+  )
+}
+
+function Empty({ slug }: { slug: string }) {
+  return (
+    <div className="rise">
+      <h1>Your cart is empty.</h1>
+      <a className="line-btn" style={{ marginTop: 20 }} href={`/store/${slug}`}>Back to the store</a>
+    </div>
+  )
+}
+
+function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; code: string; estimate: number }) {
+  const r = useCheckoutElements()
+  const [step, setStep] = useState(1)
+  const [f, setF] = useState({ name: "", email: "", line1: "", city: "", state: "", zip: "" })
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState("")
+  const [code, setCode] = useState(s.code)
+  const [codeMsg, setCodeMsg] = useState("")
+  const tried = useRef(false)
+  const c = r.type === "success" ? r.checkout : null
+
+  // A code typed in the cart is tried as soon as checkout opens.
+  useEffect(() => {
+    if (!c || tried.current || !s.code) return
+    tried.current = true
+    c.applyPromotionCode(s.code).then((x) => x.type === "error" && setCodeMsg("That code didn't work."))
+  }, [c, s.code])
+
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value })
+  const base = { ...s, step, steps: 2 }
+
+  if (r.type === "loading") return <Shell {...base} total={dollars(s.estimate)}><p className="mute">Getting your checkout ready…</p></Shell>
+  if (r.type === "error" || !c) return <Shell {...base} total={dollars(s.estimate)}><p className="err">{r.type === "error" ? r.error.message : "Checkout couldn't open."}</p></Shell>
+
+  const t = c.total
+  const sums = [
+    { label: "Subtotal", value: t.subtotal.amount },
+    ...(t.discount.minorUnitsAmount ? [{ label: "Discount", value: `−${t.discount.amount}` }] : []),
+    ...(s.tax ? [{ label: "Tax", value: step === 1 ? "Next step" : t.taxExclusive.amount }] : []),
+  ]
+  const applied = c.discountAmounts?.[0]
+  const discount = (
+    <div className="row" style={{ borderTop: "1px solid #E1DED7", borderBottom: "1px solid #E1DED7", margin: "12px 0", padding: "12px 0", alignItems: "center" }}>
+      <span>Discount code</span>
+      {applied ? (
+        <span>{applied.promotionCode ?? "Applied"} <button className="mute" style={{ background: "none", border: 0, cursor: "pointer", font: "inherit" }} onClick={() => { c.removePromotionCode(); setCode("") }}>Remove</button></span>
+      ) : (
+        <form onSubmit={async (e) => { e.preventDefault(); if (!code) return; setCodeMsg(""); const x = await c.applyPromotionCode(code); if (x.type === "error") setCodeMsg("That code didn't work.") }} style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          <input className="inl" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s/g, ""))} placeholder="Enter code" aria-label="Discount code" />
+          {code && <button className="k" style={{ background: "none", border: 0, cursor: "pointer", color: "var(--ink)" }}>Apply</button>}
+        </form>
+      )}
+    </div>
+  )
+
+  async function next(e: React.FormEvent) {
+    e.preventDefault()
+    setMsg("")
+    if (!f.name.trim()) return setMsg("Please enter your name.")
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return setMsg("Please enter a valid email address.")
+    if (s.tax && (!f.line1.trim() || !f.city.trim() || !f.state.trim() || !f.zip.trim())) return setMsg("Please fill in your billing address.")
+    setBusy(true)
+    const em = await c!.updateEmail(f.email.trim())
+    if (em.type === "error") { setBusy(false); return setMsg(em.error.message) }
+    await c!.updateIndividualName(f.name.trim()).catch(() => null)
+    if (s.tax) {
+      const b = await c!.updateBillingAddress({ name: f.name.trim(), address: { country: "US", line1: f.line1.trim(), city: f.city.trim(), state: f.state.trim(), postal_code: f.zip.trim() } })
+      if (b.type === "error") { setBusy(false); return setMsg(b.error.message) }
+    }
+    setBusy(false)
+    setStep(2)
+  }
+
+  async function pay(e: React.FormEvent) {
+    e.preventDefault()
+    setMsg("")
+    setBusy(true)
+    const res = await c!.confirm()
+    // On success Stripe takes them straight to the thank-you page.
+    if (res.type === "error") { setBusy(false); setMsg(res.error.message) }
+  }
+
+  return (
+    <Shell {...base} total={t.total.amount} sums={sums} discount={discount}>
+      {step === 1 ? (
+        <form key="s1" className="rise" onSubmit={next}>
+          <h1>Who is this order for?</h1>
+          <p className="mute" style={{ margin: 0 }}>Your receipt{s.inCart.some((i) => i.kind !== "membership") ? " and downloads" : ""} arrive by email.</p>
+          <label className="f"><span>Full name</span><input className="fld" autoComplete="name" value={f.name} onChange={set("name")} /></label>
+          <label className="f"><span>Email</span><input className="fld" type="email" autoComplete="email" value={f.email} onChange={set("email")} /></label>
+          {s.tax && (
+            <>
+              <label className="f"><span>Billing address</span><input className="fld" autoComplete="address-line1" value={f.line1} onChange={set("line1")} /></label>
+              <div className="two">
+                <label className="f"><span>City</span><input className="fld" autoComplete="address-level2" value={f.city} onChange={set("city")} /></label>
+                <label className="f"><span>State</span><input className="fld" autoComplete="address-level1" value={f.state} onChange={set("state")} /></label>
+                <label className="f"><span>ZIP</span><input className="fld" autoComplete="postal-code" inputMode="numeric" value={f.zip} onChange={set("zip")} /></label>
+              </div>
+            </>
+          )}
+          {msg && <p className="err">{msg}</p>}
+          <button className="dark" style={{ width: 260, marginTop: 34 }} disabled={busy}>{busy ? "One moment…" : "Continue to payment"}</button>
+        </form>
+      ) : (
+        <form key="s2" className="rise" onSubmit={pay}>
+          <h1>How would you like to pay?</h1>
+          <p className="mute" style={{ margin: 0 }}>Your card goes straight to our secure payment processor. We never see the number.</p>
+          <div className="pay"><PaymentElement options={{ layout: "accordion" }} /></div>
+          {msg && <p className="err">{msg}</p>}
+          <button className="dark" style={{ marginTop: 30 }} disabled={busy || !c.canConfirm}>{busy ? "Paying…" : `Pay ${t.total.amount}`}</button>
+          <button type="button" className="back" onClick={() => { setMsg(""); setStep(1) }}>&larr; Back to your details</button>
+        </form>
+      )}
+    </Shell>
+  )
+}
