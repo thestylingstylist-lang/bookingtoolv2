@@ -1,0 +1,77 @@
+"use server"
+
+import { cookies, headers } from "next/headers"
+import { redirect } from "next/navigation"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { sendEmail } from "@/lib/email"
+import { hashPassword, checkPassword } from "@/lib/member-auth"
+import { storeBySlug, signToken, readToken, memberCookie } from "@/lib/store"
+
+type State = { error?: string; sent?: boolean; ok?: string } | null
+const db = () => createAdminClient()
+const okEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
+
+async function origin() {
+  const h = await headers()
+  return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`
+}
+
+export async function signMemberIn(slug: string, email: string) {
+  ;(await cookies()).set(memberCookie(slug), signToken({ s: slug, e: email, x: Date.now() + 30 * 86400000 }), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 30 * 86400 })
+}
+
+// Sign in with email and password.
+export async function memberSignIn(slug: string, _prev: State, form: FormData): Promise<State> {
+  const email = String(form.get("email") ?? "").trim().toLowerCase()
+  const pw = String(form.get("password") ?? "")
+  const store = await storeBySlug(slug)
+  if (!store) return { error: "This store isn't available." }
+  if (!okEmail(email) || !pw) return { error: "Enter your email and password." }
+  const { data, error } = await db().from("store_members").select("password_hash").eq("store_id", store.id).eq("email", email).maybeSingle()
+  if (error) console.error("[member sign-in]", error)
+  if (!checkPassword(pw, (data as { password_hash?: string } | null)?.password_hash)) return { error: "That email and password don't match. Try again, or use \u201cForgot password\u201d." }
+  await signMemberIn(slug, email)
+  redirect(`/store/${slug}/members`)
+}
+
+// Create an account: one email to confirm it's really them, then they're in. After that, just the password.
+export async function memberSignUp(slug: string, _prev: State, form: FormData): Promise<State> {
+  const name = String(form.get("name") ?? "").trim().slice(0, 80)
+  const email = String(form.get("email") ?? "").trim().toLowerCase()
+  const pw = String(form.get("password") ?? "")
+  const store = await storeBySlug(slug)
+  if (!store) return { error: "This store isn't available." }
+  if (!name) return { error: "Enter your name." }
+  if (!okEmail(email)) return { error: "Enter a valid email address." }
+  if (pw.length < 8) return { error: "Choose a password of at least 8 characters." }
+  const { data, error } = await db().from("store_members").select("password_hash").eq("store_id", store.id).eq("email", email).maybeSingle()
+  if (error) { console.error("[member sign-up]", error); return { error: "Accounts aren't open yet. Please try again soon." } }
+  if ((data as { password_hash?: string } | null)?.password_hash) return { error: "You already have an account. Sign in instead." }
+  const t = signToken({ s: slug, e: email, n: name, h: hashPassword(pw), x: Date.now() + 24 * 3600000 })
+  const link = `${await origin()}/store/${slug}/members/enter?t=${encodeURIComponent(t)}`
+  await sendEmail({
+    to: email,
+    subject: `Confirm your account with ${store.name}`,
+    html: `<p>Hi ${name.split(" ")[0].replace(/[<>&]/g, "")},</p><p>Tap below to confirm it&rsquo;s you, and you&rsquo;re in. You only do this once. After that, just sign in with your password.</p><p><a href="${link}" style="display:inline-block;background:#22201D;color:#fff;padding:12px 24px;text-decoration:none">Confirm my account</a></p><p style="color:#888;font-size:13px">This link works for 24 hours.</p>`,
+    text: `Confirm your account with ${store.name}: ${link}\n\nYou only do this once. After that, just sign in with your password.`,
+    fromName: store.name,
+    ...(store.contact_email ? { replyTo: store.contact_email } : {}),
+  })
+  return { sent: true }
+}
+
+// Account: change their name or password.
+export async function saveAccount(slug: string, _prev: State, form: FormData): Promise<State> {
+  const store = await storeBySlug(slug)
+  const me = readToken<{ s: string; e: string; x: number }>((await cookies()).get(memberCookie(slug))?.value)
+  if (!store || !me || me.s !== slug) return { error: "Please sign in again." }
+  const name = String(form.get("name") ?? "").trim().slice(0, 80)
+  const pw = String(form.get("password") ?? "")
+  if (pw && pw.length < 8) return { error: "Choose a password of at least 8 characters." }
+  const row: Record<string, string> = { store_id: store.id, email: me.e }
+  if (name) row.name = name
+  if (pw) row.password_hash = hashPassword(pw)
+  const { error } = await db().from("store_members").upsert(row, { onConflict: "store_id,email" })
+  if (error) { console.error("[member account]", error); return { error: "That didn't save. Please try again." } }
+  return { ok: pw ? "Saved. Your new password is set." : "Saved." }
+}

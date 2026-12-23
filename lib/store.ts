@@ -208,7 +208,10 @@ export function ownerFromCookie(value: string | undefined | null): { st: string;
 }
 
 // Community members: who they are to the shop owner (role, tags) and when they last came by.
-export type StoreMember = { id: string; store_id: string; email: string; name: string | null; role: string | null; tags: string[]; last_seen: string | null }
+export type StoreMember = { id: string; store_id: string; email: string; name: string | null; role: string | null; tags: string[]; last_seen: string | null; has_password?: boolean }
+// Never the password hash: only whether one is set.
+const MEMBER_COLS = "id, store_id, email, name, role, tags, last_seen"
+const clean = (r: Record<string, unknown>): StoreMember => { const { password_hash, ...rest } = r; return { ...(rest as StoreMember), has_password: !!password_hash } }
 export async function seenMember(storeId: string, email: string) {
   try {
     await db().from("store_members").upsert({ store_id: storeId, email, last_seen: new Date().toISOString() }, { onConflict: "store_id,email" })
@@ -217,13 +220,13 @@ export async function seenMember(storeId: string, email: string) {
 export async function storeMember(storeId: string, email: string): Promise<StoreMember | null> {
   try {
     const { data } = await db().from("store_members").select("*").eq("store_id", storeId).eq("email", email).maybeSingle()
-    return (data as StoreMember) ?? null
+    return data ? clean(data) : null
   } catch { return null }
 }
 export async function storeMembers(storeId: string): Promise<StoreMember[]> {
   try {
-    const { data } = await db().from("store_members").select("*").eq("store_id", storeId)
-    return (data as StoreMember[]) ?? []
+    const { data } = await db().from("store_members").select(MEMBER_COLS).eq("store_id", storeId)
+    return (data as unknown as StoreMember[]) ?? []
   } catch { return [] }
 }
 // Paying members, read live from the owner's Stripe: email, name, whether the membership is still running.
