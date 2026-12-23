@@ -149,7 +149,7 @@ function Editor({ storeId, p, collections }: { storeId: string; p: StoreProduct 
             </div>
           </div>
         </details>
-        <label className={lab + " sm:col-span-2"}>Description<textarea name="description" rows={3} defaultValue={p?.description ?? ""} className={field} /></label>
+        <label className={lab + " sm:col-span-2"}>Description<textarea name="description" rows={5} defaultValue={p?.description ?? ""} className={field} placeholder={"Tell people about it.\n- Start a line with a dash\n- and it shows under \u201cWhat\u2019s included\u201d"} /><span className="text-[12px] text-lxsoft">Start a line with a dash (-) and it shows under &ldquo;What&rsquo;s included&rdquo; on the product page.</span></label>
         <label className={lab}>Amazon link (Amazon only)<input name="external_url" defaultValue={p?.external_url ?? ""} className={field} /></label>
         <div className={lab}>The file they download<FileField storeId={storeId} current={p?.file_path ?? null} /></div>
         <input type="hidden" name="position" defaultValue={p?.position ?? 0} />
