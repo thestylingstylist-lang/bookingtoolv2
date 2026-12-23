@@ -163,3 +163,27 @@ export async function endLive(storeId: string) {
   await createAdminClient().from("stores").update({ live_since: null }).eq("id", storeId)
   refresh(storeId)
 }
+
+// Her page's words and photos. A blank field goes back to the design's original.
+export async function savePage(storeId: string, form: FormData) {
+  await guard(storeId)
+  const { DORRAINE_FIELDS } = await import("@/lib/page-content")
+  const admin = createAdminClient()
+  const { data } = await admin.from("stores").select("page").eq("id", storeId).maybeSingle()
+  const page: Record<string, string> = { ...((data?.page as Record<string, string> | null) ?? {}) }
+  for (const f of DORRAINE_FIELDS) {
+    if (f.kind === "photo") {
+      const url = await uploadImage(storeId, form.get(f.key) as File | null)
+      if (url) page[f.key] = url
+      if (form.get(`${f.key}_reset`) === "on") delete page[f.key]
+    } else if (form.has(f.key)) {
+      const v = String(form.get(f.key) ?? "").replace(/\r/g, "").trim().slice(0, 1200)
+      if (v) page[f.key] = v
+      else delete page[f.key]
+    }
+  }
+  await admin.from("stores").update({ page }).eq("id", storeId)
+  refresh(storeId)
+  const { data: st } = await admin.from("stores").select("slug").eq("id", storeId).maybeSingle()
+  if (st?.slug) revalidatePath(`/store/${st.slug}`)
+}

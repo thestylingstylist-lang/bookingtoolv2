@@ -1,3 +1,4 @@
+import { pageText } from "@/lib/page-content"
 // A seller's storefront on Marvberry: their pictures, their journals, their membership, one cart.
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -33,6 +34,7 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
         membership={membership ? toItem(membership) : null}
         membershipIntro={store.membership_intro}
         gift={!!store.allow_gift}
+        page={pageText(store.page)}
         stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""}
         ready={!!store.stripe_account_id}
       />

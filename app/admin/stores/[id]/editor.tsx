@@ -2,7 +2,8 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { formatInTimeZone } from "date-fns-tz"
 import { storeById, storeProducts, storeSessions, signToken, usd } from "@/lib/store"
-import { saveStore, saveProduct, deleteProduct, saveSession, deleteSession } from "../actions"
+import { saveStore, saveProduct, deleteProduct, saveSession, deleteSession, savePage } from "../actions"
+import { DORRAINE_FIELDS, DORRAINE_DEFAULTS, pageText } from "@/lib/page-content"
 import FileField from "./file-field"
 
 const input = "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
@@ -14,6 +15,7 @@ export default async function StoreEditor({ id, owner = false }: { id: string; o
   const store = await storeById(id)
   if (!store) notFound()
   const [products, sessions] = await Promise.all([storeProducts(id, true), storeSessions(id)])
+  const page = pageText(store.page)
   const connect = `https://www.marvberry.com/api/stripe/connect/start?t=${encodeURIComponent(signToken({ st: id, x: Date.now() + 14 * 86400000 }))}`
 
   return (
@@ -58,6 +60,40 @@ export default async function StoreEditor({ id, owner = false }: { id: string; o
           <button className="w-fit rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white sm:col-span-2">Save details</button>
         </form>
       </section>
+
+      {store.slug === "dorraine-ministry" && (
+        <section className={card}>
+          <h2 className="text-lg font-semibold">Your page</h2>
+          <p className="mt-1 text-sm text-neutral-600">Change the words and photos on your store. Leave a box empty to go back to the original.</p>
+          <form action={savePage.bind(null, id)} className="mt-4 grid gap-6">
+            {[...new Set(DORRAINE_FIELDS.map((f) => f.section))].map((sec) => (
+              <fieldset key={sec} className="grid gap-3 border-t border-neutral-200 pt-4 sm:grid-cols-2">
+                <legend className="pr-2 text-sm font-semibold">{sec}</legend>
+                {DORRAINE_FIELDS.filter((f) => f.section === sec).map((f) =>
+                  f.kind === "photo" ? (
+                    <div key={f.key} className={`${label} sm:col-span-2`}>
+                      {f.label}
+                      <div className="flex flex-wrap items-center gap-4">
+                        <img src={page[f.key]} alt="" className="h-24 w-36 rounded object-cover" />
+                        <input type="file" name={f.key} accept="image/*" />
+                        {store.page?.[f.key] && <label className="flex items-center gap-2 font-normal"><input type="checkbox" name={`${f.key}_reset`} />Use the original photo</label>}
+                      </div>
+                    </div>
+                  ) : (
+                    <label key={f.key} className={`${label} ${f.kind === "long" ? "sm:col-span-2" : ""}`}>{f.label}
+                      {f.kind === "long" ? <textarea name={f.key} defaultValue={store.page?.[f.key] ?? ""} placeholder={DORRAINE_DEFAULTS[f.key]} rows={3} className={input} /> : <input name={f.key} defaultValue={store.page?.[f.key] ?? ""} placeholder={DORRAINE_DEFAULTS[f.key]} className={input} />}
+                    </label>
+                  ),
+                )}
+              </fieldset>
+            ))}
+            <div className="flex items-center gap-4">
+              <button className="w-fit rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white">Save my page</button>
+              <a href={`/store/${store.slug}`} target="_blank" className="text-sm underline">See my store</a>
+            </div>
+          </form>
+        </section>
+      )}
 
       <section className={card}>
         <h2 className="text-lg font-semibold">Products</h2>

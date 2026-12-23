@@ -6,7 +6,8 @@ import type { Item } from "./store-ui"
 
 const P = "/stores/dorraine-ministry"
 
-export function DorraineStory({ membership, items, add, label }: { membership: Item | null; items: Item[]; add: (i: Item) => void; label: (i: Item) => string }) {
+export function DorraineStory({ membership, items, add, label, t }: { membership: Item | null; items: Item[]; add: (i: Item) => void; label: (i: Item) => string; t: Record<string, string> }) {
+  const lines = (s: string) => s.split("\n").flatMap((l, n) => (n ? [<br key={n} />, l] : [l]))
   const row = useRef<HTMLDivElement>(null)
   const paused = useRef(false)
   const slide = (dir: number) => row.current?.scrollBy({ left: dir * row.current.clientWidth * 0.8, behavior: "smooth" })
@@ -26,33 +27,33 @@ export function DorraineStory({ membership, items, add, label }: { membership: I
   return (
     <div className="ds">
       <section className="ds-intro rise">
-        <p>If you desire a closer relationship with God but struggle to understand His Word, find the words to pray, or feel confident in your faith, this space is for you.</p>
-        <p>Your walk with God is personal. You deserve a place where you can ask without fear, learn without judgment, and grow without comparison.</p>
+        <p>{t.intro1}</p>
+        <p>{t.intro2}</p>
       </section>
 
       <section className="ds-split">
-        <div className="ds-photo rise"><img src={`${P}/covenant.jpg`} alt="A couple walking together through autumn woods" /></div>
+        <div className="ds-photo rise"><img src={t.cov_photo} alt="" /></div>
         <div className="ds-copy rise">
-          <h2 className="ds-script">Covenant Counsel</h2>
-          <p className="ds-mono">You don&rsquo;t have to navigate<br />life&rsquo;s challenges alone.</p>
-          <p className="ds-body">Learn to navigate life&rsquo;s challenges, strengthen your relationships, and make decisions together in alignment with God&rsquo;s Word. Build a marriage rooted in faith, understanding, and unity.</p>
-          <a className="ds-link" href="#covenant">Explore Covenant Counsel</a>
+          <h2 className="ds-script">{t.cov_title}</h2>
+          <p className="ds-mono">{lines(t.cov_line)}</p>
+          <p className="ds-body">{t.cov_body}</p>
+          <a className="ds-link" href="#covenant">{t.cov_link}</a>
         </div>
       </section>
 
       <section className="ds-royal" id="circle">
-        <img src={`${P}/royal.jpg`} alt="" />
+        <img src={t.royal_photo} alt="" />
         <div className="ds-over rise">
-          <h2 className="ds-script">Royal Garment</h2>
-          <p className="ds-spaced">Transformation</p>
+          <h2 className="ds-script">{t.royal_title}</h2>
+          <p className="ds-spaced">{t.royal_sub}</p>
           <span className="ds-rule" />
-          <p className="ds-body">Grow in your understanding of God&rsquo;s Word, discover your identity in Christ, and learn to live confidently under His covenant. Here, your questions are welcomed, your voice matters, and your growth is celebrated.</p>
-          {membership ? <button className="ds-link" onClick={() => add(membership)}>{label(membership) === "In your cart" ? "In your cart" : "Join The Community"}</button> : <span className="ds-link">Join The Community</span>}
+          <p className="ds-body">{t.royal_body}</p>
+          {membership ? <button className="ds-link" onClick={() => add(membership)}>{label(membership) === "In your cart" ? "In your cart" : t.royal_link}</button> : <span className="ds-link">{t.royal_link}</span>}
         </div>
       </section>
 
       <section className="ds-res" id="journals">
-        <h2 className="ds-mono-h rise">Resources for Your Walk</h2>
+        <h2 className="ds-mono-h rise">{t.res_title}</h2>
         <div className="ds-arrows">
           <button aria-label="Previous" onClick={() => slide(-1)}>&larr;</button>
           <button aria-label="Next" onClick={() => slide(1)}>&rarr;</button>
@@ -70,10 +71,10 @@ export function DorraineStory({ membership, items, add, label }: { membership: I
       </section>
 
       <section className="ds-enc">
-        <img src={`${P}/encourage.jpg`} alt="Dorraine laughing in a sunlit garden, holding her hat" />
+        <img src={t.enc_photo} alt="" />
         <div className="ds-enc-copy rise">
-          <h2 className="ds-script">A Little Encouragement Along the Way</h2>
-          <p className="ds-mono">Receive words of encouragement, biblical insights, and practical guidance to help you live out your faith in everyday life.</p>
+          <h2 className="ds-script">{t.enc_title}</h2>
+          <p className="ds-mono">{t.enc_body}</p>
         </div>
       </section>
     </div>

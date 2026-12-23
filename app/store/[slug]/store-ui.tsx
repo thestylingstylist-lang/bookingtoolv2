@@ -25,7 +25,7 @@ function useCart(slug: string) {
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("")
 
-export function StoreFront({ store, items, membership, membershipIntro, stripeKey, ready, gift = false }: { store: StoreInfo; items: Item[]; membership: Item | null; membershipIntro: string | null; stripeKey: string; ready: boolean; gift?: boolean }) {
+export function StoreFront({ store, items, membership, membershipIntro, stripeKey, ready, gift = false, page = {} }: { store: StoreInfo; items: Item[]; membership: Item | null; membershipIntro: string | null; stripeKey: string; ready: boolean; gift?: boolean; page?: Record<string, string> }) {
   const { slug, name } = store
   const { ids, save } = useCart(slug)
   const [open, setOpen] = useState(false)
@@ -152,7 +152,7 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
 
       {slug === "dorraine-ministry" ? (
         <>
-          <DorraineStory membership={membership} items={items} add={add} label={label} />
+          <DorraineStory membership={membership} items={items} add={add} label={label} t={page} />
           <style>{DORRAINE_CSS}</style>
         </>
       ) : (
