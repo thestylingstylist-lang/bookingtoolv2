@@ -106,7 +106,8 @@ export const usd = (cents: number) => `$${(cents / 100).toLocaleString("en-US", 
 export async function priceFor(store: Store, p: StoreProduct): Promise<string> {
   if (p.stripe_price_id) return p.stripe_price_id
   const s = stripe()
-  const acct = { stripeAccount: store.stripe_account_id! }
+  if (!store.stripe_account_id) throw new Error("This store has no Stripe connected.")
+  const acct = { stripeAccount: store.stripe_account_id }
   const product = await s.products.create({ name: p.title, metadata: { store_product_id: p.id, kind: p.kind } }, acct)
   const price = await s.prices.create(
     {

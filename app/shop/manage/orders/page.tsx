@@ -87,8 +87,10 @@ function Table({ rows, empty, refundable }: { rows: Order[]; empty: string; refu
 // Every movement of money: sales in, refunds out, Stripe's fee, and payouts to her bank.
 async function Money({ store }: { store: { stripe_account_id: string | null } }) {
   let rows: { id: string; when: Date; what: string; amount: number; fee: number; net: number; payout?: boolean }[] = []
+  // No Stripe connected means no money to show. Never read any other account.
+  if (!store.stripe_account_id) return <div className={panel}><p className={hint}>Connect your payments in <a href="/shop/manage/settings" className="text-lxink">Settings</a>, and your money shows up here.</p></div>
   try {
-    const list = await stripe().balanceTransactions.list({ limit: 50 }, { stripeAccount: store.stripe_account_id! })
+    const list = await stripe().balanceTransactions.list({ limit: 50 }, { stripeAccount: store.stripe_account_id })
     const NAME: Record<string, string> = { charge: "Sale", payment: "Sale", refund: "Refund", payment_refund: "Refund", payout: "Paid to your bank", stripe_fee: "Stripe fee", adjustment: "Adjustment" }
     // A payout leaves her Stripe balance for her bank: it's her money arriving, so show it as money in, not a loss.
     rows = list.data.map((t) => { const out = t.type === "payout"; return { id: t.id, when: new Date(t.created * 1000), what: NAME[t.type] ?? t.type.replace(/_/g, " "), amount: out ? -t.amount : t.amount, fee: t.fee, net: out ? -t.net : t.net, payout: out } })

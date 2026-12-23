@@ -104,6 +104,7 @@ function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; code: 
   const [f, setF] = useState({ name: "", email: "", line1: "", city: "", state: "", zip: "" })
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState("")
+  const [agree, setAgree] = useState(false)
   const [code, setCode] = useState(s.code)
   const [codeMsg, setCodeMsg] = useState("")
   const tried = useRef(false)
@@ -164,6 +165,7 @@ function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; code: 
   async function pay(e: React.FormEvent) {
     e.preventDefault()
     setMsg("")
+    if (!agree) return setMsg("Please accept the terms to finish your order.")
     setBusy(true)
     const res = await c!.confirm()
     // On success Stripe takes them straight to the thank-you page.
@@ -196,8 +198,12 @@ function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; code: 
           <h1>How would you like to pay?</h1>
           <p className="mute" style={{ margin: 0 }}>Your card goes straight to our secure payment processor. We never see the number.</p>
           <div className="pay"><PaymentElement options={{ layout: "accordion" }} /></div>
+          <label style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 26, fontSize: 13, cursor: "pointer" }}>
+            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 16, height: 16, marginTop: 2, accentColor: "#22201D" }} />
+            <span>I accept the <a href={`/store/${s.slug}/returns`} target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>terms, returns and refunds</a>{s.member ? ", and understand my membership renews each month until I cancel" : ""}.</span>
+          </label>
           {msg && <p className="err">{msg}</p>}
-          <button className="dark" style={{ marginTop: 30 }} disabled={busy || !c.canConfirm}>{busy ? "Paying…" : `Pay ${t.total.amount}`}</button>
+          <button className="dark" style={{ marginTop: 24 }} disabled={busy || !c.canConfirm}>{busy ? "Paying…" : `Pay ${t.total.amount}`}</button>
           <button type="button" className="back" onClick={() => { setMsg(""); setStep(1) }}>&larr; Back to your details</button>
         </form>
       )}
