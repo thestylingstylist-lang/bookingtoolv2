@@ -31,6 +31,10 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
         if (amt < 50 || amt > 1000000) return { ok: false, error: "Enter an amount of at least $0.50 for each donation." }
         line_items.push({ price_data: { currency: "usd", unit_amount: amt, product_data: { name: p.title }, ...(p.kind === "membership" ? { recurring: { interval: "month" as const } } : {}) } as never, quantity: 1 })
         donated.push(p.id)
+      } else if (p.sale_cents && p.sale_cents < p.price_cents && p.kind !== "membership") {
+        // On sale: charge the sale price.
+        line_items.push({ price_data: { currency: "usd", unit_amount: p.sale_cents, product_data: { name: p.title } } as never, quantity: 1 })
+        donated.push(p.id) // so the download unlocks, same as a donation
       } else line_items.push({ price: await priceFor(store, p), quantity: 1 })
     }
     // A monthly gift in the amount they chose, billed with the membership.

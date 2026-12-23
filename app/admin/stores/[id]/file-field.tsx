@@ -19,10 +19,14 @@ export default function FileField({ storeId, current }: { storeId: string; curre
     setState(`Uploaded ${f.name}. Save to keep it.`)
   }
   return (
-    <div className="text-sm">
+    <div className="flex flex-wrap items-center gap-3 text-sm">
       <input type="hidden" name="file_path" value={path} />
-      <input type="file" onChange={pick} />
-      <p className="mt-1 text-neutral-500">{state || (path ? "A file is attached." : "No file yet.")}</p>
+      <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-neutral-300 bg-white px-4 py-2 text-[13px] text-neutral-900 transition-colors hover:border-neutral-900">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>
+        {path ? "Replace file" : "Choose a file"}
+        <input type="file" onChange={pick} className="sr-only" />
+      </label>
+      {(state || path) && <span className="text-[12.5px] text-neutral-500">{state || "A file is attached."}</span>}
     </div>
   )
 }
