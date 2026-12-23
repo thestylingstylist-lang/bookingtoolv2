@@ -75,7 +75,9 @@ export async function saveStore(id: string, form: FormData) {
   const banner = await uploadImage(id, form.get("banner_file") as File | null)
   if (logo) update.logo_url = logo
   if (banner) update.banner_url = banner
-  await createAdminClient().from("stores").update(update).eq("id", id)
+  const { error } = await createAdminClient().from("stores").update(update).eq("id", id)
+  // If a newer setting's column isn't in the database yet, still save everything else.
+  if (error && /collect_tax/.test(error.message)) { delete update.collect_tax; await createAdminClient().from("stores").update(update).eq("id", id) }
   refresh(id)
 }
 
