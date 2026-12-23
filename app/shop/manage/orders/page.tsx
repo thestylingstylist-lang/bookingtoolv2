@@ -14,19 +14,19 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
   const recentCarts = (carts ?? []).filter((c) => Date.now() - c.when.getTime() < 14 * 86400000).length
   const pills = [
     { href: "?v=all", label: "All orders", on: v === "all" },
-    { href: "?v=drafts", label: "Drafts", on: v === "drafts" },
+    { href: "?v=drafts", label: "Manual orders", on: v === "drafts" },
     { href: "?v=labels", label: "Shipping labels", on: v === "labels" },
     { href: "?v=abandoned", label: "Abandoned carts", on: v === "abandoned", count: recentCarts, tone: "green" as const },
   ]
   const list = v === "all" ? orders : v === "abandoned" ? carts : []
   return (
     <Frame kicker="Shop" title="Orders" tabs={shopTabs("Orders")} pills={pills}>
-      {!store.stripe_account_id ? (
-        <div className={panel}><p className={hint}>Connect your payments in <a href="/shop/manage/settings" className="text-lxink">Settings</a>, and every order shows up here.</p></div>
-      ) : v === "drafts" ? (
-        <div className={panel}><p className="m-0 font-lux text-[22px]">No drafts</p><p className={hint + " mt-1"}>A draft is an order you start for someone yourself, like a sale at an event. Drafts you start will wait here until they&rsquo;re paid.</p></div>
+      {v === "drafts" ? (
+        <div className={panel}><p className="m-0 font-lux text-[22px]">No manual orders</p><p className={hint + " mt-1"}>A manual order is one you put in yourself, like a sale at an event or a gift you&rsquo;re sending. It waits here until it&rsquo;s paid.</p></div>
       ) : v === "labels" ? (
         <div className={panel}><p className="m-0 font-lux text-[22px]">No shipping labels</p><p className={hint + " mt-1"}>When you sell something you mail yourself, its label shows here. Downloads, memberships and books on Amazon never need one.</p></div>
+      ) : !store.stripe_account_id ? (
+        <div className={panel}><p className={hint}>Connect your payments in <a href="/shop/manage/settings" className="text-lxink">Settings</a>, and every order shows up here.</p></div>
       ) : (
         <>
           <Table rows={list ?? []} empty={v === "abandoned" ? "No unfinished carts. When someone starts checkout and leaves, they show here so you can reach out." : "No orders yet. They'll appear here the moment someone buys."} />

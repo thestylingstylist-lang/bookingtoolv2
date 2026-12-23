@@ -95,6 +95,11 @@ export async function saveProduct(storeId: string, productId: string | null, for
     position: parseInt(S(form, "position")) || 0,
     access: ["paid", "donation", "free"].includes(S(form, "access")) ? S(form, "access") : "paid",
   }
+  if (form.has("collection")) row.collection = S(form, "collection").slice(0, 60) || null
+  if (form.has("category")) row.category = S(form, "category").slice(0, 60) || null
+  if (form.has("vendor")) row.vendor = S(form, "vendor").slice(0, 80) || null
+  if (form.has("sku")) row.sku = S(form, "sku").slice(0, 40) || null
+  if (form.has("stock")) { const n = parseInt(S(form, "stock")); row.stock = Number.isFinite(n) && n >= 0 ? n : null }
   const img = await uploadImage(storeId, form.get("image_file") as File | null)
   if (img) row.image_url = img
   const filePath = S(form, "file_path")
@@ -105,10 +110,10 @@ export async function saveProduct(storeId: string, productId: string | null, for
     if (old && (old.price_cents !== price || old.kind !== kind || old.title !== row.title)) row.stripe_price_id = null
     const { error } = await admin.from("store_products").update(row).eq("id", productId)
     // Until the "access" column exists, save everything else.
-    if (error && /access/.test(error.message)) { delete row.access; await admin.from("store_products").update(row).eq("id", productId) }
+    if (error && /access|stock|collection|category|vendor|sku/.test(error.message)) { for (const k of ["access", "stock", "collection", "category", "vendor", "sku"]) delete row[k]; await admin.from("store_products").update(row).eq("id", productId) }
   } else {
     const { error } = await admin.from("store_products").insert(row)
-    if (error && /access/.test(error.message)) { delete row.access; await admin.from("store_products").insert(row) }
+    if (error && /access|stock|collection|category|vendor|sku/.test(error.message)) { for (const k of ["access", "stock", "collection", "category", "vendor", "sku"]) delete row[k]; await admin.from("store_products").insert(row) }
   }
   refresh(storeId)
 }
@@ -200,4 +205,16 @@ export async function savePage(storeId: string, form: FormData) {
   refresh(storeId)
   const { data: st } = await admin.from("stores").select("slug").eq("id", storeId).maybeSingle()
   if (st?.slug) revalidatePath(`/store/${st.slug}`)
+}
+
+// Inventory: how many are left of each thing she ships herself. Blank means it never runs out.
+export async function saveStock(storeId: string, form: FormData) {
+  await guard(storeId)
+  const admin = createAdminClient()
+  for (const [k, v] of form.entries()) {
+    if (!k.startsWith("stock_")) continue
+    const n = parseInt(String(v))
+    await admin.from("store_products").update({ stock: Number.isFinite(n) && n >= 0 ? n : null }).eq("id", k.slice(6)).eq("store_id", storeId)
+  }
+  refresh(storeId)
 }

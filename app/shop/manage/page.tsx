@@ -6,6 +6,7 @@ import { goLive, endLive } from "@/app/admin/stores/actions"
 import { recentOrders, abandonedCarts } from "./overview"
 import { ownerStore } from "./owner"
 import { panel, hint } from "./frame"
+import WeekView, { addDays, type WeekItem } from "@/app/calendar/week-view"
 
 const TZ = "America/New_York"
 const DAY = 86400000
@@ -37,6 +38,7 @@ export default async function Home() {
     moments.push({ at, title: s.title, note: `${formatInTimeZone(at, TZ, "h:mm a")} · live`, kind: at > now ? "next" : "done" })
   }
   moments.sort((a, b) => a.at.getTime() - b.at.getTime())
+  const week: WeekItem[] = sessions.filter((s) => s.starts_at).map((s) => ({ id: s.id, start: new Date(s.starts_at!), end: new Date(new Date(s.starts_at!).getTime() + 3600000), color: "#9BD63A", title: s.title, tag: "Live session", href: "/shop/manage/sessions" }))
 
   const startH = 7, endH = 22
   const pos = (d: Date) => {
@@ -77,13 +79,12 @@ export default async function Home() {
               <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full border border-[#aaa] bg-white" />Coming up</span>
             </div>
           </div>
-          {moments.length === 0 ? (
-            <p className={hint + " mt-6"}>A quiet day so far. Orders, new members and live sessions show up here as they happen.</p>
-          ) : (
-            <div className="relative mt-6 hidden h-[260px] md:block">
-              <div className="absolute inset-x-0 top-[130px] h-px bg-[#DCD8D2]" />
-              <div className="absolute inset-x-0 top-[142px] flex justify-between text-[11px] text-[#a29d95]">{[7, 9, 11, 13, 15, 17, 19, 21].map((h) => <span key={h}>{h % 12 === 0 ? 12 : h % 12} {h < 12 ? "am" : "pm"}</span>)}</div>
-              <div className="absolute bottom-6 top-6 w-px bg-lxink" style={{ left: `${pos(now)}%` }}><span className="absolute -left-[18px] -top-5 rounded-full bg-lxink px-2 py-0.5 text-[11px] text-white">Now</span></div>
+          {moments.length === 0 && <p className={hint + " mt-2"}>A quiet day so far. Orders, new members and live sessions show up on this line as they happen.</p>}
+          {(
+            <div className={"relative mt-6 hidden md:block " + (moments.length ? "h-[260px]" : "h-[120px]")}>
+              <div className={"absolute inset-x-0 h-px bg-[#DCD8D2] " + (moments.length ? "top-[130px]" : "top-[50px]")} />
+              <div className={"absolute inset-x-0 flex justify-between text-[11px] text-[#a29d95] " + (moments.length ? "top-[142px]" : "top-[62px]")}>{[7, 9, 11, 13, 15, 17, 19, 21].map((h) => <span key={h}>{h % 12 === 0 ? 12 : h % 12} {h < 12 ? "am" : "pm"}</span>)}</div>
+              <div className={"absolute w-px bg-lxink " + (moments.length ? "bottom-6 top-6" : "bottom-2 top-6")} style={{ left: `${pos(now)}%` }}><span className="absolute -left-[18px] -top-5 rounded-full bg-lxink px-2 py-0.5 text-[11px] text-white">Now</span></div>
               {moments.map((m, i) => {
                 const up = i % 2 === 0
                 return (
@@ -104,7 +105,7 @@ export default async function Home() {
           )}
         </section>
 
-        <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
+        <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]" id="needs">
           <section className={panel}>
             <h3 className="m-0 mb-2 font-lux text-[22px] font-normal">Needs you</h3>
             {needs.length === 0 && <p className={hint}>You&rsquo;re all caught up.</p>}
@@ -135,6 +136,13 @@ export default async function Home() {
             </div>
           </section>
         </div>
+        <section className={panel + " px-3 pb-3 pt-6 sm:px-4"}>
+          <div className="flex items-baseline justify-between px-3">
+            <h3 className="m-0 font-lux text-[22px] font-normal">This week</h3>
+            <a href="/shop/manage/calendar" className="text-[13px] text-lxink">Open the calendar</a>
+          </div>
+          <WeekView monday={addDays(today, -(Number(formatInTimeZone(now, TZ, "i")) - 1))} todayKey={today} now={now} tz={TZ} items={week} due={[]} weekdays={[1, 2, 3, 4, 5, 6, 7]} dayStart={9} dayEnd={18} legend={false} />
+        </section>
       </div>
     </div>
   )
