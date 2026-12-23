@@ -132,3 +132,4 @@ alter table store_clients enable row level security;
 alter table store_products add column if not exists sale_cents int;
 alter table stores add column if not exists emails jsonb;
 alter table stores add column if not exists returns_policy text;
+alter table stores add column if not exists collect_tax boolean default false;
