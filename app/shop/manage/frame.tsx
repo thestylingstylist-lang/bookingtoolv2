@@ -63,6 +63,8 @@ export default function Frame({ kicker, title, tabs = [], pills = [], action, ch
   )
 }
 
+// The premium look: no boxes, just fine lines on the page.
+export const flat = "border-y border-[#E3DFD9]"
 export const panel = "rounded-[22px] bg-white px-6 py-5 shadow-[0_10px_30px_rgba(31,30,28,.04)] sm:px-7"
 export const btn = "inline-flex items-center rounded-full bg-lxink px-5 py-2.5 text-[13.5px] text-white no-underline"
 export const hint = "m-0 text-[13.5px] text-lxsoft"

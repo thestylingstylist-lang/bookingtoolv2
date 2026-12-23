@@ -4,7 +4,7 @@ import { storeProducts, usd, lowAt, stockOf, type StoreProduct } from "@/lib/sto
 import { saveProduct, deleteProduct, saveStock, toggleProduct } from "@/app/admin/stores/actions"
 import FileField from "@/app/admin/stores/[id]/file-field"
 import { ownerStore } from "../owner"
-import Frame, { panel, hint } from "../frame"
+import Frame, { flat, hint } from "../frame"
 import { shopTabs } from "../tabs"
 
 const field = "w-full rounded-[12px] border border-[#E3DFD9] bg-white px-3.5 py-2.5 text-[14px] text-lxink"
@@ -32,7 +32,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
       {sp.edit && (editing || sp.edit === "new") && <Editor storeId={store.id} p={editing ?? null} collections={[...groups.keys()]} />}
 
       {v === "all" && (
-        <div className={panel + " py-2"}>
+        <div className={flat}>
           {products.length === 0 && <p className={hint + " py-5"}>Nothing here yet. Add your first product and it shows up in your store.</p>}
           {products.map((p) => (
             <div key={p.id} className="flex items-center gap-3 border-t border-[#EEEBE7] first:border-0">
@@ -57,7 +57,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
 
       {v === "inventory" && (
         // Laid out like a designer's spec book: cream paper, hairlines, small capitals, square swatches.
-        <form action={saveStock.bind(null, store.id)} className="rounded-[6px] bg-[#FBF9F4] px-6 py-7 shadow-[0_18px_40px_rgba(31,30,28,.06)] sm:px-10">
+        <form action={saveStock.bind(null, store.id)} className="border-t border-[#E3DFD9] pt-6">
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-lxink/15 pb-5">
             <div><p className="m-0 font-lux text-[30px] uppercase tracking-[.18em]">{store.name.split(/\s+/)[0]}</p><p className="m-0 mt-1 text-[10.5px] uppercase tracking-[.28em] text-[#8a857d]">Inventory</p></div>
             <p className="m-0 max-w-[420px] text-[12.5px] leading-relaxed text-lxsoft">How many are left of each thing you mail yourself. Downloads and memberships never run out, so leave those blank (∞).</p>
@@ -88,10 +88,10 @@ export default async function Products({ searchParams }: { searchParams: Promise
       {v === "collections" && (
         <>
           <p className={hint}>A collection groups products that belong together, like &ldquo;Devotionals&rdquo; or &ldquo;For couples&rdquo;. Open a product and choose its collection.</p>
-          {groups.size === 0 && <div className={panel}><p className={hint}>No collections yet.</p></div>}
-          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {groups.size === 0 && <div className="py-2"><p className={hint}>No collections yet.</p></div>}
+          <div className="grid gap-x-10 md:grid-cols-2 xl:grid-cols-3">
             {[...groups].map(([name, list]) => (
-              <div key={name} className={panel}>
+              <div key={name} className="border-t border-[#E3DFD9] py-5">
                 <div className="flex items-baseline justify-between"><h3 className="m-0 font-lux text-[22px] font-normal">{name}</h3><span className="text-[12.5px] text-lxsoft">{list.length} {list.length === 1 ? "product" : "products"}</span></div>
                 <div className="mt-3 flex flex-col gap-2.5">{list.map((p) => <Link key={p.id} href={`?edit=${p.id}&v=collections`} className="flex items-center gap-3 text-[14px] text-lxink no-underline">{thumb(p, "h-9 w-9")}{p.title}</Link>)}</div>
               </div>
@@ -105,7 +105,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
 
 function Editor({ storeId, p, collections }: { storeId: string; p: StoreProduct | null; collections: string[] }) {
   return (
-    <form action={saveProduct.bind(null, storeId, p?.id ?? null)} className={panel + " grid gap-4 py-6 md:grid-cols-[180px_1fr]"}>
+    <form action={saveProduct.bind(null, storeId, p?.id ?? null)} className={flat + " grid gap-4 py-6 md:grid-cols-[180px_1fr] md:gap-8"}>
       <div className="flex flex-col gap-2">
         {p?.image_url ? <img src={p.image_url} alt="" className="aspect-[4/5] w-full rounded-[16px] object-cover" /> : <span className="aspect-[4/5] w-full rounded-[16px] bg-[#EFEDEA]" />}
         <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-full border border-[#D9D4CC] bg-white px-4 py-2 text-[13px] text-lxink hover:border-lxink">
@@ -130,7 +130,7 @@ function Editor({ storeId, p, collections }: { storeId: string; p: StoreProduct 
         <label className={lab}>Category<input name="category" defaultValue={p?.category ?? ""} placeholder="Journals" className={field} /></label>
         <label className={lab}>SKU (your own item number)<input name="sku" defaultValue={p?.sku ?? ""} placeholder="DM-001" className={field + " uppercase"} /></label>
         <label className={lab}>Vendor (who makes it)<input name="vendor" defaultValue={p?.vendor ?? ""} placeholder="You" className={field} /></label>
-        <details className="rounded-[14px] bg-[#F6F4F0] px-4 py-3 sm:col-span-2" open={!!(p?.variants?.length || p?.cost_cents || p?.barcode || p?.location)}>
+        <details className="border-t border-[#E3DFD9] pt-4 sm:col-span-2" open={!!(p?.variants?.length || p?.cost_cents || p?.barcode || p?.location)}>
           <summary className="cursor-pointer text-[13px] text-lxink">Inventory details <span className="text-lxsoft">· cost, low-stock alert, sizes or colours</span></summary>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <label className={lab}>What one costs you<input name="cost" inputMode="decimal" defaultValue={p?.cost_cents != null ? (p.cost_cents / 100).toFixed(2) : ""} placeholder="6.00" className={field} /></label>
