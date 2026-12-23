@@ -238,7 +238,7 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
           </div>
           <div style={{ textAlign: "right" }}>
             <span className="mark">{name}</span>
-            <small>© {new Date().getFullYear()} {name}</small>
+            <small><a href={`/store/${slug}/returns`}>Returns and refunds</a> · © {new Date().getFullYear()} {name}</small>
           </div>
         </div>
       </footer>

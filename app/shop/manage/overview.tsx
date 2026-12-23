@@ -1,20 +1,21 @@
 // The first thing a shop owner sees: how the shop is doing, then what's coming up.
 import { formatInTimeZone } from "date-fns-tz"
 import { stripe } from "@/lib/stripe"
-import { storeSessions, usd, liveNow, type Store } from "@/lib/store"
+import { storeProducts, storeSessions, usd, liveNow, type Store } from "@/lib/store"
 import { goLive, endLive } from "@/app/admin/stores/actions"
 import Community from "./community"
 
 const card = "rounded-2xl bg-white/85 p-6 shadow-sm"
 const TZ = "America/New_York"
 
-export type Order = { id: string; when: Date; who: string; email: string; items: string; total: number; status: string; refunded?: boolean }
+export type Order = { id: string; when: Date; who: string; email: string; items: string; total: number; status: string; refunded?: boolean; ship?: boolean }
 
 export async function recentOrders(store: Store, limit = 20): Promise<Order[] | null> {
   if (!store.stripe_account_id) return null
   try {
     const acct = { stripeAccount: store.stripe_account_id }
     const s = stripe()
+    const shipTitles = new Set((await storeProducts(store.id, true)).filter((p) => p.stock != null || (p.variants?.length ?? 0) > 0).map((p) => p.title))
     const [list, refunds] = await Promise.all([s.checkout.sessions.list({ status: "complete", limit, expand: ["data.line_items"] }, acct), s.refunds.list({ limit: 100 }, acct).catch(() => ({ data: [] as { metadata?: Record<string, string> | null }[] }))])
     const refunded = new Set(refunds.data.map((r) => r.metadata?.order).filter(Boolean))
     return list.data.map((cs) => ({
@@ -26,7 +27,9 @@ export async function recentOrders(store: Store, limit = 20): Promise<Order[] | 
       items: (cs.line_items?.data ?? []).map((l) => l.description).filter(Boolean).join(", ") || "—",
       total: cs.amount_total ?? 0,
       // Everything sold here is delivered on the spot: downloads by link, memberships straight into the members' area.
-      status: refunded.has(cs.id) ? "Refunded" : cs.mode === "subscription" ? "Member, active" : "Delivered",
+      ship: (cs.line_items?.data ?? []).some((l) => shipTitles.has(l.description ?? "")),
+      // Processing until the money has cleared, so nothing goes out early. Things she mails wait as Ready to ship until she marks them shipped.
+      status: refunded.has(cs.id) ? "Refunded" : cs.payment_status === "unpaid" ? "Processing" : cs.metadata?.shipped ? "Shipped" : (cs.line_items?.data ?? []).some((l) => shipTitles.has(l.description ?? "")) ? "Ready to ship" : cs.mode === "subscription" ? "Member, active" : "Delivered",
     }))
   } catch (e) {
     console.error("[owner orders]", e)

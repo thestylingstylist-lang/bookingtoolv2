@@ -94,9 +94,37 @@ export async function refundOrder(sessionId: string) {
 export async function saveEmails(form: FormData) {
   const store = await ownerStore()
   const t = (k: string) => String(form.get(k) ?? "").replace(/\r/g, "").trim().slice(0, 800)
-  const emails = { thanks: t("thanks"), refund: t("refund"), manual: t("manual") }
+  const emails = { thanks: t("thanks"), refund: t("refund"), manual: t("manual"), shipped: t("shipped") }
   const { createAdminClient } = await import("@/lib/supabase/admin")
-  await createAdminClient().from("stores").update({ emails }).eq("id", store.id)
+  const returns_policy = String(form.get("returns") ?? "").replace(/\r/g, "").trim().slice(0, 6000) || null
+  const db = createAdminClient()
+  const { error } = await db.from("stores").update({ emails, returns_policy }).eq("id", store.id)
+  if (error) await db.from("stores").update({ emails }).eq("id", store.id)
   revalidatePath("/shop/manage/emails")
   redirect("/shop/manage/emails?ok=1")
+}
+
+// She mailed it: mark it shipped and let them know it's on its way.
+export async function markShipped(sessionId: string, form: FormData) {
+  const store = await ownerStore()
+  if (!store.stripe_account_id) return
+  const acct = { stripeAccount: store.stripe_account_id }
+  const s = stripe()
+  const tracking = String(form.get("tracking") ?? "").trim().slice(0, 80)
+  const cs = await s.checkout.sessions.retrieve(sessionId, {}, acct)
+  if (cs.payment_status === "unpaid") redirect("/shop/manage/orders?e=unpaid")
+  await s.checkout.sessions.update(sessionId, { metadata: { ...cs.metadata, shipped: new Date().toISOString().slice(0, 10), tracking } }, acct)
+  const to = cs.customer_details?.email
+  if (to) {
+    await sendEmail({
+      to,
+      subject: `Your order from ${store.name} is on its way`,
+      html: `<p>Hi${cs.customer_details?.name ? ` ${esc(cs.customer_details.name.split(" ")[0])}` : ""},</p><p>Good news: your order is on its way.${tracking ? ` Your tracking number is <b>${esc(tracking)}</b>.` : ""}</p><p>${store.emails?.shipped ? esc(store.emails.shipped).replace(/\n/g, "<br>") : "Thank you again. If anything isn't right when it arrives, just reply to this email."}</p><p>${esc(store.name)}</p>`,
+      text: `Your order is on its way.${tracking ? ` Tracking: ${tracking}.` : ""}\n\n${store.emails?.shipped ?? "If anything isn't right when it arrives, just reply to this email."}\n\n${store.name}`,
+      fromName: store.name,
+      replyTo: store.contact_email || store.owner_email || undefined,
+    })
+  }
+  revalidatePath("/shop/manage/orders")
+  redirect("/shop/manage/orders?ok=shipped")
 }
