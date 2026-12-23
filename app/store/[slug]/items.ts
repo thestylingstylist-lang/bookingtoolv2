@@ -2,7 +2,7 @@
 import { usd, type StoreProduct } from "@/lib/store"
 import type { Item } from "./store-ui"
 
-export type ShopItem = Item & { collection: string | null }
+export type ShopItem = Item & { collection: string | null; category: string | null }
 
 export function toItem(p: StoreProduct): ShopItem {
   const onSale = !!p.sale_cents && p.sale_cents < p.price_cents && p.kind !== "membership"
@@ -14,5 +14,6 @@ export function toItem(p: StoreProduct): ShopItem {
     cents: paid ? (onSale ? p.sale_cents! : p.price_cents) : 0,
     image: p.image_url, external_url: p.external_url, access: p.access ?? "paid",
     collection: p.collection ?? null,
+    category: p.category ?? null,
   }
 }
