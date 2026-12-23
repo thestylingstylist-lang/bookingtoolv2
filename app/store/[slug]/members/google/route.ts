@@ -18,6 +18,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     if (error || !data.url) { console.error("[member google]", error); return back("?e=google") }
     const go = NextResponse.redirect(data.url, 303)
     // If Google's return lands on the home page instead, this tells the site which store to finish in.
+    go.cookies.set("mb_google_next", url.searchParams.get("next") === "account" ? "account" : "members", { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 600 })
     go.cookies.set("mb_google_store", slug, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 600 })
     return go
   }
@@ -27,8 +28,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   await supabase.auth.signOut({ scope: "local" }).catch(() => null)
   if (error || !email) { console.error("[member google]", error); return back("?e=google") }
   await createAdminClient().from("store_members").upsert({ store_id: store.id, email, ...(name ? { name } : {}), last_seen: new Date().toISOString() }, { onConflict: "store_id,email" })
-  const res = back("")
+  const to = req.headers.get("cookie")?.match(/(?:^|;\s*)mb_google_next=account/) ? "account" : "members"
+  const res = NextResponse.redirect(new URL(`/store/${slug}/${to}`, req.url), 303)
   res.cookies.delete("mb_google_store")
+  res.cookies.delete("mb_google_next")
   res.cookies.set(memberCookie(slug), signToken({ s: slug, e: email, x: Date.now() + 30 * 86400000 }), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 30 * 86400 })
   return res
 }

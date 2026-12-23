@@ -9,6 +9,7 @@ import { storeBySlug, signToken, readToken, memberCookie } from "@/lib/store"
 
 type State = { error?: string; sent?: boolean; ok?: string } | null
 const db = () => createAdminClient()
+const where = (slug: string, form: FormData) => `/store/${slug}/${form.get("next") === "account" ? "account" : "members"}`
 const okEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
 
 async function origin() {
@@ -31,7 +32,7 @@ export async function memberSignIn(slug: string, _prev: State, form: FormData): 
   if (error) console.error("[member sign-in]", error)
   if (!checkPassword(pw, (data as { password_hash?: string } | null)?.password_hash)) return { error: "That email and password don't match. Try again, or use \u201cForgot password\u201d." }
   await signMemberIn(slug, email)
-  redirect(`/store/${slug}/members`)
+  redirect(where(slug, form))
 }
 
 // Create an account: one email to confirm it's really them, then they're in. After that, just the password.
@@ -47,7 +48,7 @@ export async function memberSignUp(slug: string, _prev: State, form: FormData): 
   const { data, error } = await db().from("store_members").select("password_hash").eq("store_id", store.id).eq("email", email).maybeSingle()
   if (error) { console.error("[member sign-up]", error); return { error: "Accounts aren't open yet. Please try again soon." } }
   if ((data as { password_hash?: string } | null)?.password_hash) return { error: "You already have an account. Sign in instead." }
-  const t = signToken({ s: slug, e: email, n: name, h: hashPassword(pw), x: Date.now() + 24 * 3600000 })
+  const t = signToken({ s: slug, e: email, n: name, h: hashPassword(pw), to: form.get("next") === "account" ? "account" : "members", x: Date.now() + 24 * 3600000 })
   const link = `${await origin()}/store/${slug}/members/enter?t=${encodeURIComponent(t)}`
   await sendEmail({
     to: email,
