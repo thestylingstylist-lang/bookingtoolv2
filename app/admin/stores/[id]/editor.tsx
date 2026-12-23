@@ -102,7 +102,7 @@ export default async function StoreEditor({ id, owner = false }: { id: string; o
           {[...products, null].map((p) => (
             <details key={p?.id ?? "new"} className="rounded-xl border border-neutral-200 p-4" open={!p}>
               <summary className="cursor-pointer text-sm font-medium">
-                {p ? `${p.title} · ${usd(p.price_cents)}${p.kind === "membership" ? "/month" : ""} · ${p.kind === "external" ? "Amazon" : p.kind}${p.active ? "" : " · hidden"}` : "Add a product"}
+                {p ? `${p.title} · ${p.access === "free" ? "Free" : p.access === "donation" ? "By donation" : usd(p.price_cents)}${p.kind === "membership" ? "/month" : ""} · ${p.kind === "external" ? "Amazon" : p.kind}${p.active ? "" : " · hidden"}` : "Add a product"}
               </summary>
               <form action={saveProduct.bind(null, id, p?.id ?? null)} className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className={label}>Type
@@ -112,7 +112,14 @@ export default async function StoreEditor({ id, owner = false }: { id: string; o
                     <option value="external">Sold on Amazon</option>
                   </select>
                 </label>
-                <label className={label}>Price (USD)<input name="price" defaultValue={p ? (p.price_cents / 100).toFixed(2) : ""} className={input} /></label>
+                <label className={label}>Who can open it
+                  <select name="access" defaultValue={p?.access ?? "paid"} className={input}>
+                    <option value="paid">Paid</option>
+                    <option value="donation">By donation (they choose the amount)</option>
+                    <option value="free">Free</option>
+                  </select>
+                </label>
+                <label className={label}>Price (USD, for Paid)<input name="price" defaultValue={p ? (p.price_cents / 100).toFixed(2) : ""} className={input} /></label>
                 <label className={`${label} sm:col-span-2`}>Title<input name="title" defaultValue={p?.title ?? ""} className={input} required /></label>
                 <label className={`${label} sm:col-span-2`}>Description<textarea name="description" defaultValue={p?.description ?? ""} rows={4} className={input} /></label>
                 <label className={label}>Picture link<input name="image_url" defaultValue={p?.image_url ?? ""} className={input} /><input type="file" name="image_file" accept="image/*" /></label>

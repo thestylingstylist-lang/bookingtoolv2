@@ -45,6 +45,7 @@ export type StoreProduct = {
   stripe_price_id: string | null
   active: boolean
   position: number
+  access?: "paid" | "donation" | "free" | null
 }
 
 export type StoreSession = {
@@ -139,7 +140,11 @@ export type Owned = { productIds: Set<string>; member: boolean; customerIds: str
 
 export async function ownedBy(store: Store, email: string): Promise<Owned> {
   const out: Owned = { productIds: new Set(), member: false, customerIds: [] }
-  if (!store.stripe_account_id || !email) return out
+  if (!email) return out
+  // Free things are open to anyone signed in.
+  const all = await storeProducts(store.id, true)
+  for (const p of all) if (p.access === "free" && p.active) { if (p.kind === "membership") out.member = true; else out.productIds.add(p.id) }
+  if (!store.stripe_account_id) return out
   const s = stripe()
   const acct = { stripeAccount: store.stripe_account_id }
   const products = await storeProducts(store.id, true)
@@ -149,6 +154,7 @@ export async function ownedBy(store: Store, email: string): Promise<Owned> {
   const sessions = await s.checkout.sessions.list({ customer_details: { email }, status: "complete", limit: 100 }, acct)
   for (const cs of sessions.data) {
     if (cs.payment_status !== "paid" && cs.payment_status !== "no_payment_required") continue
+    for (const id of (cs.metadata?.donated ?? "").split(",")) if (id && products.some((p) => p.id === id && p.kind === "digital")) out.productIds.add(id)
     const items = await s.checkout.sessions.listLineItems(cs.id, { limit: 100 }, acct)
     for (const li of items.data) {
       const p = li.price?.id ? byPrice.get(li.price.id) : undefined
@@ -162,7 +168,7 @@ export async function ownedBy(store: Store, email: string): Promise<Owned> {
   const memberPrices = new Set(products.filter((p) => p.kind === "membership" && p.stripe_price_id).map((p) => p.stripe_price_id!))
   for (const c of customers.data) {
     const subs = await s.subscriptions.list({ customer: c.id, status: "all", limit: 20 }, acct)
-    if (subs.data.some((sub: Stripe.Subscription) => ["active", "trialing", "past_due"].includes(sub.status) && sub.items.data.some((i) => memberPrices.has(i.price.id)))) {
+    if (subs.data.some((sub: Stripe.Subscription) => ["active", "trialing", "past_due"].includes(sub.status) && (sub.items.data.some((i) => memberPrices.has(i.price.id)) || !!sub.metadata?.membership))) {
       out.member = true
     }
   }

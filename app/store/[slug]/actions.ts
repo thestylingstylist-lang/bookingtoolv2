@@ -3,7 +3,7 @@
 import { headers } from "next/headers"
 import { stripe } from "@/lib/stripe"
 import { sendEmail } from "@/lib/email"
-import { storeBySlug, storeProducts, priceFor, ownedBy, signToken } from "@/lib/store"
+import { storeBySlug, storeProducts, priceFor, ownedBy, signToken, seenMember } from "@/lib/store"
 
 async function origin() {
   const h = await headers()
@@ -13,17 +13,26 @@ async function origin() {
 export type CheckoutStart = { ok: true; clientSecret: string; account: string } | { ok: false; error: string }
 
 // One cart, one checkout: digital products and the membership together, paid to the seller's own Stripe.
-export async function startStoreCheckout(slug: string, ids: string[], giftCents = 0): Promise<CheckoutStart> {
+export async function startStoreCheckout(slug: string, ids: string[], giftCents = 0, given: Record<string, number> = {}): Promise<CheckoutStart> {
   const store = await storeBySlug(slug)
   if (!store) return { ok: false, error: "This store isn't available." }
   if (!store.stripe_account_id) return { ok: false, error: "Checkout opens soon. Please check back shortly." }
-  const products = (await storeProducts(store.id)).filter((p) => ids.includes(p.id) && p.kind !== "external")
+  const products = (await storeProducts(store.id)).filter((p) => ids.includes(p.id) && p.kind !== "external" && p.access !== "free")
   if (!products.length) return { ok: false, error: "Your cart is empty." }
   const membership = products.filter((p) => p.kind === "membership").slice(0, 1)
   const items = [...membership, ...products.filter((p) => p.kind === "digital")]
   try {
-    const line_items: { price?: string; price_data?: { currency: string; unit_amount: number; recurring: { interval: "month" }; product_data: { name: string } }; quantity: number }[] = []
-    for (const p of items) line_items.push({ price: await priceFor(store, p), quantity: 1 })
+    const line_items: { price?: string; price_data?: { currency: string; unit_amount: number; recurring?: { interval: "month" }; product_data: { name: string } }; quantity: number }[] = []
+    const donated: string[] = []
+    for (const p of items) {
+      if (p.access === "donation") {
+        // They choose the amount: monthly for a membership, once for anything else.
+        const amt = Math.round(Number(given[p.id]) || 0)
+        if (amt < 50 || amt > 1000000) return { ok: false, error: "Enter an amount of at least $0.50 for each donation." }
+        line_items.push({ price_data: { currency: "usd", unit_amount: amt, product_data: { name: p.title }, ...(p.kind === "membership" ? { recurring: { interval: "month" as const } } : {}) } as never, quantity: 1 })
+        donated.push(p.id)
+      } else line_items.push({ price: await priceFor(store, p), quantity: 1 })
+    }
     // A monthly gift in the amount they chose, billed with the membership.
     const gift = Math.round(Number(giftCents) || 0)
     if (store.allow_gift && membership.length && gift >= 50 && gift <= 1000000) line_items.push({ price_data: { currency: "usd", unit_amount: gift, recurring: { interval: "month" }, product_data: { name: "Monthly gift" } }, quantity: 1 })
@@ -34,7 +43,8 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
         line_items,
         ...(membership.length ? {} : { customer_creation: "always" as const }),
         return_url: `${await origin()}/store/${store.slug}/thanks?session_id={CHECKOUT_SESSION_ID}`,
-        metadata: { store_id: store.id },
+        metadata: { store_id: store.id, donated: donated.join(",").slice(0, 480) },
+        ...(membership.length && membership[0].access === "donation" ? { subscription_data: { metadata: { membership: membership[0].id } } } : {}),
       },
       { stripeAccount: store.stripe_account_id },
     )
@@ -53,7 +63,9 @@ export async function sendMemberLink(slug: string, _prev: unknown, form: FormDat
   if (!store) return { sent: false, error: "This store isn't available." }
   try {
     const owned = await ownedBy(store, email)
-    if (owned.member || owned.productIds.size) {
+    const hasFree = (await storeProducts(store.id)).some((p) => p.access === "free")
+    if (hasFree && !owned.member && !owned.productIds.size) await seenMember(store.id, email)
+    if (owned.member || owned.productIds.size || hasFree) {
       const t = signToken({ s: store.slug, e: email, x: Date.now() + 30 * 60 * 1000 })
       const link = `${await origin()}/store/${store.slug}/members/enter?t=${encodeURIComponent(t)}`
       await sendEmail({

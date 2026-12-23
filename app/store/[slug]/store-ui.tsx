@@ -6,7 +6,7 @@ import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe
 import { startStoreCheckout } from "./actions"
 import { DorraineStory, DORRAINE_CSS } from "./dorraine"
 
-export type Item = { id: string; kind: "digital" | "membership" | "external"; title: string; description: string | null; price: string; cents: number; image: string | null; external_url: string | null }
+export type Item = { id: string; kind: "digital" | "membership" | "external"; title: string; description: string | null; price: string; cents: number; image: string | null; external_url: string | null; access?: "paid" | "donation" | "free" | null }
 type StoreInfo = { slug: string; name: string; intro: string | null; logo: string | null; banner: string | null; heroTitle: string | null; heroSubtitle: string | null; quote: string | null; quoteBy: string | null; email: string | null; front: string | null; tagline: string | null }
 
 // The cart lives in this browser, per store.
@@ -63,9 +63,11 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
   const all = useMemo(() => [...(membership ? [membership] : []), ...items], [membership, items])
   const inCart = all.filter((i) => ids.includes(i.id))
   const [giftAmt, setGiftAmt] = useState("")
+  const [gave, setGave] = useState<Record<string, string>>({})
+  const given = Object.fromEntries(Object.entries(gave).map(([k, v]) => [k, Math.round((parseFloat(v) || 0) * 100)]))
   const canGift = gift && inCart.some((i) => i.kind === "membership")
   const giftCents = canGift ? Math.round((parseFloat(giftAmt) || 0) * 100) : 0
-  const total = inCart.reduce((a, i) => a + i.cents, 0) + giftCents
+  const total = inCart.reduce((a, i) => a + (i.access === "donation" ? given[i.id] ?? 0 : i.cents), 0) + giftCents
 
   useEffect(() => {
     if (!store.banner) return
@@ -76,6 +78,7 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
   }, [store.banner])
 
   const add = (i: Item) => {
+    if (i.access === "free") { window.location.href = `/store/${slug}/members?get=${i.id}`; return }
     let next = ids.includes(i.id) ? ids : [...ids, i.id]
     if (i.kind === "membership") next = next.filter((x) => x === i.id || all.find((a) => a.id === x)?.kind !== "membership")
     save(next)
@@ -87,7 +90,8 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
     setErr("")
     setBusy(true)
     if (giftCents > 0 && giftCents < 50) { setBusy(false); return setErr("A monthly gift needs to be at least $0.50.") }
-    const r = await startStoreCheckout(slug, inCart.map((i) => i.id), giftCents)
+    if (inCart.some((i) => i.access === "donation" && (given[i.id] ?? 0) < 50)) { setBusy(false); return setErr("Enter an amount of at least $0.50 for each donation.") }
+    const r = await startStoreCheckout(slug, inCart.map((i) => i.id), giftCents, given)
     setBusy(false)
     if (!r.ok) return setErr(r.error)
     setCheckout({ secret: r.clientSecret, account: r.account })
@@ -254,7 +258,8 @@ export function StoreFront({ store, items, membership, membershipIntro, stripeKe
                 {inCart.map((i) => (
                   <div key={i.id} className="line-it">
                     {i.image ? <img src={i.image} alt="" /> : <span className="ph" />}
-                    <div><b>{i.title}</b><small>{i.kind === "membership" ? `${i.price} / month` : `${i.price} · instant download`}</small></div>
+                    <div><b>{i.title}</b><small>{i.access === "donation" ? (i.kind === "membership" ? "Your amount, monthly" : "Your amount") : i.kind === "membership" ? `${i.price} / month` : `${i.price} · instant download`}</small>
+                      {i.access === "donation" && <span className="gift-in" style={{ marginTop: 8, width: 120 }}>$<input inputMode="decimal" value={gave[i.id] ?? ""} onChange={(e) => setGave({ ...gave, [i.id]: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="0" aria-label={`Your amount for ${i.title}`} /></span>}</div>
                     <button onClick={() => remove(i.id)}>Remove</button>
                   </div>
                 ))}

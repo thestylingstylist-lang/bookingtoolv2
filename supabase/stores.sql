@@ -116,3 +116,4 @@ alter table stores add column if not exists live_url text;
 alter table stores add column if not exists live_since timestamptz;
 alter table stores add column if not exists allow_gift boolean default false;
 alter table stores add column if not exists page jsonb;
+alter table store_products add column if not exists access text not null default 'paid';

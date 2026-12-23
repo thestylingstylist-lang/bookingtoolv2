@@ -24,7 +24,7 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
   const store = await storeBySlug((await params).slug)
   if (!store) notFound()
   const products = await storeProducts(store.id)
-  const toItem = (p: (typeof products)[number]): Item => ({ id: p.id, kind: p.kind, title: p.title, description: p.description, price: usd(p.price_cents), cents: p.price_cents, image: p.image_url, external_url: p.external_url })
+  const toItem = (p: (typeof products)[number]): Item => ({ id: p.id, kind: p.kind, title: p.title, description: p.description, price: p.access === "free" ? "Free" : p.access === "donation" ? "By donation" : usd(p.price_cents), cents: p.access === "paid" || !p.access ? p.price_cents : 0, image: p.image_url, external_url: p.external_url, access: p.access ?? "paid" })
   const membership = products.find((p) => p.kind === "membership")
   return (
     <div className="st">
