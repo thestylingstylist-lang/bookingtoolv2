@@ -83,6 +83,7 @@ export async function saveProduct(storeId: string, productId: string | null, for
     external_url: S(form, "external_url") || null,
     active: form.get("active") === "on",
     position: parseInt(S(form, "position")) || 0,
+    access: ["paid", "donation", "free"].includes(S(form, "access")) ? S(form, "access") : "paid",
   }
   const img = await uploadImage(storeId, form.get("image_file") as File | null)
   if (img) row.image_url = img

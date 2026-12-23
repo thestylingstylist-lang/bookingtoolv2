@@ -64,7 +64,7 @@ export function DorraineStory({ membership, items, add, label, t }: { membership
               <div className="ds-ph">{i.image ? <img src={i.image} alt={i.title} loading="lazy" /> : null}</div>
               <h3>{i.title}</h3>
               <p>{i.price}</p>
-              {i.kind === "digital" ? <button onClick={() => add(i)}>{label(i)}</button> : i.external_url ? <a href={i.external_url} target="_blank" rel="noreferrer">Buy on Amazon</a> : null}
+              {i.kind === "digital" ? <button onClick={() => add(i)}>{i.access === "free" ? "Get it free" : label(i)}</button> : i.external_url ? <a href={i.external_url} target="_blank" rel="noreferrer">Buy on Amazon</a> : null}
             </article>
           ))}
         </div>
