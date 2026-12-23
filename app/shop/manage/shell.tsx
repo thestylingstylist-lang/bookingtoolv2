@@ -11,13 +11,14 @@ const ICON: Record<string, React.ReactNode> = {
   community: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.1.7 3.5 2.8 3.5 5.7" /></>,
   booking: <><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
   settings: <><circle cx="12" cy="12" r="3" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></>,
+  design: <><path d="M4 20c4-1 5-3 5-6l7-9 3 3-9 7c-3 0-5 1-6 5z" /><circle cx="17.5" cy="6.5" r=".6" /></>,
   out: <><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10" /></>,
 }
 const Icon = ({ k }: { k: string }) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">{ICON[k]}</svg>
 )
-const SHOP = ["/orders", "/products", "/customers", "/page"].map((x) => P + x)
-const BOOK = ["/calendar", "/sessions"].map((x) => P + x)
+const SHOP = ["/orders", "/products", "/customers"].map((x) => P + x)
+const BOOK = ["/calendar", "/sessions", "/clients"].map((x) => P + x)
 
 export default function ShopShell({ name, slug, logo, children }: { name: string; slug: string; logo: string | null; children: React.ReactNode }) {
   const path = usePathname()
@@ -45,6 +46,7 @@ export default function ShopShell({ name, slug, logo, children }: { name: string
         </div>}
         {row(`${P}/community`, "Community", "community", path.startsWith(`${P}/community`))}
         {row(`${P}/calendar`, "Booking", "booking", under(BOOK))}
+        {row(`${P}/page`, "Design", "design", path.startsWith(`${P}/page`))}
       </nav>
       {/* Settings belongs to her account, so it sits down here with it, away from the shop. */}
       <div className="mb-2">{row(`${P}/settings`, "Settings", "settings", path.startsWith(`${P}/settings`))}</div>
