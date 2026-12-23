@@ -18,7 +18,7 @@ export default function MemberShell({ slug, name, logo, on, member, who, childre
         </div>
         <span className="mb-k">Members</span>
         <nav>
-          {link("library", `${base}/members`, "Library")}
+          {link("library", member ? `${base}/members?library=1` : `${base}/members`, member ? "Library" : "Join")}
           {member && link("community", `${base}/community`, "Community")}
           {link("account", `${base}/members/account`, "Account")}
         </nav>

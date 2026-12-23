@@ -1,23 +1,27 @@
 // The members' area: sign in or create an account, then the library of everything they have.
 import type { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { cookies } from "next/headers"
 import { formatInTimeZone } from "date-fns-tz"
 import { storeBySlug, storeProducts, storeSessions, readToken, memberCookie, ownedBy, seenMember, storeMember, usd } from "@/lib/store"
 import { pageText } from "@/lib/page-content"
 import MemberShell from "./shell"
 import SignInPage from "./signin-page"
+import { whoIs } from "../community/data"
 
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = { title: "Members", robots: { index: false } }
 
 const when = (iso: string) => formatInTimeZone(new Date(iso), "America/New_York", "EEE, MMM d · h:mm a 'ET'")
 
-export default async function Members({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ welcome?: string; expired?: string; get?: string; e?: string; join?: string }> }) {
+export default async function Members({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ welcome?: string; expired?: string; get?: string; e?: string; join?: string; library?: string }> }) {
   const { slug } = await params
   const sp = await searchParams
   const store = await storeBySlug(slug)
   if (!store) notFound()
+  // The store's owner (and Marvberry admins) go straight into the community they host.
+  const host = await whoIs(store)
+  if (host?.isOwner && !sp.library) redirect(`/store/${slug}/community`)
   const me = readToken<{ s: string; e: string; x: number }>((await cookies()).get(memberCookie(slug))?.value)
   const signedIn = me && me.s === slug ? me.e : null
   const page = pageText(store.page)
@@ -31,6 +35,8 @@ export default async function Members({ params, searchParams }: { params: Promis
 
   const [products, sessions, owned, mine] = await Promise.all([storeProducts(store.id, true), storeSessions(store.id), ownedBy(store, signedIn), storeMember(store.id, signedIn)])
   await seenMember(store.id, signedIn)
+  // Members walk straight into the community; the Library is one tap away in the menu.
+  if (owned.member && !sp.library) redirect(`/store/${slug}/community`)
   const membership = products.find((p) => p.kind === "membership" && p.active)
   const now = Date.now()
   const upcoming = sessions.filter((s) => !s.starts_at || new Date(s.starts_at).getTime() > now - 2 * 3600000)
@@ -46,6 +52,25 @@ export default async function Members({ params, searchParams }: { params: Promis
   ]
   const yours = items.filter((i) => i.open).length
   const first = (mine?.name ?? "").trim().split(/\s+/)[0]
+
+  // Not a member yet: no product grid here (that's the shop). Just an invitation to join.
+  if (!owned.member) {
+    return (
+      <MemberShell slug={slug} name={store.name} logo={store.logo_url} on="library" member={false} who={mine?.name || signedIn}>
+        <div className="nm">
+          <div className="nm-ph">{(membership?.image_url ?? photo) ? <img src={(membership?.image_url ?? photo)!} alt="" /> : null}</div>
+          <div className="nm-tx">
+            <span className="k">Members</span>
+            <h1 className="serif">You&rsquo;re not a member yet.</h1>
+            <p className="mute">{membership ? `Join ${membership.title} to step inside: the community, her live sessions and everything shared with members.` : "Membership opens soon."}</p>
+            {membership && <a className="dark" href={`/store/${slug}/shop/${membership.id}`}>Join{membership.access === "paid" || !membership.access ? ` · ${price(membership)}` : ""}</a>}
+            <p className="mute" style={{ fontSize: 13, marginTop: 26 }}>Looking for something you bought? <a href={`/store/${slug}/account`} style={{ color: "var(--ink)", borderBottom: "1px solid var(--ink)" }}>It&rsquo;s in your account</a>.</p>
+          </div>
+        </div>
+        <style>{`.nm{display:grid;grid-template-columns:minmax(0,420px) minmax(0,480px);gap:clamp(32px,5vw,72px);align-items:center;min-height:70vh}.nm-ph{aspect-ratio:4/5;background:#E7E4DE;overflow:hidden}.nm-ph img{width:100%;height:100%;object-fit:cover;display:block}.nm-tx h1{font-size:clamp(36px,3.8vw,52px);line-height:1.05;margin:12px 0 14px}.nm-tx p{margin:0 0 28px}@media(max-width:860px){.nm{grid-template-columns:1fr;min-height:0}}`}</style>
+      </MemberShell>
+    )
+  }
 
   return (
     <MemberShell slug={slug} name={store.name} logo={store.logo_url} on="library" member={owned.member} who={mine?.name || signedIn}>
