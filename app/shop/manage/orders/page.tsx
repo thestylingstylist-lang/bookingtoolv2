@@ -86,11 +86,12 @@ function Table({ rows, empty, refundable }: { rows: Order[]; empty: string; refu
 
 // Every movement of money: sales in, refunds out, Stripe's fee, and payouts to her bank.
 async function Money({ store }: { store: { stripe_account_id: string | null } }) {
-  let rows: { id: string; when: Date; what: string; amount: number; fee: number; net: number }[] = []
+  let rows: { id: string; when: Date; what: string; amount: number; fee: number; net: number; payout?: boolean }[] = []
   try {
     const list = await stripe().balanceTransactions.list({ limit: 50 }, { stripeAccount: store.stripe_account_id! })
     const NAME: Record<string, string> = { charge: "Sale", payment: "Sale", refund: "Refund", payment_refund: "Refund", payout: "Paid to your bank", stripe_fee: "Stripe fee", adjustment: "Adjustment" }
-    rows = list.data.map((t) => ({ id: t.id, when: new Date(t.created * 1000), what: NAME[t.type] ?? t.type.replace(/_/g, " "), amount: t.amount, fee: t.fee, net: t.net }))
+    // A payout leaves her Stripe balance for her bank: it's her money arriving, so show it as money in, not a loss.
+    rows = list.data.map((t) => { const out = t.type === "payout"; return { id: t.id, when: new Date(t.created * 1000), what: NAME[t.type] ?? t.type.replace(/_/g, " "), amount: out ? -t.amount : t.amount, fee: t.fee, net: out ? -t.net : t.net, payout: out } })
   } catch (e) { console.error("[transactions]", e) }
   const money = (c: number) => `${c < 0 ? "−" : ""}${usd(Math.abs(c))}`
   return (
@@ -104,7 +105,7 @@ async function Money({ store }: { store: { stripe_account_id: string | null } })
             <span className="font-medium">{r.what}</span>
             <span>{money(r.amount)}</span>
             <span className="text-lxsoft">{r.fee ? money(-r.fee) : "—"}</span>
-            <span className={r.net < 0 ? "text-lxsoft" : ""}>{money(r.net)}</span>
+            <span className={r.net < 0 ? "text-lxsoft" : ""}>{r.payout ? `${money(r.net)} to your bank` : money(r.net)}</span>
           </div>
         ))}
       </div>
