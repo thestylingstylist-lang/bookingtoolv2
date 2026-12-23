@@ -4,10 +4,11 @@ import { recentOrders, abandonedCarts, type Order } from "../overview"
 import { ownerStore } from "../owner"
 import Frame, { panel, hint } from "../frame"
 import { shopTabs } from "../tabs"
+import Manual from "./manual"
 
 const V = ["all", "drafts", "labels", "abandoned"] as const
 
-export default async function Orders({ searchParams }: { searchParams: Promise<{ v?: string }> }) {
+export default async function Orders({ searchParams }: { searchParams: Promise<{ v?: string; ok?: string; e?: string }> }) {
   const store = await ownerStore()
   const v = (V as readonly string[]).includes((await searchParams).v ?? "") ? (await searchParams).v! : "all"
   const [orders, carts] = await Promise.all([v === "all" ? recentOrders(store, 50) : Promise.resolve(null), abandonedCarts(store)])
@@ -20,9 +21,9 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
   ]
   const list = v === "all" ? orders : v === "abandoned" ? carts : []
   return (
-    <Frame kicker="Shop" title="Orders" tabs={shopTabs("Orders")} pills={pills}>
+    <Frame kicker="Shop" title="Orders" tabs={shopTabs("Orders")} pills={pills} action={v !== "drafts" ? <a href="?v=drafts" className="inline-flex rounded-full bg-lxink px-5 py-2.5 text-[13.5px] text-white no-underline">+ Put in an order</a> : undefined}>
       {v === "drafts" ? (
-        <div className={panel}><p className="m-0 font-lux text-[22px]">No manual orders</p><p className={hint + " mt-1"}>A manual order is one you put in yourself, like a sale at an event or a gift you&rsquo;re sending. It waits here until it&rsquo;s paid.</p></div>
+        <Manual store={store} ok={(await searchParams).ok} e={(await searchParams).e} />
       ) : v === "labels" ? (
         <div className={panel}><p className="m-0 font-lux text-[22px]">No shipping labels</p><p className={hint + " mt-1"}>When you sell something you mail yourself, its label shows here. Downloads, memberships and books on Amazon never need one.</p></div>
       ) : !store.stripe_account_id ? (

@@ -127,3 +127,5 @@ alter table store_products add column if not exists low_stock_at int;
 alter table store_products add column if not exists barcode text;
 alter table store_products add column if not exists location text;
 alter table store_products add column if not exists variants jsonb;
+create table if not exists store_clients (id uuid primary key default gen_random_uuid(), store_id uuid not null references stores(id) on delete cascade, name text not null, email text, phone text, notes text, created_at timestamptz not null default now());
+alter table store_clients enable row level security;
