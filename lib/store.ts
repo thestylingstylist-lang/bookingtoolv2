@@ -46,6 +46,11 @@ export type StoreProduct = {
   active: boolean
   position: number
   access?: "paid" | "donation" | "free" | null
+  stock?: number | null
+  collection?: string | null
+  category?: string | null
+  vendor?: string | null
+  sku?: string | null
 }
 
 export type StoreSession = {

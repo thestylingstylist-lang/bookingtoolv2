@@ -117,3 +117,8 @@ alter table stores add column if not exists live_since timestamptz;
 alter table stores add column if not exists allow_gift boolean default false;
 alter table stores add column if not exists page jsonb;
 alter table store_products add column if not exists access text not null default 'paid';
+alter table store_products add column if not exists stock int;
+alter table store_products add column if not exists collection text;
+alter table store_products add column if not exists category text;
+alter table store_products add column if not exists vendor text;
+alter table store_products add column if not exists sku text;

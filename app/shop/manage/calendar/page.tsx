@@ -25,7 +25,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
   ]
   return (
     <Frame kicker="Booking" title="Calendar" tabs={bookingTabs("Calendar")} pills={pills} action={<a href="/shop/manage/sessions" className="inline-flex rounded-full bg-lxink px-5 py-2.5 text-[13.5px] text-white no-underline">+ Add a session</a>}>
-      <div className={panel + " px-2 py-2 sm:px-3"}><WeekView monday={monday} todayKey={todayKey} now={now} tz={TZ} items={items} due={[]} weekdays={[1, 2, 3, 4, 5, 6, 7]} dayStart={9} dayEnd={18} /></div>
+      <div className={panel + " px-2 py-2 sm:px-3"}><WeekView monday={monday} todayKey={todayKey} now={now} tz={TZ} items={items} due={[]} weekdays={[1, 2, 3, 4, 5, 6, 7]} dayStart={9} dayEnd={18} legend={false} /></div>
     </Frame>
   )
 }

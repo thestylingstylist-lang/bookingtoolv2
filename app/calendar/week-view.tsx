@@ -28,6 +28,7 @@ export default function WeekView({
   weekdays,
   dayStart,
   dayEnd,
+  legend = true,
 }: {
   monday: string
   todayKey: string
@@ -38,6 +39,7 @@ export default function WeekView({
   weekdays: number[]
   dayStart: number
   dayEnd: number
+  legend?: boolean
 }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
   const keyOf = (d: Date) => formatInTimeZone(d, tz, "yyyy-MM-dd")
@@ -187,13 +189,13 @@ export default function WeekView({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-[12.5px] text-lxsoft">
+      {legend && <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-[12.5px] text-lxsoft">
         <span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full" style={{ background: CONSULT_COLOR }} />Consultation</span>
         {EVENT_KINDS.map((k) => (
           <span key={k.key} className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full" style={{ background: k.color }} />{k.label}</span>
         ))}
         <span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-[3px] border border-[#cfcbc5] bg-[#eceae7]" />Outside your hours</span>
-      </div>
+      </div>}
     </div>
   )
 }
