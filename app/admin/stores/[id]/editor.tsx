@@ -11,7 +11,8 @@ const label = "grid gap-1 text-xs font-medium text-neutral-600"
 const card = "rounded-2xl bg-white/85 p-6 shadow-sm"
 
 // One editor for a store, used by the Marvberry team and by the shop owner.
-export default async function StoreEditor({ id, owner = false }: { id: string; owner?: boolean }) {
+export default async function StoreEditor({ id, owner = false, part = "all" }: { id: string; owner?: boolean; part?: "all" | "settings" | "page" | "products" | "sessions" }) {
+  const show = (k: string) => part === "all" || part === k
   const store = await storeById(id)
   if (!store) notFound()
   const [products, sessions] = await Promise.all([storeProducts(id, true), storeSessions(id)])
@@ -19,12 +20,13 @@ export default async function StoreEditor({ id, owner = false }: { id: string; o
   const connect = `https://www.marvberry.com/api/stripe/connect/start?t=${encodeURIComponent(signToken({ st: id, x: Date.now() + 14 * 86400000 }))}`
 
   return (
-    <main className="relative mx-auto max-w-5xl space-y-8 px-6 py-10">
-      <div className="flex items-center justify-between">
+    <main className={owner ? "relative w-full space-y-8" : "relative mx-auto max-w-5xl space-y-8 px-6 py-10"}>
+      {!owner && <div className="flex items-center justify-between">
         <h1 className="text-3xl font-semibold tracking-tight">{store.name}</h1>
         <Link href={`/store/${store.slug}`} className="text-sm underline" target="_blank">Open the store</Link>
-      </div>
+      </div>}
 
+{show("settings") && (
       <section className={card}>
         <h2 className="text-lg font-semibold">Payments</h2>
         {store.stripe_account_id ? (
@@ -36,7 +38,9 @@ export default async function StoreEditor({ id, owner = false }: { id: string; o
           </div>
         )}
       </section>
+      )}
 
+{show("settings") && (
       <section className={card}>
         <h2 className="text-lg font-semibold">Store details</h2>
         <form action={saveStore.bind(null, id)} className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -44,6 +48,7 @@ export default async function StoreEditor({ id, owner = false }: { id: string; o
           <label className={label}>Store email (order notices; customer replies go here)<input name="contact_email" defaultValue={store.contact_email ?? ""} className={input} /></label>
           <label className={`${label} sm:col-span-2`}>Welcome text<textarea name="intro" defaultValue={store.intro ?? ""} rows={6} className={input} /></label>
           <label className={`${label} sm:col-span-2`}>Membership text<textarea name="membership_intro" defaultValue={store.membership_intro ?? ""} rows={3} className={input} /></label>
+          <label className={label}>Your Zoom link for going live<input name="live_url" defaultValue={store.live_url ?? ""} placeholder="https://zoom.us/j/…" className={input} /></label>
           <label className={label}>Booking page link<input name="booking_url" defaultValue={store.booking_url ?? ""} placeholder="https://www.marvberry.com/book/…" className={input} /></label>
           <label className={label}>{owner ? "Your sign-in email" : "Owner\u2019s sign-in email"}<input name="owner_email" type="email" defaultValue={store.owner_email ?? ""} className={input} /></label>
           <label className={label}>Type the sign-in email again<input name="owner_email_again" type="email" placeholder="Only if you're changing it" className={input} /></label>
@@ -61,8 +66,9 @@ export default async function StoreEditor({ id, owner = false }: { id: string; o
           <button className="w-fit rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white sm:col-span-2">Save details</button>
         </form>
       </section>
+      )}
 
-      {store.slug === "dorraine-ministry" && (
+      {show("page") && store.slug === "dorraine-ministry" && (
         <section className={card}>
           <h2 className="text-lg font-semibold">Your page</h2>
           <p className="mt-1 text-sm text-neutral-600">Change the words and photos on your store. Leave a box empty to go back to the original.</p>
@@ -96,6 +102,7 @@ export default async function StoreEditor({ id, owner = false }: { id: string; o
         </section>
       )}
 
+{show("products") && (
       <section className={card}>
         <h2 className="text-lg font-semibold">Products</h2>
         <p className="mt-1 text-sm text-neutral-500">Digital: bought in the cart, downloaded right away. Membership: monthly, in the same cart. Amazon: a &ldquo;Buy on Amazon&rdquo; button.</p>
@@ -139,7 +146,9 @@ export default async function StoreEditor({ id, owner = false }: { id: string; o
           ))}
         </div>
       </section>
+      )}
 
+{show("sessions") && (
       <section className={card}>
         <h2 className="text-lg font-semibold">Live sessions (members only)</h2>
         <div className="mt-4 space-y-4">
@@ -164,6 +173,7 @@ export default async function StoreEditor({ id, owner = false }: { id: string; o
           ))}
         </div>
       </section>
+      )}
     </main>
   )
 }
