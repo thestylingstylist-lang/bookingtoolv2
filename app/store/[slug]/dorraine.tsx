@@ -115,7 +115,7 @@ export const DORRAINE_CSS = String.raw`
 .st .ds-enc-copy{position:absolute;right:6vw;bottom:9%;width:min(440px,40%);text-align:center}
 .st .ds-enc .ds-script{color:#F7F0E4;font-size:clamp(30px,2.6vw,40px);text-shadow:0 1px 14px rgba(30,20,10,.45)}
 .st .ds-enc .ds-mono{color:#F7F0E4;text-align:left;font-size:14px;text-shadow:0 1px 10px rgba(30,20,10,.6)}
-@media(min-width:700px){.st .ds-split{position:sticky;top:0;z-index:1}.st .ds-royal{box-shadow:0 -24px 60px rgba(30,20,10,.18)}}
+@media(min-width:700px){.st .ds-split{position:sticky;top:0;z-index:1}.st .ds-res,.st .ds-enc,.st .foot{position:relative;z-index:2}.st .ds-royal{box-shadow:0 -24px 60px rgba(30,20,10,.18)}}
 @media(max-width:699px){
   .st .ds-intro{padding:70px 22px 110px}.st .ds-intro p{font-size:14px}
   .st .ds-split{grid-template-columns:1fr;padding:0}.st .ds-copy{padding:44px 24px 60px}
