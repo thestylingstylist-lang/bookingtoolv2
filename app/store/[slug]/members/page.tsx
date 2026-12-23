@@ -24,8 +24,9 @@ export default async function Members({ params, searchParams }: { params: Promis
   const photo = (slug === "dorraine-ministry" ? page.royal_photo : null) || store.banner_url
 
   if (!signedIn) {
-    const note = sp.expired ? "That link has expired. Sign in, or ask for a new link." : sp.e === "google" ? "Google sign-in didn't go through. Please try again, or use your email." : sp.get ? "Sign in or create a free account, and your free download is waiting inside." : undefined
-    return <SignInPage slug={slug} name={store.name} logo={store.logo_url} photo={photo} next="members" title="Welcome." line={`Your members’ area with ${store.name}.`} note={note} startOn={sp.join || sp.get ? "up" : "in"} />
+    const note = sp.expired ? "That link has expired. Sign in, or ask for a new link." : sp.e === "google" ? "Google sign-in didn't go through. Please try again, or use your email." : undefined
+    const club = (await storeProducts(store.id)).find((p) => p.kind === "membership")
+    return <SignInPage join={club ? `/store/${slug}/shop/${club.id}` : `/store/${slug}/shop`} slug={slug} name={store.name} logo={store.logo_url} photo={photo} next="members" title="Welcome." line={`Your members’ area with ${store.name}.`} note={note} />
   }
 
   const [products, sessions, owned, mine] = await Promise.all([storeProducts(store.id, true), storeSessions(store.id), ownedBy(store, signedIn), storeMember(store.id, signedIn)])

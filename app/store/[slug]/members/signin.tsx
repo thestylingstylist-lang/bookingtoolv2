@@ -5,17 +5,20 @@ import { memberSignIn, memberSignUp } from "./actions"
 import { sendMemberLink } from "../actions"
 
 // Sign in or create an account: password, or Continue with Google. The email link is only for a forgotten password.
-export default function SignIn({ slug, note, startOn = "in", next = "members" }: { slug: string; note?: string; startOn?: "in" | "up"; next?: "members" | "account" }) {
+export default function SignIn({ slug, note, startOn = "in", next = "members", join }: { slug: string; note?: string; startOn?: "in" | "up"; next?: "members" | "account"; join?: string }) {
   const [tab, setTab] = useState<"in" | "up" | "forgot">(startOn)
   const [inState, signIn, inBusy] = useActionState(memberSignIn.bind(null, slug), null)
   const [upState, signUp, upBusy] = useActionState(memberSignUp.bind(null, slug), null)
   const [fState, forgot, fBusy] = useActionState(sendMemberLink.bind(null, slug), null)
   return (
     <div className="si">
-      <div className="si-tabs" role="tablist">
-        <button role="tab" aria-selected={tab === "in"} onClick={() => setTab("in")}>Sign in</button>
-        <button role="tab" aria-selected={tab === "up"} onClick={() => setTab("up")}>Create an account</button>
-      </div>
+      {/* Members only sign in: membership is paid, so new members join at checkout. */}
+      {!join && (
+        <div className="si-tabs" role="tablist">
+          <button role="tab" aria-selected={tab === "in"} onClick={() => setTab("in")}>Sign in</button>
+          <button role="tab" aria-selected={tab === "up"} onClick={() => setTab("up")}>Create an account</button>
+        </div>
+      )}
       {note && <p className="mute" style={{ margin: "0 0 6px" }}>{note}</p>}
       {tab === "in" && (
         <form action={signIn} key="in">
@@ -24,7 +27,7 @@ export default function SignIn({ slug, note, startOn = "in", next = "members" }:
           <label className="f"><span>Password</span><input className="fld" type="password" name="password" autoComplete="current-password" required /></label>
           {inState?.error && <p className="err">{inState.error}</p>}
           <button className="dark si-go" disabled={inBusy}>{inBusy ? "Signing in…" : "Sign in"}</button>
-          <button type="button" className="si-link" onClick={() => setTab("forgot")}>Forgot password?</button>
+          <button type="button" className="si-link" onClick={() => setTab("forgot")}>{join ? "First time here, or forgot your password?" : "Forgot password?"}</button>
         </form>
       )}
       {tab === "up" && (upState?.sent ? (
@@ -50,6 +53,7 @@ export default function SignIn({ slug, note, startOn = "in", next = "members" }:
           <button type="button" className="si-link" onClick={() => setTab("in")}>&larr; Back to sign in</button>
         </form>
       ))}
+      {join && tab === "in" && <p className="si-join">Not a member yet? <a href={join}>Join the community &rarr;</a></p>}
       {tab !== "forgot" && (
         <>
           <div className="si-or"><span>or</span></div>
