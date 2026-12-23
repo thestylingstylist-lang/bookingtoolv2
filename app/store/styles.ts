@@ -12,7 +12,9 @@ export const STORE_CSS = String.raw`
 .st .top{position:fixed;top:0;left:0;right:0;z-index:30;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;height:80px;padding:0 max(3vw,16px);color:var(--cream);transition:background .4s,color .4s,box-shadow .4s}
 .st .top.solid{background:rgba(242,236,225,.94);backdrop-filter:blur(10px);color:var(--ink);box-shadow:0 1px 0 var(--line)}
 .st .top nav{position:relative;display:flex;gap:10px;align-items:center}
-.st .top nav.r{justify-content:flex-end}
+.st .top nav.r{justify-content:flex-end;align-items:center}
+.st .top .mlink{font:400 11px var(--sans);letter-spacing:.22em;text-transform:uppercase;color:inherit;text-decoration:none;margin-right:10px;padding:14px 4px}
+@media(max-width:520px){.st .top .mlink{display:none}}
 .st .top .ic{display:inline-grid;place-items:center;width:44px;height:44px;background:none;border:0;color:inherit;cursor:pointer;text-decoration:none;position:relative}
 .st .top .bag i{position:absolute;top:6px;right:4px;min-width:16px;height:16px;border-radius:8px;background:var(--peach);color:#2A211A;font:500 10px/16px var(--sans);font-style:normal}
 .st .top .menu{position:absolute;top:54px;left:0;min-width:220px;padding:14px 0;background:var(--paper);box-shadow:0 20px 50px rgba(40,33,26,.18);display:flex;flex-direction:column}
