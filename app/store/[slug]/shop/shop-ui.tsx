@@ -50,12 +50,32 @@ export default function ShopUI({ slug, name, logo, items, gift, tax, ready, sign
             <span className="k">{groupOf(product)}</span>
             <h1>{product.title}</h1>
             <p className="sh-price">{product.was && <s>{product.was}</s>}{product.price}</p>
-            {product.description && <p className="sh-desc">{product.description}</p>}
+            {product.description && <p className="sh-desc">{product.description.split(/(?<=[.!?])\s/)[0]}</p>}
             <button className="sh-buy" onClick={() => buy(product)}>{action(product)}</button>
             <p className="sh-note">{product.kind === "external" ? "Printed and shipped by Amazon." : product.kind === "membership" ? "Renews monthly. Cancel anytime from your account." : "Yours to download the moment you pay."}</p>
           </div>
         </main>
-      ) : (
+      ) : null}
+      {product && (
+        <section className="sh-det">
+          <div>
+            <span className="k">Description</span>
+            <p>{product.description || "Details coming soon."}</p>
+          </div>
+          <div>
+            <span className="k">Product details</span>
+            <dl>
+              <div><dt>Type</dt><dd>{product.kind === "membership" ? "Monthly membership" : product.kind === "external" ? "Printed book" : "Digital download"}</dd></div>
+              {product.category && <div><dt>Category</dt><dd>{product.category}</dd></div>}
+              {groupOf(product) !== kindOf(product) && <div><dt>Collection</dt><dd>{groupOf(product)}</dd></div>}
+              <div><dt>Price</dt><dd>{product.price}</dd></div>
+              <div><dt>Delivery</dt><dd>{product.kind === "external" ? "Printed and shipped by Amazon" : product.kind === "membership" ? "Instant access to the members’ area" : "Instant download after you pay"}</dd></div>
+              {product.kind === "membership" && <div><dt>Billing</dt><dd>Renews monthly. Cancel anytime.</dd></div>}
+            </dl>
+          </div>
+        </section>
+      )}
+      {product ? null : (
         <main className="sh-main">
           <aside className="sh-cats">
             <span className="k">Shop</span>
@@ -74,6 +94,7 @@ export default function ShopUI({ slug, name, logo, items, gift, tax, ready, sign
           </div>
         </main>
       )}
+      <footer className="sh-foot"><a href={`${base}/returns`}>Terms, returns &amp; refunds</a></footer>
       {bag.sheet}
       <AccountPanel slug={slug} open={acct} close={() => setAcct(false)} />
       <AccountPanel slug={slug} open={mem} close={() => setMem(false)} members photo={items.find((i) => i.kind === "membership")?.image ?? null} join={(() => { const m = items.find((i) => i.kind === "membership"); return m ? `${base}/shop/${m.id}` : `${base}/shop` })()} />
@@ -123,6 +144,16 @@ html,body{margin:0;background:#F3F2EF}
 .sh-price{font-size:15px;margin:0 0 22px}
 .sh-desc{color:#5D5953;line-height:1.7;margin:0 0 30px;white-space:pre-line}
 .sh-buy{border:0;background:var(--ink);color:#fff;padding:17px 44px;font:500 11.5px Jost,system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;cursor:pointer}
+.sh-det{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);padding:clamp(48px,6vw,96px) clamp(24px,6vw,96px) 80px;border-top:1px solid #DDDAD3}
+.sh-det p{margin:16px 0 0;max-width:640px;line-height:1.8;color:#5D5953;white-space:pre-line}
+.sh-det dl{margin:16px 0 0}
+.sh-det dl div{display:flex;justify-content:space-between;gap:20px;padding:12px 0;border-top:1px solid #DDDAD3}
+.sh-det dl div:last-child{border-bottom:1px solid #DDDAD3}
+.sh-det dt{color:var(--mute)}
+.sh-det dd{margin:0;text-align:right}
+@media(max-width:860px){.sh-det{grid-template-columns:1fr}}
+.sh-foot{padding:0 clamp(20px,4vw,56px) 36px;text-align:center;font-size:11px;letter-spacing:.06em;color:#A39E95}
+.sh-foot a:hover{color:var(--ink)}
 .sh-note{font-size:12.5px;color:var(--mute);margin:14px 0 0}
 @media (max-width:860px){
   .sh-main{grid-template-columns:1fr;padding-top:10px}
