@@ -14,6 +14,7 @@ export default function ShopUI({ slug, name, logo, items, gift, tax, ready, sign
   const [acct, setAcct] = useState(false)
   const [cat, setCat] = useState("All")
   const [menu, setMenu] = useState(false)
+  const [mem, setMem] = useState(false)
   const base = `/store/${slug}`
   // Categories: her collections if she named them, otherwise by kind.
   const groupOf = (i: ShopItem) => i.collection?.trim() || kindOf(i)
@@ -29,7 +30,7 @@ export default function ShopUI({ slug, name, logo, items, gift, tax, ready, sign
       <header className="sh-top">
         <div className="sh-l">
           <button className="sh-ic" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><svg width="24" height="14" viewBox="0 0 26 16" aria-hidden="true" stroke="currentColor" strokeWidth="1.2"><path d="M0 1h26M0 8h26M0 15h26" /></svg></button>
-          {menu && <div className="sh-menu" onClick={() => setMenu(false)}><a href={base}>Home</a><a href={`${base}/shop`}>Shop</a><a href={`${base}/members`}>Members</a></div>}
+          {menu && <div className="sh-menu" onClick={() => setMenu(false)}><a href={base}>Home</a><a href={`${base}/shop`}>Shop</a>{signedIn ? <a href={`${base}/members`}>Members</a> : <a href={`${base}/members`} onClick={(e) => { e.preventDefault(); setMem(true) }}>Members</a>}</div>}
         </div>
         <a className="sh-mark" href={base}>{logo ? <img src={logo} alt={name} /> : name.split(/\s+/)[0]}</a>
         <nav className="sh-r">
@@ -75,6 +76,7 @@ export default function ShopUI({ slug, name, logo, items, gift, tax, ready, sign
       )}
       {bag.sheet}
       <AccountPanel slug={slug} open={acct} close={() => setAcct(false)} />
+      <AccountPanel slug={slug} open={mem} close={() => setMem(false)} members photo={items.find((i) => i.kind === "membership")?.image ?? null} join={(() => { const m = items.find((i) => i.kind === "membership"); return m ? `${base}/shop/${m.id}` : `${base}/shop` })()} />
       <style>{SH_CSS}</style>
     </div>
   )
