@@ -15,7 +15,7 @@ import "@fontsource/jost/500.css"
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = { title: "Your account", robots: { index: false } }
 
-export default async function ShopAccount({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ e?: string; expired?: string }> }) {
+export default async function ShopAccount({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ e?: string; expired?: string; get?: string }> }) {
   const { slug } = await params
   const sp = await searchParams
   const store = await storeBySlug(slug)
@@ -24,8 +24,8 @@ export default async function ShopAccount({ params, searchParams }: { params: Pr
   const page = pageText(store.page)
   const photo = (slug === "dorraine-ministry" ? page.royal_photo : null) || store.banner_url
   if (!me || me.s !== slug) {
-    const note = sp.expired ? "That link has expired. Sign in, or ask for a new link." : sp.e === "google" ? "Google sign-in didn't go through. Please try again, or use your email." : undefined
-    return <SignInPage slug={slug} name={store.name} logo={store.logo_url} photo={photo} next="account" title="Welcome." line="Your orders and downloads, all in one place." note={note} />
+    const note = sp.expired ? "That link has expired. Sign in, or ask for a new link." : sp.e === "google" ? "Google sign-in didn't go through. Please try again, or use your email." : sp.get ? "Create a free account, or sign in, and your free download is waiting inside." : undefined
+    return <SignInPage slug={slug} name={store.name} logo={store.logo_url} photo={photo} next="account" title="Welcome." line="Your orders and downloads, all in one place." note={note} startOn={sp.get ? "up" : "in"} />
   }
   const [products, owned, mine] = await Promise.all([storeProducts(store.id, true), ownedBy(store, me.e), storeMember(store.id, me.e)])
   const bought = products.filter((p) => p.kind === "digital" && owned.productIds.has(p.id))

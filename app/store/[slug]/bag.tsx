@@ -26,7 +26,7 @@ export function useBag({ slug, all, gift = false, tax = false, ready }: { slug: 
   }, [open])
 
   const add = (i: Item) => {
-    if (i.access === "free") { window.location.href = `/store/${slug}/members?get=${i.id}`; return }
+    if (i.access === "free") { window.location.href = `/store/${slug}/account?get=${i.id}`; return }
     let next = ids.includes(i.id) ? ids : [...ids, i.id]
     if (i.kind === "membership") next = next.filter((v) => v === i.id || all.find((a) => a.id === v)?.kind !== "membership")
     save(next)

@@ -3,9 +3,9 @@ import { MB_CSS } from "./shell"
 import SignIn from "./signin"
 import { CloseSignIn } from "./close"
 
-type Props = { slug: string; name: string; logo: string | null; photo: string | null | undefined; next: "members" | "account"; title: string; line: string; note?: string; startOn?: "in" | "up" }
+type Props = { join?: string; slug: string; name: string; logo: string | null; photo: string | null | undefined; next: "members" | "account"; title: string; line: string; note?: string; startOn?: "in" | "up" }
 
-export default function SignInPage({ slug, name, logo, photo, next, title, line, note, startOn = "in" }: Props) {
+export default function SignInPage({ join, slug, name, logo, photo, next, title, line, note, startOn = "in" }: Props) {
   return (
     <div className="mb si-page">
       <a className="si-photo" href={`/store/${slug}`} aria-label="Back to the store">{photo ? <img src={photo} alt="" /> : null}</a>
@@ -16,7 +16,7 @@ export default function SignInPage({ slug, name, logo, photo, next, title, line,
           <span className="k">{next === "members" ? "Members" : "Your account"}</span>
           <h1 className="serif">{title}</h1>
           <p className="mute" style={{ margin: "0 0 22px" }}>{line}</p>
-          <SignIn slug={slug} note={note} startOn={startOn} next={next} />
+          <SignIn slug={slug} note={note} startOn={startOn} next={next} join={join} />
         </div>
         <a className="mute" style={{ fontSize: 12.5 }} href={`/store/${slug}`}>&larr; Back to the store</a>
       </div>
@@ -44,6 +44,8 @@ export const SI_CSS = `
 .si-or:before,.si-or:after{content:"";flex:1;height:1px;background:var(--line)}
 .si-google{display:flex;align-items:center;justify-content:center;gap:12px;border:1px solid #CFCBC3;padding:14px;font-size:14px}
 .si-google:hover{border-color:var(--ink)}
+.si-join{margin:18px 0 0;font-size:13px;color:var(--mute)}
+.si-join a{color:var(--ink);border-bottom:1px solid var(--ink)}
 .si-sent{margin:24px 0 0;font:400 20px/1.4 "Cormorant Garamond",Georgia,serif}
 @media (max-width:860px){.si-page{grid-template-columns:1fr}.si-photo{min-height:34vh}.si-side{min-height:auto;padding:28px 22px 40px}.si-body{padding:20px 0 30px}}
 `
