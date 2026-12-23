@@ -22,6 +22,7 @@ export type Store = {
   who_can_post?: string | null
   live_url?: string | null
   allow_gift?: boolean | null
+  page?: Record<string, string> | null
   live_since?: string | null
   hero_title?: string | null
   hero_subtitle?: string | null

@@ -115,3 +115,4 @@ alter table store_post_comments enable row level security;
 alter table stores add column if not exists live_url text;
 alter table stores add column if not exists live_since timestamptz;
 alter table stores add column if not exists allow_gift boolean default false;
+alter table stores add column if not exists page jsonb;
