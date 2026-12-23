@@ -10,7 +10,7 @@ async function origin() {
   return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`
 }
 
-export type CheckoutStart = { ok: true; clientSecret: string; account: string } | { ok: false; error: string }
+export type CheckoutStart = { ok: true; clientSecret: string; account: string; tax: boolean } | { ok: false; error: string }
 
 // One cart, one checkout: digital products and the membership together, paid to the seller's own Stripe.
 export async function startStoreCheckout(slug: string, ids: string[], giftCents = 0, given: Record<string, number> = {}): Promise<CheckoutStart> {
@@ -43,10 +43,12 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
     // Sales tax is her switch. Stripe works out the right amount from the buyer's address, using the tax
     // settings in her own Stripe. If her Stripe isn't set up for tax yet, checkout still opens without it.
     const back = `${await origin()}/store/${store.slug}/thanks?session_id={CHECKOUT_SESSION_ID}`
-    const open = (tax: boolean) => stripe().checkout.sessions.create(
+    // Our own checkout page: Stripe supplies only the secure card box, everything else is ours.
+    const open = (tax: boolean, named = true) => stripe().checkout.sessions.create(
       {
         ...(tax ? { automatic_tax: { enabled: true }, billing_address_collection: "required" as const } : {}),
-        ui_mode: "embedded",
+        ...(named ? { name_collection: { individual: { enabled: true } } } : {}),
+        ui_mode: "elements",
         mode: membership.length ? "subscription" : "payment",
         allow_promotion_codes: true,
         line_items,
@@ -59,11 +61,14 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
     )
     let session
     try { session = await open(!!store.collect_tax) } catch (e) {
-      if (!store.collect_tax) throw e
-      console.error("[store checkout] tax isn't set up in her Stripe yet", e)
-      session = await open(false)
+      console.error("[store checkout] retrying more simply", e)
+      // If her Stripe isn't set up for tax yet, or doesn't take names here, checkout still opens.
+      try { session = await open(!!store.collect_tax, false) } catch (e2) {
+        if (!store.collect_tax) throw e2
+        session = await open(false, false)
+      }
     }
-    return { ok: true, clientSecret: session.client_secret!, account: store.stripe_account_id }
+    return { ok: true, clientSecret: session.client_secret!, account: store.stripe_account_id, tax: !!session.automatic_tax?.enabled }
   } catch (e) {
     console.error("[store checkout]", e)
     return { ok: false, error: "Checkout couldn't open. Try again in a moment." }

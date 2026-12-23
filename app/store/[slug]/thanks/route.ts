@@ -55,7 +55,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         })
       }
     }
-    const res = NextResponse.redirect(`${members}?welcome=1`, 303)
+    const res = NextResponse.redirect(`${url.origin}/store/${slug}/order?session_id=${encodeURIComponent(id)}`, 303)
     res.cookies.set(memberCookie(slug), signToken({ s: slug, e: email, x: Date.now() + 30 * 86400000 }), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 30 * 86400 })
     return res
   } catch (e) {

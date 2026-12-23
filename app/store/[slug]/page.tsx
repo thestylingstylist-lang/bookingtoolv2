@@ -8,6 +8,7 @@ import "@fontsource/im-fell-english/400.css"
 import "@fontsource/im-fell-english/400-italic.css"
 import "@fontsource/pinyon-script/400.css"
 import "@fontsource/jost/400.css"
+import "@fontsource/jost/500.css"
 import "@fontsource/courier-prime/400.css"
 import { storeBySlug, storeProducts, usd } from "@/lib/store"
 import { StoreFront, type Item } from "./store-ui"
@@ -36,7 +37,7 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
         membershipIntro={store.membership_intro}
         gift={!!store.allow_gift}
         page={pageText(store.page)}
-        stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""}
+        tax={!!store.collect_tax}
         ready={!!store.stripe_account_id}
       />
       <style>{STORE_CSS}</style>
