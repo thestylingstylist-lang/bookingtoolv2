@@ -6,6 +6,7 @@ import FileField from "@/app/admin/stores/[id]/file-field"
 import { ownerStore } from "../owner"
 import Frame, { flat, hint } from "../frame"
 import { shopTabs } from "../tabs"
+import SaveButton from "@/app/save-button"
 
 const field = "w-full rounded-[12px] border border-[#E3DFD9] bg-white px-3.5 py-2.5 text-[14px] text-lxink"
 const lab = "grid gap-1.5 text-[12px] text-lxsoft"
@@ -81,7 +82,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
               <span className="hidden truncate text-[12.5px] text-lxsoft lg:block">{p.vendor ?? store.name}</span>
             </div>
           ))}
-          {products.length > 0 && <div className="flex items-center justify-between pt-5"><span className="text-[10px] uppercase tracking-[.24em] text-[#8a857d]">{products.length} {products.length === 1 ? "item" : "items"}</span><button className="rounded-full bg-lxink px-5 py-2.5 text-[13px] text-white">Save inventory</button></div>}
+          {products.length > 0 && <div className="flex items-center justify-between pt-5"><span className="text-[10px] uppercase tracking-[.24em] text-[#8a857d]">{products.length} {products.length === 1 ? "item" : "items"}</span><SaveButton className="rounded-full bg-lxink px-5 py-2.5 text-[13px] text-white">Save inventory</SaveButton></div>}
         </form>
       )}
 
@@ -158,7 +159,7 @@ function Editor({ storeId, p, collections }: { storeId: string; p: StoreProduct 
         <input type="hidden" name="position" defaultValue={p?.position ?? 0} />
         <label className="flex items-center gap-2 text-[13.5px] sm:col-span-2"><input type="checkbox" name="active" defaultChecked={p ? p.active : true} />Show it in my store</label>
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-          <button className="rounded-full bg-lxink px-6 py-2.5 text-[13.5px] text-white">{p ? "Save" : "Add it"}</button>
+          <SaveButton className="rounded-full bg-lxink px-6 py-2.5 text-[13.5px] text-white">{p ? "Save" : "Add it"}</SaveButton>
           <Link href="?" className="text-[13.5px] text-lxsoft">Cancel</Link>
           {p && <button formAction={deleteProduct.bind(null, storeId, p.id)} className="ml-auto text-[13px] text-lxsoft underline">Delete this product</button>}
         </div>

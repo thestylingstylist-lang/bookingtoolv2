@@ -4,6 +4,7 @@ import { ownerStore } from "../../owner"
 import Frame, { flat, hint } from "../../frame"
 import { communityTabs } from "../../tabs"
 import { saveCommunityEmail } from "../actions"
+import SaveButton from "@/app/save-button"
 
 const field = "mt-1 block w-full border-0 border-b border-[#CFCBC3] bg-transparent px-0 py-2 text-[15px] text-lxink outline-none focus:border-lxink"
 
@@ -27,7 +28,7 @@ export default async function Page() {
                 <label className="text-[11px] uppercase tracking-[.16em] text-[#8a857d]">Subject<input name="subject" defaultValue={e.subject} className={field} /></label>
                 <label className="text-[11px] uppercase tracking-[.16em] text-[#8a857d]">Message<textarea name="text" rows={5} defaultValue={e.text} className={field + " font-lux text-[18px] leading-snug"} /></label>
                 <p className={hint}>{"{first}"} becomes their first name, {"{community}"} your community&rsquo;s name{key === "reminder" ? ", {event} the event and {when} its time" : ""}.</p>
-                <div><button className="bg-lxink px-6 py-3 text-[13.5px] text-white">Save</button></div>
+                <div><SaveButton className="bg-lxink px-6 py-3 text-[13.5px] text-white">Save</SaveButton></div>
               </form>
             </details>
           )

@@ -5,6 +5,7 @@ import { storeById, storeProducts, storeSessions, signToken, usd, perWords } fro
 import { saveStore, saveProduct, deleteProduct, saveSession, deleteSession, savePage } from "../actions"
 import { DORRAINE_FIELDS, DORRAINE_DEFAULTS, pageText } from "@/lib/page-content"
 import FileField from "./file-field"
+import SaveButton from "@/app/save-button"
 
 const input = "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
 const label = "grid gap-1 text-xs font-medium text-neutral-600"
@@ -112,7 +113,7 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
           </label>}
           <label className="flex items-start gap-2 self-end text-sm sm:col-span-2"><input type="hidden" name="tax_field" value="1" /><input type="checkbox" name="collect_tax" defaultChecked={!!store.collect_tax} className="mt-1" /><span>Add sales tax at checkout<small className="block text-neutral-500">Stripe works out the right tax from each buyer&rsquo;s address. Turn on tax in your own Stripe first (Settings › Tax), and check with your accountant where you need to collect it.</small></span></label>
           {!owner && <label className="flex items-center gap-2 self-end text-sm"><input type="hidden" name="gift_field" value="1" /><input type="checkbox" name="allow_gift" defaultChecked={!!store.allow_gift} />Let members add a little extra every month, on top of their membership</label>}
-          <button className="w-fit rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white sm:col-span-2">Save details</button>
+          <SaveButton className="w-fit rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white sm:col-span-2">Save details</SaveButton>
         </form>
       </section>
       )}
@@ -144,7 +145,7 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
               </fieldset>
             ))}
             <div className="flex items-center gap-4">
-              <button className="w-fit rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white">Save my page</button>
+              <SaveButton className="w-fit rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white">Save my page</SaveButton>
               <a href={`/store/${store.slug}`} target="_blank" className="text-sm underline">See my store</a>
             </div>
           </form>
@@ -187,7 +188,7 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
                   <label className={label}>Order<input name="position" defaultValue={p?.position ?? 0} className={`${input} w-20`} /></label>
                 </div>
                 <div className="flex gap-3 sm:col-span-2">
-                  <button className="rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white">{p ? "Save" : "Add product"}</button>
+                  <SaveButton className="rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white">{p ? "Save" : "Add product"}</SaveButton>
                   {p && <button formAction={deleteProduct.bind(null, id, p.id)} className="rounded-lg border px-4 py-2 text-sm">Delete</button>}
                 </div>
               </form>
@@ -214,7 +215,7 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
                 <label className={label}>Recording link (after)<input name="recording_url" defaultValue={s?.recording_url ?? ""} className={input} /></label>
                 <label className={`${label} sm:col-span-2`}>Details<input name="details" defaultValue={s?.details ?? ""} className={input} /></label>
                 <div className="flex gap-3 sm:col-span-2">
-                  <button className="rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white">{s ? "Save" : "Add session"}</button>
+                  <SaveButton className="rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white">{s ? "Save" : "Add session"}</SaveButton>
                   {s && <button formAction={deleteSession.bind(null, id, s.id)} className="rounded-lg border px-4 py-2 text-sm">Delete</button>}
                 </div>
               </form>

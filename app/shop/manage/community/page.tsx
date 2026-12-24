@@ -6,6 +6,7 @@ import Frame, { flat, hint } from "../frame"
 import { communityTabs } from "../tabs"
 import { storeMembers, stripeMembers } from "@/lib/store"
 import { setMember } from "./actions"
+import SaveButton from "@/app/save-button"
 
 const DAY = 86400000
 const ROLES = ["Member", "Host", "Leader", "Prayer partner", "Mentor", "Greeter"]
@@ -58,7 +59,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
                   {ROLES.map((r) => <option key={r} value={r === "Member" ? "" : r}>{r}</option>)}
                 </select>
                 <input name="tags" defaultValue={p.r?.tags?.join(", ") ?? ""} placeholder="Tags" aria-label="Tags" className="min-w-0 flex-1 border-0 border-b border-[#CFCBC3] bg-transparent px-0 py-1.5 text-[13px] outline-none focus:border-lxink" />
-                <button className="rounded-full bg-lxink px-4 py-2 text-[12.5px] text-white">Save</button>
+                <SaveButton className="rounded-full bg-lxink px-4 py-2 text-[12.5px] text-white">Save</SaveButton>
               </span>
             </form>
           ))}

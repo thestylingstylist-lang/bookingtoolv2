@@ -6,6 +6,7 @@ import { ownerStore } from "../../owner"
 import Frame, { flat, hint } from "../../frame"
 import { communityTabs } from "../../tabs"
 import { saveEvent, removeEvent } from "../actions"
+import SaveButton from "@/app/save-button"
 
 const TZ = "America/New_York"
 const field = "mt-1 block w-full border-0 border-b border-[#CFCBC3] bg-transparent px-0 py-2 text-[15px] text-lxink outline-none focus:border-lxink"
@@ -43,7 +44,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
           <label className={lab}>Place (for in person)<input name="place" defaultValue={editing?.place ?? ""} placeholder="Somerset, NJ" className={field} /></label>
           <label className={lab + " md:col-span-2"}>A few words<textarea name="details" rows={2} defaultValue={editing?.details ?? ""} placeholder="Bring your journal." className={field} /></label>
           <label className={lab + " md:col-span-2"}>Recording link (after it's done)<input name="recording_url" defaultValue={editing?.recording_url ?? ""} placeholder="https://…" className={field} /></label>
-          <div className="flex items-center gap-4 md:col-span-2"><button className="bg-lxink px-7 py-3 text-[13.5px] text-white">Save event</button><a href="/shop/manage/community/events" className="text-[13.5px] text-lxsoft no-underline">Cancel</a></div>
+          <div className="flex items-center gap-4 md:col-span-2"><SaveButton className="bg-lxink px-7 py-3 text-[13.5px] text-white">Save event</SaveButton><a href="/shop/manage/community/events" className="text-[13.5px] text-lxsoft no-underline">Cancel</a></div>
         </form>
       )}
       {list.length === 0 ? <p className={hint}>{v === "up" ? "Nothing coming up. Add a live or a gathering, and members can say they're coming." : "No past events yet."}</p> : (
