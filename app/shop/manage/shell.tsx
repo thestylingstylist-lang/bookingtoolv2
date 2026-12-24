@@ -13,6 +13,7 @@ const ICON: Record<string, React.ReactNode> = {
   settings: <><circle cx="12" cy="12" r="3" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></>,
   design: <><path d="M4 20c4-1 5-3 5-6l7-9 3 3-9 7c-3 0-5 1-6 5z" /><circle cx="17.5" cy="6.5" r=".6" /></>,
   out: <><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10" /></>,
+  fold: <><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M9.5 4.5v15" /></>,
 }
 const Icon = ({ k }: { k: string }) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">{ICON[k]}</svg>
@@ -23,24 +24,31 @@ const BOOK = ["/calendar", "/sessions", "/clients"].map((x) => P + x)
 export default function ShopShell({ name, slug, logo, children }: { name: string; slug: string; logo: string | null; children: React.ReactNode }) {
   const path = usePathname()
   const [open, setOpen] = useState(false)
+  // The menu on a laptop or desktop can be folded down to icons; it remembers her choice.
+  const [mini, setMini] = useState(false)
   useEffect(() => setOpen(false), [path])
+  useEffect(() => { try { setMini(localStorage.getItem("mb_shop_menu") === "mini") } catch {} }, [])
+  const fold = () => setMini((m) => { try { localStorage.setItem("mb_shop_menu", m ? "full" : "mini") } catch {}; return !m })
   const under = (list: string[]) => list.some((h) => path === h || path.startsWith(h + "/"))
+  const menuFor = (small: boolean, foldable: boolean) => {
   const row = (href: string, label: string, k: string, on: boolean) => (
-    <Link href={href} className={"flex items-center gap-3 rounded-[14px] px-3.5 py-[11px] text-[14px] no-underline transition-colors " + (on ? "bg-lxink text-white" : "text-lxsoft hover:bg-white/70 hover:text-lxink")}>
-      <Icon k={k} />{label}
+    <Link href={href} title={small ? label : undefined} aria-label={label} className={"flex items-center gap-3 rounded-[12px] py-[10px] text-[13.5px] no-underline transition-colors " + (small ? "justify-center px-0" : "px-3") + " " + (on ? "bg-lxink text-white" : "text-lxsoft hover:bg-white/70 hover:text-lxink")}>
+      <Icon k={k} />{!small && label}
     </Link>
   )
-  const menu = (
+  return (
     <>
-      <div className="px-3">
-        <a href={P} className="block font-lux text-[26px] leading-none tracking-[.04em] text-[#B08F56] no-underline">marvberry</a>
-        <p className="m-0 mt-1.5 text-[10px] font-medium uppercase tracking-[.3em] text-[#8a857d]">Shop</p>
+      <div className={"flex items-start " + (small ? "flex-col items-center gap-4" : "justify-between px-2")}>
+        {small
+          ? <a href={P} className="font-lux text-[24px] leading-none text-[#B08F56] no-underline" aria-label="marvberry">m</a>
+          : <div><a href={P} className="block font-lux text-[23px] leading-none tracking-[.04em] text-[#B08F56] no-underline">marvberry</a><p className="m-0 mt-1.5 text-[9.5px] font-medium uppercase tracking-[.3em] text-[#8a857d]">Shop</p></div>}
+        {foldable && <button onClick={fold} aria-label={small ? "Open the menu" : "Fold the menu"} title={small ? "Open the menu" : "Fold the menu"} className="grid h-8 w-8 place-items-center rounded-lg text-lxsoft hover:bg-white/70 hover:text-lxink"><Icon k="fold" /></button>}
       </div>
-      <nav className="mt-9 flex flex-1 flex-col gap-1">
+      <nav className={"flex flex-1 flex-col gap-1 " + (small ? "mt-6" : "mt-8")}>
         {row(P, "Today", "home", path === P)}
         {row(`${P}/orders`, "Shop", "shop", under(SHOP) || path.startsWith(`${P}/discounts`))}
         {/* Discounts belongs to the shop: the curved line says so without words. */}
-        {(under(SHOP) || path.startsWith(`${P}/discounts`)) && <div className="relative ml-[22px] pl-[22px]">
+        {!small && (under(SHOP) || path.startsWith(`${P}/discounts`)) && <div className="relative ml-[22px] pl-[22px]">
           <span aria-hidden className="absolute left-0 top-[-6px] h-[26px] w-4 rounded-bl-[12px] border-b border-l border-[#CFCAC2]" />
           <Link href={`${P}/discounts`} className={"block rounded-[12px] px-3 py-2 text-[13.5px] no-underline " + (path.startsWith(`${P}/discounts`) ? "bg-white text-lxink shadow-[0_2px_8px_rgba(0,0,0,.06)]" : "text-lxsoft hover:text-lxink")}>Discounts</Link>
         </div>}
@@ -50,7 +58,13 @@ export default function ShopShell({ name, slug, logo, children }: { name: string
       </nav>
       {/* Settings belongs to her account, so it sits down here with it, away from the shop. */}
       <div className="mb-2">{row(`${P}/settings`, "Settings", "settings", path.startsWith(`${P}/settings`))}</div>
-      <div className="rounded-[16px] bg-white/70 p-3.5">
+      {small ? (
+        <div className="flex flex-col items-center gap-3">
+          <a href={`/store/${slug}`} target="_blank" title="View your store">{logo ? <img src={logo} alt="" className="h-9 w-9 rounded-[10px] object-cover" /> : <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-lxink font-lux text-sm text-white">{name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("")}</span>}</a>
+          <form action="/shop/manage/signout" method="post"><button title="Sign out" aria-label="Sign out" className="grid h-8 w-8 place-items-center text-lxsoft hover:text-lxink"><Icon k="out" /></button></form>
+        </div>
+      ) : (
+      <div className="rounded-[16px] bg-white/70 p-3">
         <div className="flex items-center gap-3">
           {logo ? <img src={logo} alt="" className="h-9 w-9 rounded-[10px] object-cover" /> : <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-lxink font-lux text-sm text-white">{name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("")}</span>}
           <div className="min-w-0 flex-1">
@@ -60,8 +74,10 @@ export default function ShopShell({ name, slug, logo, children }: { name: string
         </div>
         <form action="/shop/manage/signout" method="post" className="mt-3"><button className="flex items-center gap-2 text-[12px] text-lxsoft hover:text-lxink"><Icon k="out" />Sign out</button></form>
       </div>
+      )}
     </>
   )
+  }
   return (
     <div className="mb-app flex min-h-screen flex-col bg-[#EFEDEA] text-lxink sm:flex-row">
       <header className="sticky top-0 z-40 flex h-14 items-center justify-between bg-[#EFEDEA]/90 px-3 backdrop-blur-xl sm:hidden">
@@ -72,10 +88,10 @@ export default function ShopShell({ name, slug, logo, children }: { name: string
       </header>
       <div className={"fixed inset-0 z-50 sm:hidden " + (open ? "pointer-events-auto" : "pointer-events-none")} aria-hidden={!open}>
         <div onClick={() => setOpen(false)} className={"absolute inset-0 bg-black/40 transition-opacity " + (open ? "opacity-100" : "opacity-0")} />
-        <aside className={"absolute left-0 top-0 flex h-full w-72 max-w-[85vw] flex-col bg-[#F8F7F5] px-4 py-6 shadow-2xl transition-transform " + (open ? "translate-x-0" : "-translate-x-full")}>{menu}</aside>
+        <aside className={"absolute left-0 top-0 flex h-full w-72 max-w-[85vw] flex-col bg-[#F8F7F5] px-4 py-6 shadow-2xl transition-transform " + (open ? "translate-x-0" : "-translate-x-full")}>{menuFor(false, false)}</aside>
       </div>
-      <div className="sticky top-0 hidden h-screen w-[260px] shrink-0 p-4 sm:block">
-        <aside className="flex h-full flex-col rounded-[22px] bg-[#F8F7F5] px-4 py-7">{menu}</aside>
+      <div className={"sticky top-0 hidden h-screen shrink-0 p-3 transition-[width] duration-200 sm:block " + (mini ? "w-[84px]" : "w-[216px]")}>
+        <aside className={"flex h-full flex-col rounded-[20px] bg-[#F8F7F5] py-6 " + (mini ? "px-2.5" : "px-3")}>{menuFor(mini, true)}</aside>
       </div>
       <main className="min-w-0 flex-1">{children}</main>
     </div>
