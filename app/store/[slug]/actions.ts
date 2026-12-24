@@ -3,7 +3,7 @@
 import { headers } from "next/headers"
 import { stripe } from "@/lib/stripe"
 import { sendEmail } from "@/lib/email"
-import { storeBySlug, storeProducts, priceFor, ownedBy, signToken, seenMember, storeMember } from "@/lib/store"
+import { storeBySlug, storeProducts, priceFor, ownedBy, signToken, seenMember, storeMember, BILLING, billingOf } from "@/lib/store"
 
 async function origin() {
   const h = await headers()
@@ -21,17 +21,19 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
   if (!products.length) return { ok: false, error: "Your cart is empty." }
   const membership = products.filter((p) => p.kind === "membership").slice(0, 1)
   const items = [...membership, ...products.filter((p) => p.kind === "digital")]
+  // How often the membership charges. One time only means a plain payment, no subscription.
+  const rec = membership.length ? BILLING[billingOf(membership[0])].rec : null
   // Only orders with something she mails ask for a shipping address. Downloads and memberships never do.
   const ship = items.some((p) => p.stock != null || (p.variants?.length ?? 0) > 0)
   try {
-    const line_items: { price?: string; price_data?: { currency: string; unit_amount: number; recurring?: { interval: "month" }; product_data: { name: string } }; quantity: number }[] = []
+    const line_items: { price?: string; price_data?: { currency: string; unit_amount: number; recurring?: { interval: "week" | "month" | "year"; interval_count: number }; product_data: { name: string } }; quantity: number }[] = []
     const donated: string[] = []
     for (const p of items) {
       if (p.access === "donation") {
         // They choose the amount: monthly for a membership, once for anything else.
         const amt = Math.round(Number(given[p.id]) || 0)
         if (amt < 50 || amt > 1000000) return { ok: false, error: "Enter an amount of at least $0.50 for each donation." }
-        line_items.push({ price_data: { currency: "usd", unit_amount: amt, product_data: { name: p.title }, ...(p.kind === "membership" ? { recurring: { interval: "month" as const } } : {}) } as never, quantity: 1 })
+        line_items.push({ price_data: { currency: "usd", unit_amount: amt, product_data: { name: p.title }, ...(p.kind === "membership" && rec ? { recurring: rec } : {}) } as never, quantity: 1 })
         donated.push(p.id)
       } else if (p.sale_cents && p.sale_cents < p.price_cents && p.kind !== "membership") {
         // On sale: charge the sale price.
@@ -41,7 +43,7 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
     }
     // A monthly gift in the amount they chose, billed with the membership.
     const gift = Math.round(Number(giftCents) || 0)
-    if (store.allow_gift && membership.length && gift >= 50 && gift <= 1000000) line_items.push({ price_data: { currency: "usd", unit_amount: gift, recurring: { interval: "month" }, product_data: { name: "Monthly gift" } }, quantity: 1 })
+    if (store.allow_gift && membership.length && gift >= 50 && gift <= 1000000) line_items.push({ price_data: { currency: "usd", unit_amount: gift, ...(rec ? { recurring: rec } : {}), product_data: { name: rec ? "Monthly gift" : "Gift" } }, quantity: 1 })
     // Sales tax is her switch. Stripe works out the right amount from the buyer's address, using the tax
     // settings in her own Stripe. If her Stripe isn't set up for tax yet, checkout still opens without it.
     const back = `${await origin()}/store/${store.slug}/thanks?session_id={CHECKOUT_SESSION_ID}`
@@ -52,13 +54,13 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
         ...(named ? { name_collection: { individual: { enabled: true } } } : {}),
         ...(ship ? { shipping_address_collection: { allowed_countries: ["US" as const] } } : {}),
         ui_mode: "elements",
-        mode: membership.length ? "subscription" : "payment",
+        mode: rec ? "subscription" : "payment",
         allow_promotion_codes: true,
         line_items,
-        ...(membership.length ? {} : { customer_creation: "always" as const }),
+        ...(rec ? {} : { customer_creation: "always" as const }),
         return_url: back,
-        metadata: { store_id: store.id, donated: donated.join(",").slice(0, 480) },
-        ...(membership.length && membership[0].access === "donation" ? { subscription_data: { metadata: { membership: membership[0].id } } } : {}),
+        metadata: { store_id: store.id, donated: donated.join(",").slice(0, 480), ...(membership.length && !rec ? { member_once: membership[0].id } : {}) },
+        ...(rec && membership[0].access === "donation" ? { subscription_data: { metadata: { membership: membership[0].id } } } : {}),
       },
       { stripeAccount: store.stripe_account_id! },
     )

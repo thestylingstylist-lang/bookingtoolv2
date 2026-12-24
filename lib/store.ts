@@ -61,7 +61,22 @@ export type StoreProduct = {
   barcode?: string | null
   location?: string | null
   variants?: { name: string; stock: number | null }[] | null
+  billing?: string | null
 }
+
+// How often a membership charges. The owner picks one; that's all the customer sees.
+export const BILLING = {
+  month: { label: "Every month", short: "Monthly", per: " a month", rec: { interval: "month" as const, interval_count: 1 } },
+  once: { label: "One time only", short: "One time", per: " one time", rec: null },
+  week: { label: "Every week", short: "Weekly", per: " a week", rec: { interval: "week" as const, interval_count: 1 } },
+  "3month": { label: "Every 3 months", short: "Every 3 months", per: " every 3 months", rec: { interval: "month" as const, interval_count: 3 } },
+  "6month": { label: "Every 6 months", short: "Every 6 months", per: " every 6 months", rec: { interval: "month" as const, interval_count: 6 } },
+  year: { label: "Every year", short: "Yearly", per: " a year", rec: { interval: "year" as const, interval_count: 1 } },
+}
+export type Billing = keyof typeof BILLING
+export const billingOf = (p: { kind: string; billing?: string | null }) => (p.kind === "membership" && p.billing && p.billing in BILLING ? (p.billing as Billing) : "month")
+// The words after a membership's price, like " a month" or " one time".
+export const perWords = (p: { kind: string; billing?: string | null }) => (p.kind === "membership" ? BILLING[billingOf(p)].per : "")
 
 // When an item counts as running low: her own number, or 3 if she hasn't set one.
 export const lowAt = (p: { low_stock_at?: number | null }) => p.low_stock_at ?? 3
@@ -116,7 +131,7 @@ export async function priceFor(store: Store, p: StoreProduct): Promise<string> {
       product: product.id,
       currency: "usd",
       unit_amount: p.price_cents,
-      ...(p.kind === "membership" ? { recurring: { interval: "month" as const } } : {}),
+      ...(p.kind === "membership" && BILLING[billingOf(p)].rec ? { recurring: BILLING[billingOf(p)].rec! } : {}),
       metadata: { store_product_id: p.id },
     },
     acct,
@@ -176,6 +191,8 @@ export async function ownedBy(store: Store, email: string): Promise<Owned> {
   for (const cs of sessions.data) {
     if (cs.payment_status !== "paid" && cs.payment_status !== "no_payment_required") continue
     for (const id of (cs.metadata?.donated ?? "").split(",")) if (id && products.some((p) => p.id === id && p.kind === "digital")) out.productIds.add(id)
+    // A membership paid one time only: theirs for good.
+    if (cs.metadata?.member_once && products.some((p) => p.id === cs.metadata?.member_once && p.kind === "membership")) out.member = true
     const items = await s.checkout.sessions.listLineItems(cs.id, { limit: 100 }, acct)
     for (const li of items.data) {
       const p = li.price?.id ? byPrice.get(li.price.id) : undefined

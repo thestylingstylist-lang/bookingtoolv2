@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 import { cookies } from "next/headers"
 import { formatInTimeZone } from "date-fns-tz"
-import { storeBySlug, storeProducts, storeSessions, readToken, memberCookie, ownedBy, seenMember, storeMember, usd } from "@/lib/store"
+import { storeBySlug, storeProducts, storeSessions, readToken, memberCookie, ownedBy, seenMember, storeMember, usd, perWords } from "@/lib/store"
 import { pageText } from "@/lib/page-content"
 import MemberShell from "./shell"
 import SignInPage from "./signin-page"
@@ -42,7 +42,7 @@ export default async function Members({ params, searchParams }: { params: Promis
   const now = Date.now()
   const upcoming = sessions.filter((s) => !s.starts_at || new Date(s.starts_at).getTime() > now - 2 * 3600000)
   const past = sessions.filter((s) => s.starts_at && new Date(s.starts_at).getTime() <= now - 2 * 3600000 && s.recording_url).reverse()
-  const price = (p: { access?: string | null; price_cents: number; kind: string }) => (p.access === "free" ? "Free" : p.access === "donation" ? "By donation" : `${usd(p.price_cents)}${p.kind === "membership" ? " a month" : ""}`)
+  const price = (p: { access?: string | null; price_cents: number; kind: string; billing?: string | null }) => (p.access === "free" ? "Free" : p.access === "donation" ? "By donation" : `${usd(p.price_cents)}${perWords(p)}`)
   const items = [
     ...(membership ? [{ id: membership.id, title: membership.title, image: membership.image_url ?? photo, open: owned.member, status: owned.member ? "Yours · Enter" : `${price(membership)} · Join`, href: owned.member ? `/store/${slug}/community` : `/store/${slug}#circle`, out: false }] : []),
     ...products.filter((p) => p.active && p.kind !== "membership").map((p) => {

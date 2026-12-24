@@ -6,7 +6,7 @@ import { CheckoutElementsProvider, PaymentElement, useCheckoutElements } from "@
 import { startStoreCheckout } from "../actions"
 import { readCart, cents, dollars, type CartExtras } from "../cart"
 
-type Item = { id: string; kind: string; title: string; image: string | null; access: string; cents: number; price: string; ship?: boolean }
+type Item = { id: string; kind: string; title: string; image: string | null; access: string; cents: number; price: string; ship?: boolean; every?: string }
 type Props = { slug: string; name: string; logo: string | null; items: Item[]; gift: boolean; stripeKey: string; ready: boolean }
 
 // Stripe's card box takes our look: same font, same colours, underlined fields, no boxes.
@@ -75,7 +75,7 @@ function Shell(s: ShellProps) {
         {s.inCart.map((i) => (
           <div className="mi" key={i.id}>
             {i.image ? <img src={i.image} alt="" /> : <span className="ph" />}
-            <div><b>{i.title}</b><small>{i.kind === "membership" ? "Monthly" : i.ship ? "Mailed to you" : "Download"}</small></div>
+            <div><b>{i.title}</b><small>{i.kind === "membership" ? (i.every ?? "Monthly") : i.ship ? "Mailed to you" : "Download"}</small></div>
             <span>{dollars(s.lineCents(i))}</span>
           </div>
         ))}
@@ -83,7 +83,7 @@ function Shell(s: ShellProps) {
         <div style={{ marginTop: 12 }}>{(s.sums ?? []).map((r) => <div className="row" key={r.label}><span className="mute">{r.label}</span><span>{r.value}</span></div>)}</div>
         {s.discount}
         <div className="tot"><span className="k">Total today</span><b>{s.total}</b></div>
-        {s.member && <p className="mute" style={{ fontSize: 12, margin: "10px 0 0" }}>Renews each month. Cancel anytime from the members&rsquo; area.</p>}
+        {s.member && s.inCart.some((i) => i.kind === "membership" && i.every !== "One time") && <p className="mute" style={{ fontSize: 12, margin: "10px 0 0" }}>Renews automatically. Cancel anytime from the members&rsquo; area.</p>}
       </aside>
     </div>
   )
@@ -207,7 +207,7 @@ function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; ship: 
           <div className="pay"><PaymentElement options={{ layout: "accordion" }} /></div>
           <label style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 26, fontSize: 13, cursor: "pointer" }}>
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 16, height: 16, marginTop: 2, accentColor: "#22201D" }} />
-            <span>I accept the <a href={`/store/${s.slug}/returns`} target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>terms, returns and refunds</a>{s.member ? ", and understand my membership renews each month until I cancel" : ""}.</span>
+            <span>I accept the <a href={`/store/${s.slug}/returns`} target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>terms, returns and refunds</a>{s.member && s.inCart.some((i) => i.kind === "membership" && i.every !== "One time") ? ", and understand my membership renews until I cancel" : ""}.</span>
           </label>
           {msg && <p className="err">{msg}</p>}
           <button className="dark" style={{ marginTop: 24 }} disabled={busy || !c.canConfirm}>{busy ? "Paying…" : `Pay ${t.total.amount}`}</button>

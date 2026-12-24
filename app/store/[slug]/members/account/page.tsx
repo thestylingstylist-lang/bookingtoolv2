@@ -30,7 +30,7 @@ export default async function Account({ params }: { params: Promise<{ slug: stri
         <section>
           <span className="k">Membership</span>
           <div className="ac-row">
-            <div><b className="serif">{membership?.title ?? "Membership"}</b><small>{owned.member ? "Active. Renews each month." : "Not a member yet."}</small></div>
+            <div><b className="serif">{membership?.title ?? "Membership"}</b><small>{owned.member ? "Active." : "Not a member yet."}</small></div>
             {owned.member && membership?.access !== "free" ? <a className="line-btn" href={`/store/${slug}/members/manage`}>Manage or cancel</a> : !owned.member && membership ? <a className="line-btn" href={`/store/${slug}/join`}>Join</a> : null}
           </div>
           <span className="k" style={{ display: "block", marginTop: 40 }}>Your purchases</span>

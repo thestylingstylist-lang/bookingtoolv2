@@ -1,7 +1,7 @@
 // Join the community: her cover, her welcome, what members get, and one button to checkout.
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { storeBySlug, storeProducts, usd } from "@/lib/store"
+import { storeBySlug, storeProducts, usd, perWords, billingOf } from "@/lib/store"
 import { community } from "@/lib/community"
 import { pageText } from "@/lib/page-content"
 import { MB_CSS } from "../members/shell"
@@ -26,7 +26,7 @@ export default async function Join({ params }: { params: Promise<{ slug: string 
   const club = (await storeProducts(store.id)).find((p) => p.kind === "membership")
   const c = community(store.community, store.name)
   const photo = c.cover ?? club?.image_url ?? (slug === "dorraine-ministry" ? pageText(store.page).royal_photo : null) ?? store.banner_url
-  const price = !club ? "" : club.access === "free" ? "Free" : club.access === "donation" ? "By donation" : `${usd(club.price_cents)} a month`
+  const price = !club ? "" : club.access === "free" ? "Free" : club.access === "donation" ? "By donation" : `${usd(club.price_cents)}${perWords(club)}`
   return (
     <div className="mb si-page jn">
       <a className="si-photo" href={`/store/${slug}`} aria-label="Back to the store">{photo ? <img src={photo} alt="" /> : null}</a>
@@ -45,7 +45,7 @@ export default async function Join({ params }: { params: Promise<{ slug: string 
           </ul>
           {club ? (
             <>
-              <p className="jn-p">{price}{club.access === "paid" || !club.access ? <span className="mute"> &middot; cancel anytime</span> : null}</p>
+              <p className="jn-p">{price}{(club.access === "paid" || !club.access) && billingOf(club) !== "once" ? <span className="mute"> &middot; cancel anytime</span> : null}</p>
               <JoinButton slug={slug} id={club.id} free={club.access === "free"} />
             </>
           ) : <p className="mute">Membership opens soon.</p>}

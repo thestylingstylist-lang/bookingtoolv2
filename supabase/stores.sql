@@ -150,3 +150,6 @@ alter table store_rsvps enable row level security;
 alter table stores add column if not exists community jsonb;
 alter table store_members add column if not exists miss_sent_at timestamptz;
 alter table store_members add column if not exists ended_sent_at timestamptz;
+
+-- How often a membership charges (once, week, month, 3month, 6month, year). Blank means every month.
+alter table store_products add column if not exists billing text;
