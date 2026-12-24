@@ -47,7 +47,7 @@ async function paid(pi?: string): Promise<boolean> {
   }
 }
 
-export default async function Shop({ searchParams }: { searchParams: Promise<{ welcome?: string; payment_intent?: string }> }) {
+export default async function Shop({ searchParams }: { searchParams: Promise<{ welcome?: string; payment_intent?: string; ref?: string }> }) {
   const sp = await searchParams
   const done = sp.welcome === "1" && (await paid(sp.payment_intent))
   return (
@@ -83,7 +83,7 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ w
                 <p className="amt">$9.99<span>/month</span></p>
                 <p className="note">We help you get your shop up.</p>
               </div>
-              <ShopForm stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} />
+              <ShopForm stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} refSlug={/^[a-z0-9-]{1,80}$/.test(sp.ref ?? "") ? sp.ref! : ""} />
             </section>
           </>
         )}

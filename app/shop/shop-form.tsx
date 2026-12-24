@@ -5,7 +5,7 @@ import { loadStripe } from "@stripe/stripe-js"
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js"
 import { startShop } from "./actions"
 
-export default function ShopForm({ stripeKey }: { stripeKey: string }) {
+export default function ShopForm({ stripeKey, refSlug = "" }: { stripeKey: string; refSlug?: string }) {
   const stripePromise = useMemo(() => (stripeKey ? loadStripe(stripeKey) : null), [stripeKey])
   if (!stripePromise) return <p className="err">Payments are being connected. Please check back shortly.</p>
   return (
@@ -23,12 +23,12 @@ export default function ShopForm({ stripeKey }: { stripeKey: string }) {
         fonts: [{ cssSrc: "https://fonts.googleapis.com/css2?family=Cutive+Mono&display=swap" }],
       }}
     >
-      <Form />
+      <Form refSlug={refSlug} />
     </Elements>
   )
 }
 
-function Form() {
+function Form({ refSlug }: { refSlug: string }) {
   const stripe = useStripe()
   const elements = useElements()
   const [busy, setBusy] = useState(false)
@@ -44,7 +44,7 @@ function Form() {
     try {
       const { error: checkErr } = await elements.submit()
       if (checkErr) return setErr(checkErr.message ?? "Check your payment details.")
-      const r = await startShop(f)
+      const r = await startShop({ ...f, ref: refSlug })
       if (!r.ok) return setErr(r.error)
       const { error } = await stripe.confirmPayment({ elements, clientSecret: r.clientSecret, confirmParams: { return_url: r.returnUrl } })
       if (error) setErr(error.message ?? "Your payment didn't go through. Try another card.")

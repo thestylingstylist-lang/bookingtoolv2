@@ -3,11 +3,14 @@ import { usd } from "@/lib/store"
 import { ownerStore } from "../owner"
 import Frame from "../frame"
 import { shopPlan } from "./billing"
+import { referralCount } from "@/lib/referral"
+import CopyLink from "./copy-link"
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ stripe?: string; billing?: string }> }) {
   const store = await ownerStore()
   const q = await searchParams
-  const plan = await shopPlan(store.id, (store.owner_email ?? "").toLowerCase())
+  const [plan, friends] = await Promise.all([shopPlan(store.id, (store.owner_email ?? "").toLowerCase()), referralCount(store.id, (store.owner_email ?? "").toLowerCase())])
+  const invite = `https://www.marvberry.com/shop?ref=${store.slug}`
   const date = (t?: number) => (t ? new Date(t * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "")
   return (
     <Frame kicker="Your store" title="Settings">
@@ -32,6 +35,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
           </div>
         </div>
         <p className="mb-0 mt-4 text-[12px] text-neutral-500">This is your plan with Marvberry. It&rsquo;s separate from your store&rsquo;s sales, which go straight to your own bank.</p>
+      </section>
+      <section className="rounded-2xl bg-white/85 p-6 shadow-sm">
+        <h2 className="text-lg font-semibold">Invite friends to Marvberry</h2>
+        <div className="mt-4 grid gap-6 md:grid-cols-2 md:items-center">
+          <div className="grid gap-1 text-[14px]">
+            <p className="m-0 font-lux text-[24px]">Get a free month for every friend</p>
+            <p className="m-0 text-neutral-600">Share your link. When a friend opens their own store and stays two months, your next month is free. Five friends, five free months.</p>
+            {friends > 0 && <p className="m-0 mt-1 text-neutral-600">{friends} {friends === 1 ? "friend has" : "friends have"} joined so far. Thank you.</p>}
+          </div>
+          <CopyLink url={invite} />
+        </div>
       </section>
       <StoreEditor id={store.id} owner part="settings" />
     </Frame>
