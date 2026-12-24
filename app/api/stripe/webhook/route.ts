@@ -72,6 +72,28 @@ export async function POST(req: Request) {
 
   // Partner program: every payment from a referred agent earns their partner a commission on what
   // Marvberry receives after Stripe fees, for the first 12 payments. Cancelled agents stop paying, so it stops. One commission per invoice, even if Stripe sends the event twice.
+  // Marvberry Shop: a friend who stays two paid months earns the owner who invited them a free month.
+  if (event.type === "invoice.paid") {
+    const inv = event.data.object as Stripe.Invoice
+    try {
+      if ((inv.amount_paid ?? 0) > 0) {
+        const raw = inv as unknown as { subscription?: string | { id: string }; parent?: { subscription_details?: { subscription?: string | { id: string } } } }
+        const subRef = raw.parent?.subscription_details?.subscription ?? raw.subscription
+        const subId = typeof subRef === "string" ? subRef : subRef?.id
+        if (subId) {
+          const sub = await stripe().subscriptions.retrieve(subId)
+          if (sub.metadata?.product === "marvberry_shop" && sub.metadata?.ref) {
+            const paidCount = (await stripe().invoices.list({ subscription: subId, status: "paid", limit: 5 })).data.filter((v) => (v.amount_paid ?? 0) > 0).length
+            if (paidCount >= 2) {
+              const { creditReferrer } = await import("@/lib/referral")
+              await creditReferrer(sub.metadata.ref, subId, sub.metadata.business || inv.customer_name || "")
+            }
+          }
+        }
+      }
+    } catch (e) { console.error("[shop referral]", e) }
+  }
+
   if (event.type === "invoice.paid") {
     const inv = event.data.object as Stripe.Invoice
     const paid = inv.amount_paid ?? 0
