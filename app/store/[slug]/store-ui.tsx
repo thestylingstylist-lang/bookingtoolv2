@@ -204,7 +204,7 @@ export function StoreFront({ store, items, membership, membershipIntro, ready, g
 
       {bag.sheet}
       <AccountPanel slug={slug} open={acct} close={() => setAcct(false)} />
-      <AccountPanel slug={slug} open={mem} close={() => setMem(false)} members photo={membersPhoto} join={membership ? `/store/${slug}/shop/${membership.id}` : `/store/${slug}/shop`} />
+      <AccountPanel slug={slug} open={mem} close={() => setMem(false)} members photo={membersPhoto} join={`/store/${slug}/join`} />
     </>
   )
 }
