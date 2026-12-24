@@ -49,6 +49,15 @@ async function paid(pi?: string): Promise<boolean> {
   }
 }
 
+const TOOLS: [string, string, string][] = [
+  ["Shopify", "Your store", "$39/mo"],
+  ["Gumroad", "Digital downloads", "10% + 50¢ a sale"],
+  ["Circle", "Your community", "$89/mo"],
+  ["Calendly", "Booking", "$12/mo"],
+  ["Mailchimp", "Emails to your people", "$13/mo"],
+]
+const CHIPS = ["Store", "Digital products", "Memberships", "Community", "Live events", "Booking", "Emails to members", "Your own checkout"]
+
 export default async function Shop({ searchParams }: { searchParams: Promise<{ welcome?: string; payment_intent?: string; ref?: string }> }) {
   const sp = await searchParams
   const done = sp.welcome === "1" && (await paid(sp.payment_intent))
@@ -80,12 +89,32 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ w
                 </div>
               ))}
             </section>
+            <section className="vs">
+              <div className="vs-old">
+                <p className="lab">Juggling separate tools</p>
+                {TOOLS.map(([who, what, cost]) => (
+                  <div className="vs-row" key={who}><span className="vs-who">{who}</span><span className="vs-what">{what}</span><span className="vs-cost">{cost}</span></div>
+                ))}
+                <p className="vs-sum">About <b>$153</b> a month, <span>plus fees on every sale</span></p>
+              </div>
+              <div className="vs-new">
+                <span className="bwm vs-mark" role="img" aria-label="Marvberry" />
+                <h2>Everything in one place.</h2>
+                <div className="vs-chips">{CHIPS.map((c) => <span key={c}>{c}</span>)}</div>
+                <div className="vs-plan">
+                  <p className="lab">New Year&rsquo;s price</p>
+                  <p className="vs-amt">$9.99<span>/month</span></p>
+                  <p className="vs-fine">No Marvberry fee on your sales</p>
+                  <a href="#join" className="vs-go">Hold my spot</a>
+                </div>
+                <p className="vs-save">That&rsquo;s about <b>$1,700 a year</b> back in your pocket.</p>
+              </div>
+            </section>
+            <p className="vs-note">Prices are each tool&rsquo;s starter plan, month to month, as of December 2026 (Circle&rsquo;s is billed yearly), and may change.</p>
             <section className="join" id="join">
               <div className="price">
                 <p className="lab">New Year&rsquo;s price</p>
-                <p className="was"><s>$149</s> a month</p>
                 <p className="amt">$9.99<span>/month</span></p>
-                <p className="worth">A store, a community and booking, each paid for separately, comes to about $149 a month.</p>
                 <p className="note">Held for you by {inviter.name}.</p>
               </div>
               <WaitlistForm stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} refSlug={refSlug} inviter={inviter.name} />
@@ -143,15 +172,38 @@ const SHOP_CSS = String.raw`
 .shop .amt{margin:18px 0 0;font:400 72px/1 var(--serif)}
 .shop .amt span{font:400 15px var(--mono);opacity:.7;margin-left:6px}
 .shop .note{margin:18px 0 0;font:400 italic 22px/1.35 var(--serif)}
-.shop .was{margin:16px 0 -6px;font:400 15px var(--mono);opacity:.6}
-.shop .was s{font:400 26px var(--serif)}
-.shop .worth{margin:14px 0 0;font:400 12.5px/1.6 var(--mono);opacity:.7}
+
 .shop .sf{display:grid;gap:12px}
 .shop label.f{display:grid;gap:6px;font:400 12px var(--mono);letter-spacing:.06em;color:var(--soft)}
 .shop label.f input{height:50px;border:1px solid rgba(31,28,24,.18);background:#fff;padding:0 14px;font:400 16px var(--mono);color:var(--ink);border-radius:0}
 .shop .pay{background:#fff;border:1px solid rgba(31,28,24,.14);padding:18px;margin-top:6px}
 .shop .buy{width:100%;height:58px;margin-top:10px;font-size:14px;letter-spacing:.14em;text-transform:uppercase}
 .shop .thanks{text-align:center;padding:60px 0}
+.shop .vs{margin-top:80px;display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:stretch}
+.shop .vs-old{background:#fff;border:1px solid var(--hair);padding:40px 40px 34px;display:flex;flex-direction:column}
+.shop .vs-row{display:grid;grid-template-columns:104px 1fr auto;gap:14px;align-items:baseline;padding:20px 0;border-bottom:1px solid var(--hair)}
+.shop .vs-old .lab{margin-bottom:8px}
+.shop .vs-row:last-of-type{margin-bottom:34px}
+.shop .vs-who{font:400 22px var(--serif);color:var(--soft)}
+.shop .vs-what{font:400 14px var(--mono);color:var(--ink)}
+.shop .vs-cost{font:400 15px var(--mono);color:#8E3B46;text-align:right;white-space:nowrap}
+.shop .vs-sum{margin:auto 0 0;padding-top:22px;border-top:1px solid var(--ink);font:400 14px var(--mono);color:var(--soft)}
+.shop .vs-sum b{font:400 46px var(--serif);color:#8E3B46;margin:0 4px;vertical-align:-6px}
+.shop .vs-new{background:var(--char) url(/home/charcoal-grain.png) repeat;background-size:512px;color:var(--cream);padding:40px;display:flex;flex-direction:column}
+.shop .vs-mark{width:120px;-webkit-mask-position:left center;mask-position:left center}
+.shop .vs-new h2{margin:22px 0 0;font:400 clamp(40px,4vw,56px)/1.02 var(--serif);color:var(--cream)}
+.shop .vs-chips{margin-top:26px;display:flex;flex-wrap:wrap;gap:10px}
+.shop .vs-chips span{border:1px solid rgba(244,238,227,.28);padding:9px 16px;font:400 13px var(--mono);letter-spacing:.02em}
+.shop .vs-plan{margin-top:auto;padding-top:34px;display:grid;grid-template-columns:1fr auto;align-items:end;gap:6px 28px}
+.shop .vs-plan .lab{grid-column:1/-1;color:var(--gold)}
+.shop .vs-amt{margin:0;font:400 58px/1 var(--serif);white-space:nowrap}
+.shop .vs-amt span{font:400 15px var(--mono);opacity:.7;margin-left:6px}
+.shop .vs-fine{grid-column:1;margin:6px 0 0;font:400 13px var(--mono);opacity:.7}
+.shop .vs-go{grid-column:2;grid-row:2/4;align-self:center;background:var(--cream);color:var(--ink);padding:16px 26px;font:400 13px var(--mono);letter-spacing:.14em;text-transform:uppercase;text-decoration:none}
+.shop .vs-save{margin:26px 0 0;padding-top:20px;border-top:1px solid rgba(244,238,227,.18);font:400 italic 22px/1.35 var(--serif)}
+.shop .vs-save b{font-weight:400;color:var(--gold)}
+.shop .vs-note{margin:14px 0 0;text-align:center;font:400 12px var(--mono);color:var(--soft)}
+@media(max-width:860px){.shop .vs{grid-template-columns:1fr}.shop .vs-row{grid-template-columns:96px 1fr}.shop .vs-cost{grid-column:2;text-align:left;margin-top:-8px}.shop .vs-old,.shop .vs-new{padding:28px 22px}}
 .shop .wl-choice{display:grid;gap:10px;margin-top:6px}
 .shop .wl-choice label{display:flex;gap:12px;align-items:flex-start;border:1px solid rgba(31,28,24,.14);background:#fff;padding:14px 16px;cursor:pointer}
 .shop .wl-choice label.on{border-color:var(--ink)}
