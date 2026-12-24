@@ -52,7 +52,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
                 <span className="min-w-0"><span className="block truncate text-lxink">{p.r?.name || p.name || p.email}</span><span className="block truncate text-[12px] text-lxsoft">{p.email} · joined {formatInTimeZone(new Date(p.since * 1000), "America/New_York", "MMM d")}</span></span>
               </span>
               <span className="text-lxsoft">{p.seen ? (now - p.seen < DAY ? "Today" : formatInTimeZone(new Date(p.seen), "America/New_York", "MMM d")) : "Not yet"}</span>
-              <span><em className={"rounded-full px-3 py-1 text-[12px] not-italic text-lxink " + tone[p.state]}>{p.state === "Ended" ? "Membership ended" : p.state}</em></span>
+              <span><em className={"rounded-full px-3 py-1 text-[12px] not-italic text-lxink " + tone[p.state]}>{p.state === "Ended" ? "Membership ended" : p.state}</em>{p.gift > 0 && <em className="ml-2 rounded-full bg-[#F3E7C9] px-3 py-1 text-[12px] not-italic text-lxink">Gifter · ${(p.gift / 100).toFixed(p.gift % 100 ? 2 : 0)}</em>}</span>
               <span className="flex flex-wrap items-center gap-2">
                 <select name="role" defaultValue={p.r?.role ?? ""} aria-label="Role" className="rounded-full border-0 bg-[#F1EFEC] px-3 py-2 text-[13px] text-lxink">
                   {ROLES.map((r) => <option key={r} value={r === "Member" ? "" : r}>{r}</option>)}

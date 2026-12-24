@@ -51,6 +51,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
           await sendCommunityEmail(store, "welcome", email, { first }, { url: enter, label: "Step inside" })
         } catch (e) { console.error("[community welcome]", e) }
       }
+      // Members who add a little extra each month get her thank-you note.
+      if (rows.some((r) => r.title === "Monthly gift")) {
+        try {
+          const { sendCommunityEmail } = await import("@/lib/community-mail")
+          await sendCommunityEmail(store, "gifter", email, { first }, { url: enter, label: "Step inside" })
+        } catch (e) { console.error("[gifter thanks]", e) }
+      }
       const owner = store.contact_email || store.owner_email
       if (owner) {
         await sendEmail({
