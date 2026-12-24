@@ -30,12 +30,40 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
       <section className={card}>
         <h2 className="text-lg font-semibold">Payments</h2>
         {store.stripe_account_id ? (
-          <p className="mt-2 text-sm">Stripe is connected. Payments go straight to {owner ? "you" : "her"}.</p>
+          <p className="mt-2 text-sm"><span className="mr-2 inline-block rounded-full bg-[#DDF5B5] px-3 py-1 text-xs">Connected</span>Stripe is connected. Payments go straight to {owner ? "your bank" : "her"}.</p>
         ) : (
-          <div className="mt-2 space-y-2 text-sm">
-            {owner ? <p>Connect your Stripe account so payments go straight to you. You sign in to Stripe and approve.</p> : <p>Not connected yet. Send her this link. She signs in to her own Stripe account and approves. It works for 14 days.</p>}
-            {owner ? <a href={connect} className="inline-block rounded-lg bg-neutral-900 px-4 py-2 text-white">Connect Stripe</a> : <p className="break-all rounded-lg bg-neutral-100 p-3 font-mono text-xs">{connect}</p>}
-          </div>
+          owner ? (
+            <div className="mt-3 grid gap-8 text-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+              <div>
+                <p className="m-0 text-[15px]">Connect your payments so the money from every sale goes straight to your bank. Marvberry never holds or touches it.</p>
+                <p className="mb-2 mt-5 text-[11px] uppercase tracking-[.18em] text-neutral-500">Have these ready</p>
+                <ul className="m-0 list-none space-y-1.5 p-0">
+                  <li>Your bank account and routing number</li>
+                  <li>A photo ID, like your driver&rsquo;s license</li>
+                  <li>Your phone, for a text code</li>
+                  <li>Your Social Security number or your business EIN</li>
+                </ul>
+                <a href={connect} className="mt-6 inline-block bg-neutral-900 px-7 py-3 text-white no-underline">Connect Stripe</a>
+                <p className="mt-3 text-xs text-neutral-500">It takes about 10 minutes. You can stop and come back, and your progress is saved.</p>
+              </div>
+              <ol className="m-0 list-none space-y-4 p-0">
+                {[
+                  ["Tap Connect Stripe", "Stripe is the secure company that handles card payments for your store."],
+                  ["Sign in, or create your Stripe account", "Use the email you want your payment notices to go to."],
+                  ["Tell Stripe about you", "Your name, address and what you sell. For a ministry, choose \u201cIndividual\u201d if you don\u2019t have a registered business."],
+                  ["Add your bank", "This is where your money lands, usually two business days after each sale."],
+                  ["Come back here", "Stripe brings you back on its own, and this box turns into \u201cStripe is connected.\u201d"],
+                ].map(([t, d], i) => (
+                  <li key={t} className="flex gap-4"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-neutral-900 text-xs text-white">{i + 1}</span><span><b className="block font-medium">{t}</b><span className="text-neutral-600">{d}</span></span></li>
+                ))}
+              </ol>
+            </div>
+          ) : (
+            <div className="mt-2 space-y-2 text-sm">
+              <p>Not connected yet. Send her this link. She signs in to her own Stripe account and approves. It works for 14 days.</p>
+              <p className="break-all rounded-lg bg-neutral-100 p-3 font-mono text-xs">{connect}</p>
+            </div>
+          )
         )}
       </section>
       )}
