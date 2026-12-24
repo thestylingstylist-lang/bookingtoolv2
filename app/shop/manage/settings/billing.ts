@@ -32,21 +32,26 @@ export async function shopPlan(storeId: string, email: string): Promise<ShopPlan
   }
 }
 
-// Add a card and make the first payment, on Stripe's secure page.
-export async function startShopPlan() {
-  const store = await ownerStore()
-  const email = (store.owner_email ?? "").toLowerCase()
-  const c = await customerFor(store.id, email, true)
-  const session = await stripe().checkout.sessions.create({
-    mode: "subscription",
-    customer: c!.id,
-    client_reference_id: store.id,
-    line_items: [{ price_data: { currency: "usd", unit_amount: PLAN_CENTS, recurring: { interval: "month" }, product_data: { name: "Marvberry Shop" } }, quantity: 1 }],
-    subscription_data: { metadata: { store_id: store.id, kind: "shop_owner" } },
-    success_url: `${siteUrl()}/shop/manage/settings?billing=done`,
-    cancel_url: `${siteUrl()}/shop/manage/settings`,
-  })
-  redirect(session.url!)
+// Add a card and make the first payment, on Marvberry's own page. Stripe only supplies the card box.
+export async function startShopPlan(): Promise<{ ok: true; secret: string; email: string } | { ok: false; error: string }> {
+  try {
+    const store = await ownerStore()
+    const email = (store.owner_email ?? "").toLowerCase()
+    const c = await customerFor(store.id, email, true)
+    const session = await stripe().checkout.sessions.create({
+      ui_mode: "elements" as never,
+      mode: "subscription",
+      customer: c!.id,
+      client_reference_id: store.id,
+      line_items: [{ price_data: { currency: "usd", unit_amount: PLAN_CENTS, recurring: { interval: "month" }, product_data: { name: "Marvberry Shop" } }, quantity: 1 }],
+      subscription_data: { metadata: { store_id: store.id, kind: "shop_owner" } },
+      return_url: `${siteUrl()}/shop/manage/settings?billing=done`,
+    } as never)
+    return { ok: true, secret: (session as { client_secret: string }).client_secret, email }
+  } catch (e) {
+    console.error("[shop plan start]", e)
+    return { ok: false, error: "Billing couldn't open. Try again in a moment." }
+  }
 }
 
 // Change card, see invoices, or cancel, on Stripe's own page.

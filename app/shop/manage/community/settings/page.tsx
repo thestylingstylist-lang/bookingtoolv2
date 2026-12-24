@@ -29,7 +29,7 @@ export default async function Page() {
           <p className={head + " mt-10"}>Membership</p>
           <div className="border-y border-[#E3DFD9]">
             <div className={row}><T a="Price" b="Change it under Shop › Products" /><a href="/shop/manage/products" className="text-[15px] text-lxink no-underline">{club ? `${club.access === "free" ? "Free" : club.access === "donation" ? "By donation" : usd(club.price_cents) + " a month"}` : "No membership yet"}</a></div>
-            <div className={row}><T a="Monthly gift" b="Members can add any amount on top" /><input type="checkbox" name="allow_gift" defaultChecked={!!store.allow_gift} className="h-5 w-5 accent-[#1F1E1C]" /></div>
+            <div className={row}><T a="A little extra each month" b="Lets members add any amount on top of their membership" /><input type="checkbox" name="allow_gift" defaultChecked={!!store.allow_gift} className="h-5 w-5 accent-[#1F1E1C]" /></div>
           </div>
         </div>
         <div>
