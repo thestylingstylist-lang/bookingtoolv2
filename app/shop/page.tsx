@@ -70,7 +70,7 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ w
             <section className="hero">
               <p className="lab">An invitation from {inviter.name}</p>
               <h1>{inviter.name} saved you a spot. <em>Welcome.</em></h1>
-              <p className="sub">{inviter.name} runs their store, community and booking on Marvberry, and thought of you. Their invitation gives you an early spot at the New Year&rsquo;s price. Spots open in the new year and they&rsquo;re limited, so it&rsquo;s first come, first served.</p>
+              <p className="sub">{inviter.name} runs their store, community and booking on Marvberry, and thought of you. Their invitation gives you an early spot at $9.99 a month. Spots open in the new year and they&rsquo;re limited, so it&rsquo;s first come, first served.</p>
             </section>
             <section className="four">
               {PILLARS.map(([t, d]) => (
