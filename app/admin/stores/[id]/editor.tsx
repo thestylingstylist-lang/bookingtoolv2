@@ -23,7 +23,10 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
     <main className={owner ? "relative w-full space-y-8" : "relative mx-auto max-w-5xl space-y-8 px-6 py-10"}>
       {!owner && <div className="flex items-center justify-between">
         <h1 className="text-3xl font-semibold tracking-tight">{store.name}</h1>
-        <Link href={`/store/${store.slug}`} className="text-sm underline" target="_blank">Open the store</Link>
+        <div className="flex gap-5">
+          <a href={`/admin/stores/${store.id}/enter`} className="text-sm underline" target="_blank">Open her back office</a>
+          <Link href={`/store/${store.slug}`} className="text-sm underline" target="_blank">Open the store</Link>
+        </div>
       </div>}
 
 {show("settings") && (
