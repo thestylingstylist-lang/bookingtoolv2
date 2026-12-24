@@ -121,7 +121,7 @@ export default function ShopUI({ slug, name, logo, items, gift, tax, ready, sign
       <footer className="sh-foot"><a href={`${base}/returns`}>Terms, returns &amp; refunds</a></footer>
       {bag.sheet}
       <AccountPanel slug={slug} open={acct} close={() => setAcct(false)} />
-      <AccountPanel slug={slug} open={mem} close={() => setMem(false)} members photo={items.find((i) => i.kind === "membership")?.image ?? null} join={(() => { const m = items.find((i) => i.kind === "membership"); return m ? `${base}/shop/${m.id}` : `${base}/shop` })()} />
+      <AccountPanel slug={slug} open={mem} close={() => setMem(false)} members photo={items.find((i) => i.kind === "membership")?.image ?? null} join={`${base}/join`} />
       <style>{SH_CSS}</style>
     </div>
   )

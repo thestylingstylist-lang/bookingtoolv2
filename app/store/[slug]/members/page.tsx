@@ -31,7 +31,7 @@ export default async function Members({ params, searchParams }: { params: Promis
   if (!signedIn) {
     const note = sp.expired ? "That link has expired. Sign in, or ask for a new link." : sp.e === "google" ? "Google sign-in didn't go through. Please try again, or use your email." : undefined
     const club = (await storeProducts(store.id)).find((p) => p.kind === "membership")
-    return <SignInPage join={club ? `/store/${slug}/shop/${club.id}` : `/store/${slug}/shop`} slug={slug} name={store.name} logo={store.logo_url} photo={photo} next="members" title="Welcome." line={`Your members’ area with ${store.name}.`} note={note} />
+    return <SignInPage join={`/store/${slug}/join`} slug={slug} name={store.name} logo={store.logo_url} photo={photo} next="members" title="Welcome." line={`Your members’ area with ${store.name}.`} note={note} />
   }
 
   const [products, sessions, owned, mine] = await Promise.all([storeProducts(store.id, true), storeSessions(store.id), ownedBy(store, signedIn), storeMember(store.id, signedIn)])
@@ -67,7 +67,7 @@ export default async function Members({ params, searchParams }: { params: Promis
             <h1 className="serif">You&rsquo;re not a member yet.</h1>
             {cc.welcome && <p className="serif" style={{ fontStyle: "italic", fontSize: 21, margin: "0 0 14px" }}>{cc.welcome}</p>}
             <p className="mute">{membership ? `Join ${membership.title} to step inside: the community, her live sessions and everything shared with members.` : "Membership opens soon."}</p>
-            {membership && <a className="dark" href={`/store/${slug}/shop/${membership.id}`}>Join{membership.access === "paid" || !membership.access ? ` · ${price(membership)}` : ""}</a>}
+            {membership && <a className="dark" href={`/store/${slug}/join`}>Join{membership.access === "paid" || !membership.access ? ` · ${price(membership)}` : ""}</a>}
             <p className="mute" style={{ fontSize: 13, marginTop: 26 }}>Looking for something you bought? <a href={`/store/${slug}/account`} style={{ color: "var(--ink)", borderBottom: "1px solid var(--ink)" }}>It&rsquo;s in your account</a>.</p>
           </div>
         </div>
