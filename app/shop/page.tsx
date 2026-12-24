@@ -83,7 +83,9 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ w
             <section className="join" id="join">
               <div className="price">
                 <p className="lab">New Year&rsquo;s price</p>
+                <p className="was"><s>$149</s> a month</p>
                 <p className="amt">$9.99<span>/month</span></p>
+                <p className="worth">A store, a community and booking, each paid for separately, comes to about $149 a month.</p>
                 <p className="note">Held for you by {inviter.name}.</p>
               </div>
               <WaitlistForm stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} refSlug={refSlug} inviter={inviter.name} />
@@ -141,6 +143,9 @@ const SHOP_CSS = String.raw`
 .shop .amt{margin:18px 0 0;font:400 72px/1 var(--serif)}
 .shop .amt span{font:400 15px var(--mono);opacity:.7;margin-left:6px}
 .shop .note{margin:18px 0 0;font:400 italic 22px/1.35 var(--serif)}
+.shop .was{margin:16px 0 -6px;font:400 15px var(--mono);opacity:.6}
+.shop .was s{font:400 26px var(--serif)}
+.shop .worth{margin:14px 0 0;font:400 12.5px/1.6 var(--mono);opacity:.7}
 .shop .sf{display:grid;gap:12px}
 .shop label.f{display:grid;gap:6px;font:400 12px var(--mono);letter-spacing:.06em;color:var(--soft)}
 .shop label.f input{height:50px;border:1px solid rgba(31,28,24,.18);background:#fff;padding:0 14px;font:400 16px var(--mono);color:var(--ink);border-radius:0}
