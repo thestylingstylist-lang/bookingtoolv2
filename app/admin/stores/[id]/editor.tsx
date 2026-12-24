@@ -79,7 +79,7 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
           <label className={label}>Store email (order notices; customer replies go here)<input name="contact_email" defaultValue={store.contact_email ?? ""} className={input} /></label>
           <label className={`${label} sm:col-span-2`}>Welcome text<textarea name="intro" defaultValue={store.intro ?? ""} rows={6} className={input} /></label>
           <label className={`${label} sm:col-span-2`}>Membership text<textarea name="membership_intro" defaultValue={store.membership_intro ?? ""} rows={3} className={input} /></label>
-          <label className={label}>Your Zoom link for going live<input name="live_url" defaultValue={store.live_url ?? ""} placeholder="https://zoom.us/j/…" className={input} /></label>
+          {!owner && <label className={label}>Your Zoom link for going live<input name="live_url" defaultValue={store.live_url ?? ""} placeholder="https://zoom.us/j/…" className={input} /></label>}
           <label className={label}>Booking page link<input name="booking_url" defaultValue={store.booking_url ?? ""} placeholder="https://www.marvberry.com/book/…" className={input} /></label>
           <label className={label}>Region
             <select name="region" defaultValue={store.page?.region ?? "US"} className={input}>
@@ -92,19 +92,26 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
             </select>
           </label>
           <label className={label}>{owner ? "Your sign-in email" : "Owner\u2019s sign-in email"}<input name="owner_email" type="email" defaultValue={store.owner_email ?? ""} className={input} /></label>
-          <label className={label}>Type the sign-in email again<input name="owner_email_again" type="email" placeholder="Only if you're changing it" className={input} /></label>
-          <label className={label}>Logo link<input name="logo_url" defaultValue={store.logo_url ?? ""} className={input} /><input type="file" name="logo_file" accept="image/*" /></label>
-          <label className={label}>Banner link<input name="banner_url" defaultValue={store.banner_url ?? ""} className={input} /><input type="file" name="banner_file" accept="image/*" /></label>
-          <label className={label}>Who can post in the community
+          {owner ? (
+            <>
+              <label className={label}>Your logo<span className="flex items-center gap-3">{store.logo_url && <img src={store.logo_url} alt="" className="h-10 w-10 rounded object-contain" />}<input type="file" name="logo_file" accept="image/*" /></span><input type="hidden" name="logo_url" value={store.logo_url ?? ""} /></label>
+              <label className={label}>Wide photo across the top of your store<span className="flex items-center gap-3">{store.banner_url && <img src={store.banner_url} alt="" className="h-10 w-16 rounded object-cover" />}<input type="file" name="banner_file" accept="image/*" /></span><input type="hidden" name="banner_url" value={store.banner_url ?? ""} /></label>
+            </>
+          ) : (
+            <>
+              <label className={label}>Logo link<input name="logo_url" defaultValue={store.logo_url ?? ""} className={input} /><input type="file" name="logo_file" accept="image/*" /></label>
+              <label className={label}>Banner link<input name="banner_url" defaultValue={store.banner_url ?? ""} className={input} /><input type="file" name="banner_file" accept="image/*" /></label>
+            </>
+          )}
+          {!owner && <label className={label}>Who can post in the community
             <select name="who_can_post" defaultValue={store.who_can_post ?? "owner"} className={input}>
               <option value="owner">Only me</option>
               <option value="roles">Me and members with a role</option>
               <option value="everyone">Everyone in the community</option>
             </select>
-          </label>
+          </label>}
           <label className="flex items-start gap-2 self-end text-sm sm:col-span-2"><input type="hidden" name="tax_field" value="1" /><input type="checkbox" name="collect_tax" defaultChecked={!!store.collect_tax} className="mt-1" /><span>Add sales tax at checkout<small className="block text-neutral-500">Stripe works out the right tax from each buyer&rsquo;s address. Turn on tax in your own Stripe first (Settings › Tax), and check with your accountant where you need to collect it.</small></span></label>
-          <label className="flex items-center gap-2 self-end text-sm"><input type="hidden" name="gift_field" value="1" /><input type="checkbox" name="allow_gift" defaultChecked={!!store.allow_gift} />Let members add a little extra every month, on top of their membership</label>
-          <a href={`/store/${store.slug}/community`} target="_blank" className="self-end text-sm underline">Open the community</a>
+          {!owner && <label className="flex items-center gap-2 self-end text-sm"><input type="hidden" name="gift_field" value="1" /><input type="checkbox" name="allow_gift" defaultChecked={!!store.allow_gift} />Let members add a little extra every month, on top of their membership</label>}
           <button className="w-fit rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white sm:col-span-2">Save details</button>
         </form>
       </section>

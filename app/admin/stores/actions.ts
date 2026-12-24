@@ -66,7 +66,7 @@ export async function saveStore(id: string, form: FormData) {
   if (form.has("owner_email") && newEmail) {
     const { data: cur } = await createAdminClient().from("stores").select("owner_email").eq("id", id).maybeSingle()
     if (newEmail !== (cur?.owner_email ?? "").toLowerCase()) {
-      const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail) && newEmail === S(form, "owner_email_again").toLowerCase()
+      const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail) && (!form.has("owner_email_again") || !S(form, "owner_email_again") || newEmail === S(form, "owner_email_again").toLowerCase())
       const { data: taken } = await createAdminClient().from("stores").select("id").eq("owner_email", newEmail).neq("id", id).maybeSingle()
       if (ok && !taken) update.owner_email = newEmail
     }

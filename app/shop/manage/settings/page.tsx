@@ -2,7 +2,7 @@ import StoreEditor from "@/app/admin/stores/[id]/editor"
 import { usd } from "@/lib/store"
 import { ownerStore } from "../owner"
 import Frame from "../frame"
-import { shopPlan, startShopPlan, openShopBilling } from "./billing"
+import { shopPlan, openShopBilling } from "./billing"
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ stripe?: string; billing?: string }> }) {
   const store = await ownerStore()
@@ -19,6 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
         <div className="mt-4 grid gap-6 md:grid-cols-2 md:items-end">
           <div className="grid gap-1 text-[14px]">
             <p className="m-0 font-lux text-[26px]">Marvberry Shop &middot; {usd(plan.amount ?? 999)} a month</p>
+            {plan.status === "none" && <p className="m-0 text-[11px] uppercase tracking-[.16em] text-neutral-500">New Year&rsquo;s price</p>}
             {plan.status === "active" && <p className="m-0 text-neutral-600">Active{plan.next ? ` · next payment ${date(plan.next)}` : ""}{plan.card ? ` · ${plan.card}` : ""}</p>}
             {plan.status === "past_due" && <p className="m-0 text-[#9A3B2E]">Your last payment didn&rsquo;t go through. Update your card to keep your store open.</p>}
             {plan.status === "canceled" && <p className="m-0 text-neutral-600">Your plan has ended. Start it again anytime.</p>}
@@ -27,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
           <div className="flex gap-3 md:justify-end">
             {plan.status === "active" || plan.status === "past_due"
               ? <form action={openShopBilling}><button className="h-12 rounded-none bg-[#1C1B1A] px-7 text-sm text-white">{plan.status === "past_due" ? "Update card" : "Manage billing"}</button></form>
-              : <form action={startShopPlan}><button className="h-12 rounded-none bg-[#1C1B1A] px-7 text-sm text-white">Add card and start</button></form>}
+              : <a href="/shop/manage/settings/plan" className="inline-flex h-12 items-center bg-[#1C1B1A] px-7 text-sm text-white">Add card and start</a>}
           </div>
         </div>
         <p className="mb-0 mt-4 text-[12px] text-neutral-500">This is your plan with Marvberry. It&rsquo;s separate from your store&rsquo;s sales, which go straight to your own bank.</p>
