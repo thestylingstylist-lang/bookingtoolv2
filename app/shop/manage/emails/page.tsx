@@ -4,6 +4,7 @@ import Frame, { panel, hint } from "../frame"
 import { shopTabs } from "../tabs"
 import { saveEmails } from "../orders/actions"
 import { DEFAULT_RETURNS } from "@/lib/returns"
+import SaveButton from "@/app/save-button"
 
 const field = "w-full rounded-[12px] border border-[#E3DFD9] bg-white px-3.5 py-3 text-[14px] leading-relaxed text-lxink"
 const EMAILS = [
@@ -44,7 +45,7 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
           <p className={hint}>Linked at the bottom of your store. We started it for you. Change anything that doesn&rsquo;t fit how you work. Put a title on its own line, then a blank line between sections.</p>
           <textarea name="returns" rows={14} defaultValue={store.returns_policy ?? DEFAULT_RETURNS} className={field} />
         </section>
-        <div><button className="rounded-full bg-lxink px-6 py-2.5 text-[13.5px] text-white">Save</button></div>
+        <div><SaveButton className="rounded-full bg-lxink px-6 py-2.5 text-[13.5px] text-white">Save</SaveButton></div>
       </form>
     </Frame>
   )

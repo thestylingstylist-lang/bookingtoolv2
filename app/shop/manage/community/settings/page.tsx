@@ -5,6 +5,7 @@ import { ownerStore } from "../../owner"
 import Frame from "../../frame"
 import { communityTabs } from "../../tabs"
 import { saveCommunitySettings, setLive } from "../actions"
+import SaveButton from "@/app/save-button"
 
 const row = "flex flex-wrap items-center justify-between gap-4 border-b border-[#E3DFD9] py-5 last:border-0"
 const T = ({ a, b }: { a: string; b: string }) => <span><span className="block text-[15px] text-lxink">{a}</span><span className="text-[13px] text-lxsoft">{b}</span></span>
@@ -43,7 +44,7 @@ export default async function Page() {
           <div className="border-y border-[#E3DFD9]">
             <div className={row}><T a="Your Zoom link" b="Used when you go live" /><input name="live_url" defaultValue={store.live_url ?? ""} placeholder="https://zoom.us/j/…" className={inp} /></div>
           </div>
-          <div className="mt-8"><button className="bg-lxink px-8 py-3.5 text-[13.5px] text-white">Save settings</button></div>
+          <div className="mt-8"><SaveButton className="bg-lxink px-8 py-3.5 text-[13.5px] text-white">Save settings</SaveButton></div>
         </div>
       </form>
       <div className="flex flex-wrap items-center justify-between gap-4 border-y border-[#E3DFD9] py-5">

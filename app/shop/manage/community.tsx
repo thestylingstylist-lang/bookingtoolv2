@@ -2,6 +2,7 @@
 import { formatInTimeZone } from "date-fns-tz"
 import { storeMembers, stripeMembers, type Store } from "@/lib/store"
 import { saveMember } from "@/app/admin/stores/actions"
+import SaveButton from "@/app/save-button"
 
 const card = "rounded-2xl bg-white/85 p-6 shadow-sm"
 const input = "rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-sm"
@@ -43,7 +44,7 @@ export default async function Community({ store }: { store: Store }) {
               {ROLES.map((r) => <option key={r} value={r}>{r || "No role"}</option>)}
             </select>
             <input name="tags" defaultValue={p.record?.tags?.join(", ") ?? ""} placeholder="Tags, like Faithful, Encourager" className={`${input} w-56`} aria-label="Tags" />
-            <button className="rounded-lg bg-neutral-900 px-3 py-1.5 text-white">Save</button>
+            <SaveButton className="rounded-lg bg-neutral-900 px-3 py-1.5 text-white">Save</SaveButton>
             <span />
           </form>
         ))}

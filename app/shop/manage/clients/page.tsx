@@ -4,6 +4,7 @@ import { ownerStore } from "../owner"
 import Frame, { panel, hint } from "../frame"
 import { bookingTabs } from "../tabs"
 import { saveClient, deleteClient } from "./actions"
+import SaveButton from "@/app/save-button"
 
 type Client = { id: string; name: string; email: string | null; phone: string | null; notes: string | null; created_at: string }
 const field = "w-full rounded-[12px] border border-[#E3DFD9] bg-white px-3.5 py-2.5 text-[14px] text-lxink"
@@ -28,7 +29,7 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
           <label className={lab}>Phone<input name="phone" defaultValue={c?.phone ?? ""} className={field} /></label>
           <label className={lab + " sm:col-span-3"}>Notes<textarea name="notes" rows={3} defaultValue={c?.notes ?? ""} placeholder="What you talked about, what they're working on, what to follow up on" className={field} /></label>
           <div className="flex items-center gap-3 sm:col-span-3">
-            <button className="rounded-full bg-lxink px-6 py-2.5 text-[13.5px] text-white">Save</button>
+            <SaveButton className="rounded-full bg-lxink px-6 py-2.5 text-[13.5px] text-white">Save</SaveButton>
             <Link href="?" className="text-[13.5px] text-lxsoft">Cancel</Link>
             {c && <button formAction={deleteClient.bind(null, c.id)} className="ml-auto text-[13px] text-lxsoft underline">Remove this client</button>}
           </div>

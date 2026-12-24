@@ -6,6 +6,7 @@ import { storeBySlug, storeProducts, readToken, memberCookie, ownedBy, storeMemb
 import { setMyGift } from "../actions"
 import MemberShell from "../shell"
 import AccountForm from "./form"
+import SaveButton from "@/app/save-button"
 
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = { title: "Account", robots: { index: false } }
@@ -41,7 +42,7 @@ export default async function Account({ params, searchParams }: { params: Promis
               <span className="k" style={{ display: "block", marginTop: 40 }}>A little extra each month</span>
               <form action={setMyGift.bind(null, slug)} className="ac-row">
                 <div><b className="serif">{g.cents ? `$${(g.cents / 100).toFixed(2)} a month` : "Not giving yet"}</b><small>{g.cents ? "Thank you. Change the amount any time, or set it to 0 to stop." : "Add any amount on top of your membership. It starts with your next payment."}</small></div>
-                <span style={{ display: "flex", gap: 12, alignItems: "center" }}><span>$<input name="gift" inputMode="decimal" defaultValue={g.cents ? (g.cents / 100).toFixed(2) : ""} placeholder="5" aria-label="Monthly gift" style={{ width: 70, border: 0, borderBottom: "1px solid var(--line)", background: "transparent", font: "inherit", padding: "4px 0" }} /></span><button className="line-btn">Save</button></span>
+                <span style={{ display: "flex", gap: 12, alignItems: "center" }}><span>$<input name="gift" inputMode="decimal" defaultValue={g.cents ? (g.cents / 100).toFixed(2) : ""} placeholder="5" aria-label="Monthly gift" style={{ width: 70, border: 0, borderBottom: "1px solid var(--line)", background: "transparent", font: "inherit", padding: "4px 0" }} /></span><SaveButton className="line-btn">Save</SaveButton></span>
               </form>
               {said === "saved" && <p className="mute" style={{ margin: "6px 0 0", fontSize: 13 }}>Saved. Thank you for giving.</p>}
               {said === "stopped" && <p className="mute" style={{ margin: "6px 0 0", fontSize: 13 }}>Your monthly gift is stopped.</p>}

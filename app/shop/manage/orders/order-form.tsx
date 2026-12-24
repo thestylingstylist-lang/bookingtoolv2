@@ -2,6 +2,7 @@
 
 // A calm order form, like an invoice: who it's for, the lines, the total. Same details checkout asks for.
 import { useState } from "react"
+import SaveButton from "@/app/save-button"
 
 type P = { id: string; title: string; cents: number }
 const money = (c: number) => `$${(c / 100).toFixed(2)}`
@@ -73,7 +74,7 @@ export default function OrderForm({ products, action }: { products: P[]; action:
         <label className="flex items-center gap-2.5 text-[14px]"><input type="radio" name="paid" value="yes" defaultChecked />They paid me already. Send them a receipt.</label>
         <label className="flex items-center gap-2.5 text-[14px]"><input type="radio" name="paid" value="no" />Not yet. Email them a link to pay.</label>
       </fieldset>
-      <button className="mt-7 rounded-full bg-lxink px-7 py-3 text-[14px] text-white">Save the order</button>
+      <SaveButton className="mt-7 rounded-full bg-lxink px-7 py-3 text-[14px] text-white">Save the order</SaveButton>
     </form>
   )
 }
