@@ -56,7 +56,7 @@ function Table({ rows, empty, refundable }: { rows: Order[]; empty: string; refu
         <div key={o.id} className="grid gap-1 border-t border-[#EEEBE7] py-4 text-[14px] md:grid-cols-[160px_1.2fr_2fr_110px_220px] md:items-center md:gap-4">
           <span className="text-lxsoft">{formatInTimeZone(o.when, "America/New_York", "MMM d, h:mm a")}</span>
           <span className="font-medium">{o.who}</span>
-          <span>{o.items}</span>
+          <span>{o.items}{o.address && <span className="mt-1 block text-[12.5px] text-lxsoft">Ship to: {o.address}</span>}</span>
           <span>{usd(o.total)}</span>
           <span className="inline-flex items-center gap-2 text-[13px]"><i className={"h-2 w-2 rounded-full " + (o.status === "Didn't finish" || o.status === "Ready to ship" ? "bg-[#9BD63A]" : o.status === "Processing" ? "bg-[#E8B24A]" : o.refunded ? "bg-[#CFCAC2]" : "bg-lxink")} />{o.status}
             {refundable && o.status === "Ready to ship" && (
