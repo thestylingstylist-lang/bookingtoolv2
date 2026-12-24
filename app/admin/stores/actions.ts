@@ -71,6 +71,11 @@ export async function saveStore(id: string, form: FormData) {
       if (ok && !taken) update.owner_email = newEmail
     }
   }
+  // Region lives with the store's page settings, so no new column is needed.
+  if (form.has("region")) {
+    const { data: cur } = await createAdminClient().from("stores").select("page").eq("id", id).maybeSingle()
+    ;(update as Record<string, unknown>).page = { ...((cur?.page as Record<string, string> | null) ?? {}), region: S(form, "region").slice(0, 8) || "US" }
+  }
   const logo = await uploadImage(id, form.get("logo_file") as File | null)
   const banner = await uploadImage(id, form.get("banner_file") as File | null)
   if (logo) update.logo_url = logo
