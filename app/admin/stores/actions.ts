@@ -103,6 +103,7 @@ export async function saveProduct(storeId: string, productId: string | null, for
     position: parseInt(S(form, "position")) || 0,
     access: ["paid", "donation", "free"].includes(S(form, "access")) ? S(form, "access") : "paid",
   }
+  if (form.has("billing")) row.billing = ["once", "week", "month", "3month", "6month", "year"].includes(S(form, "billing")) ? S(form, "billing") : "month"
   if (form.has("collection")) row.collection = S(form, "collection").slice(0, 60) || null
   if (form.has("category")) row.category = S(form, "category").slice(0, 60) || null
   if (form.has("vendor")) row.vendor = S(form, "vendor").slice(0, 80) || null
@@ -128,15 +129,15 @@ export async function saveProduct(storeId: string, productId: string | null, for
   const filePath = S(form, "file_path")
   if (filePath) row.file_path = filePath
   if (productId) {
-    const { data: old } = await admin.from("store_products").select("price_cents, kind, title").eq("id", productId).maybeSingle()
+    const { data: old } = await admin.from("store_products").select("*").eq("id", productId).maybeSingle()
     // A new price, type or name gets a fresh price in the seller's Stripe next time it sells.
-    if (old && (old.price_cents !== price || old.kind !== kind || old.title !== row.title)) row.stripe_price_id = null
+    if (old && (old.price_cents !== price || old.kind !== kind || old.title !== row.title || ("billing" in row && (old.billing ?? "month") !== row.billing))) row.stripe_price_id = null
     const { error } = await admin.from("store_products").update(row).eq("id", productId)
     // Until the "access" column exists, save everything else.
-    if (error && /access|stock|collection|category|vendor|sku|sale_cents|cost_cents|low_stock_at|barcode|location|variants/.test(error.message)) { for (const k of ["access", "stock", "collection", "category", "vendor", "sku", "sale_cents", "sale_cents", "cost_cents", "low_stock_at", "barcode", "location", "variants"]) delete row[k]; await admin.from("store_products").update(row).eq("id", productId) }
+    if (error && /access|stock|collection|category|vendor|sku|sale_cents|cost_cents|low_stock_at|barcode|location|variants|billing/.test(error.message)) { for (const k of ["access", "stock", "collection", "category", "vendor", "sku", "sale_cents", "sale_cents", "cost_cents", "low_stock_at", "barcode", "location", "variants", "billing"]) delete row[k]; await admin.from("store_products").update(row).eq("id", productId) }
   } else {
     const { error } = await admin.from("store_products").insert(row)
-    if (error && /access|stock|collection|category|vendor|sku|sale_cents|cost_cents|low_stock_at|barcode|location|variants/.test(error.message)) { for (const k of ["access", "stock", "collection", "category", "vendor", "sku", "sale_cents", "sale_cents", "cost_cents", "low_stock_at", "barcode", "location", "variants"]) delete row[k]; await admin.from("store_products").insert(row) }
+    if (error && /access|stock|collection|category|vendor|sku|sale_cents|cost_cents|low_stock_at|barcode|location|variants|billing/.test(error.message)) { for (const k of ["access", "stock", "collection", "category", "vendor", "sku", "sale_cents", "sale_cents", "cost_cents", "low_stock_at", "barcode", "location", "variants", "billing"]) delete row[k]; await admin.from("store_products").insert(row) }
   }
   refresh(storeId)
 }

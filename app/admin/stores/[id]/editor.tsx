@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { formatInTimeZone } from "date-fns-tz"
-import { storeById, storeProducts, storeSessions, signToken, usd } from "@/lib/store"
+import { storeById, storeProducts, storeSessions, signToken, usd, perWords } from "@/lib/store"
 import { saveStore, saveProduct, deleteProduct, saveSession, deleteSession, savePage } from "../actions"
 import { DORRAINE_FIELDS, DORRAINE_DEFAULTS, pageText } from "@/lib/page-content"
 import FileField from "./file-field"
@@ -103,7 +103,7 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
             </select>
           </label>
           <label className="flex items-start gap-2 self-end text-sm sm:col-span-2"><input type="hidden" name="tax_field" value="1" /><input type="checkbox" name="collect_tax" defaultChecked={!!store.collect_tax} className="mt-1" /><span>Add sales tax at checkout<small className="block text-neutral-500">Stripe works out the right tax from each buyer&rsquo;s address. Turn on tax in your own Stripe first (Settings › Tax), and check with your accountant where you need to collect it.</small></span></label>
-          <label className="flex items-center gap-2 self-end text-sm"><input type="hidden" name="gift_field" value="1" /><input type="checkbox" name="allow_gift" defaultChecked={!!store.allow_gift} />Let new members add a monthly gift of any amount</label>
+          <label className="flex items-center gap-2 self-end text-sm"><input type="hidden" name="gift_field" value="1" /><input type="checkbox" name="allow_gift" defaultChecked={!!store.allow_gift} />Let members add a little extra every month, on top of their membership</label>
           <a href={`/store/${store.slug}/community`} target="_blank" className="self-end text-sm underline">Open the community</a>
           <button className="w-fit rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white sm:col-span-2">Save details</button>
         </form>
@@ -152,7 +152,7 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
           {[...products, null].map((p) => (
             <details key={p?.id ?? "new"} className="rounded-xl border border-neutral-200 p-4" open={!p}>
               <summary className="cursor-pointer text-sm font-medium">
-                {p ? `${p.title} · ${p.access === "free" ? "Free" : p.access === "donation" ? "By donation" : usd(p.price_cents)}${p.kind === "membership" ? "/month" : ""} · ${p.kind === "external" ? "Amazon" : p.kind}${p.active ? "" : " · hidden"}` : "Add a product"}
+                {p ? `${p.title} · ${p.access === "free" ? "Free" : p.access === "donation" ? "By donation" : usd(p.price_cents)}${perWords(p)} · ${p.kind === "external" ? "Amazon" : p.kind}${p.active ? "" : " · hidden"}` : "Add a product"}
               </summary>
               <form action={saveProduct.bind(null, id, p?.id ?? null)} className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className={label}>Type

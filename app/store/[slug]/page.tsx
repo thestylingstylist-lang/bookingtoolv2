@@ -11,7 +11,7 @@ import "@fontsource/jost/400.css"
 import "@fontsource/jost/500.css"
 import "@fontsource/courier-prime/400.css"
 import { cookies } from "next/headers"
-import { storeBySlug, storeProducts, usd, readToken, memberCookie } from "@/lib/store"
+import { storeBySlug, storeProducts, usd, readToken, memberCookie, BILLING, billingOf } from "@/lib/store"
 import { StoreFront, type Item } from "./store-ui"
 import { STORE_CSS } from "../styles"
 
@@ -28,7 +28,7 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
   const products = await storeProducts(store.id)
   const me = readToken<{ s: string; e: string; x: number }>((await cookies()).get(memberCookie(store.slug))?.value)
   const onSale = (p: (typeof products)[number]) => !!p.sale_cents && p.sale_cents < p.price_cents && p.kind !== "membership"
-  const toItem = (p: (typeof products)[number]): Item => ({ id: p.id, kind: p.kind, title: p.title, description: p.description, price: p.access === "free" ? "Free" : p.access === "donation" ? "By donation" : usd(onSale(p) ? p.sale_cents! : p.price_cents), was: onSale(p) && (p.access === "paid" || !p.access) ? usd(p.price_cents) : null, cents: p.access === "paid" || !p.access ? (onSale(p) ? p.sale_cents! : p.price_cents) : 0, image: p.image_url, external_url: p.external_url, access: p.access ?? "paid" })
+  const toItem = (p: (typeof products)[number]): Item => ({ id: p.id, kind: p.kind, title: p.title, description: p.description, price: p.access === "free" ? "Free" : p.access === "donation" ? "By donation" : usd(onSale(p) ? p.sale_cents! : p.price_cents), was: onSale(p) && (p.access === "paid" || !p.access) ? usd(p.price_cents) : null, cents: p.access === "paid" || !p.access ? (onSale(p) ? p.sale_cents! : p.price_cents) : 0, image: p.image_url, external_url: p.external_url, access: p.access ?? "paid", ...(p.kind === "membership" ? { every: BILLING[billingOf(p)].short } : {}) })
   const membership = products.find((p) => p.kind === "membership")
   return (
     <div className="st">

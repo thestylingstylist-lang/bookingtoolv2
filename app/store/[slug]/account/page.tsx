@@ -51,7 +51,7 @@ export default async function ShopAccount({ params, searchParams }: { params: Pr
                 {p.file_path ? <a className="line-btn" href={`${base}/download/${p.id}`}>Download</a> : <small className="mute">Coming soon</small>}
               </div>
             ))}
-            {owned.member && <div className="sa-row"><div><b className="serif">Your membership</b><small>Active. Renews each month.</small></div><a className="line-btn" href={`${base}/members`}>Open</a></div>}
+            {owned.member && <div className="sa-row"><div><b className="serif">Your membership</b><small>Active.</small></div><a className="line-btn" href={`${base}/members`}>Open</a></div>}
           </section>
           <section>
             <span className="k">Your details</span>

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation"
 import "@fontsource/cormorant-garamond/400.css"
 import "@fontsource/jost/400.css"
 import "@fontsource/jost/500.css"
-import { storeBySlug, storeProducts, usd } from "@/lib/store"
+import { storeBySlug, storeProducts, usd, BILLING, billingOf } from "@/lib/store"
 import { CheckoutFlow } from "./checkout-ui"
 import { CO_CSS } from "../../checkout-css"
 
@@ -27,6 +27,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
     image: p.image_url,
     access: p.access ?? "paid",
     // Something she mails herself (it has a stock count): checkout asks where to send it.
+    ...(p.kind === "membership" ? { every: BILLING[billingOf(p)].short } : {}),
     ship: p.stock != null || (p.variants?.length ?? 0) > 0,
     cents: p.access === "donation" ? 0 : onSale(p) ? p.sale_cents! : p.price_cents,
     price: p.access === "donation" ? "By donation" : usd(onSale(p) ? p.sale_cents! : p.price_cents),

@@ -87,7 +87,7 @@ export function useBag({ slug, all, gift = false, tax = false, ready }: { slug: 
                 {canGift && <div className="row"><span style={{ whiteSpace: "nowrap" }}>Monthly gift <small className="mute">&middot; optional</small></span><span className="money">$<input inputMode="decimal" value={x.gift} onChange={(e) => extras({ gift: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="0" aria-label="Monthly gift in dollars" /></span></div>}
               </div>
               <div className="tot" style={{ marginTop: "auto" }}><span className="k">Total today</span><b>{dollars(total)}</b></div>
-              {inCart.some((i) => i.kind === "membership") && <p className="mute" style={{ fontSize: 12, margin: "10px 0 0" }}>Your membership renews each month. Cancel anytime from the members&rsquo; area.</p>}
+              {inCart.some((i) => i.kind === "membership" && i.every !== "One time") && <p className="mute" style={{ fontSize: 12, margin: "10px 0 0" }}>Your membership renews automatically. Cancel anytime from the members&rsquo; area.</p>}
               {err && <p className="err">{err}</p>}
               <button className="dark" style={{ marginTop: 22 }} onClick={go} disabled={!inCart.length || !ready}>{ready ? "Checkout" : "Checkout opens soon"}</button>
             </div>
