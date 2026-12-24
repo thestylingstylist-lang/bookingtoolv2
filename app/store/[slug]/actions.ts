@@ -10,7 +10,7 @@ async function origin() {
   return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`
 }
 
-export type CheckoutStart = { ok: true; clientSecret: string; account: string; tax: boolean } | { ok: false; error: string }
+export type CheckoutStart = { ok: true; clientSecret: string; account: string; tax: boolean; ship: boolean } | { ok: false; error: string }
 
 // One cart, one checkout: digital products and the membership together, paid to the seller's own Stripe.
 export async function startStoreCheckout(slug: string, ids: string[], giftCents = 0, given: Record<string, number> = {}): Promise<CheckoutStart> {
@@ -21,6 +21,8 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
   if (!products.length) return { ok: false, error: "Your cart is empty." }
   const membership = products.filter((p) => p.kind === "membership").slice(0, 1)
   const items = [...membership, ...products.filter((p) => p.kind === "digital")]
+  // Only orders with something she mails ask for a shipping address. Downloads and memberships never do.
+  const ship = items.some((p) => p.stock != null || (p.variants?.length ?? 0) > 0)
   try {
     const line_items: { price?: string; price_data?: { currency: string; unit_amount: number; recurring?: { interval: "month" }; product_data: { name: string } }; quantity: number }[] = []
     const donated: string[] = []
@@ -48,6 +50,7 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
       {
         ...(tax ? { automatic_tax: { enabled: true }, billing_address_collection: "required" as const } : {}),
         ...(named ? { name_collection: { individual: { enabled: true } } } : {}),
+        ...(ship ? { shipping_address_collection: { allowed_countries: ["US" as const] } } : {}),
         ui_mode: "elements",
         mode: membership.length ? "subscription" : "payment",
         allow_promotion_codes: true,
@@ -68,7 +71,7 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
         session = await open(false, false)
       }
     }
-    return { ok: true, clientSecret: session.client_secret!, account: store.stripe_account_id, tax: !!session.automatic_tax?.enabled }
+    return { ok: true, clientSecret: session.client_secret!, account: store.stripe_account_id, tax: !!session.automatic_tax?.enabled, ship }
   } catch (e) {
     console.error("[store checkout]", e)
     return { ok: false, error: "Checkout couldn't open. Try again in a moment." }

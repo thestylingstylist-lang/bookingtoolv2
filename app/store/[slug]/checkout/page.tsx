@@ -26,6 +26,8 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
     title: p.title,
     image: p.image_url,
     access: p.access ?? "paid",
+    // Something she mails herself (it has a stock count): checkout asks where to send it.
+    ship: p.stock != null || (p.variants?.length ?? 0) > 0,
     cents: p.access === "donation" ? 0 : onSale(p) ? p.sale_cents! : p.price_cents,
     price: p.access === "donation" ? "By donation" : usd(onSale(p) ? p.sale_cents! : p.price_cents),
   }))

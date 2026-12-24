@@ -6,7 +6,7 @@ import { CheckoutElementsProvider, PaymentElement, useCheckoutElements } from "@
 import { startStoreCheckout } from "../actions"
 import { readCart, cents, dollars, type CartExtras } from "../cart"
 
-type Item = { id: string; kind: string; title: string; image: string | null; access: string; cents: number; price: string }
+type Item = { id: string; kind: string; title: string; image: string | null; access: string; cents: number; price: string; ship?: boolean }
 type Props = { slug: string; name: string; logo: string | null; items: Item[]; gift: boolean; stripeKey: string; ready: boolean }
 
 // Stripe's card box takes our look: same font, same colours, underlined fields, no boxes.
@@ -24,7 +24,7 @@ const appearance: Appearance = {
 
 export function CheckoutFlow(p: Props) {
   const [cart, setCart] = useState<{ ids: string[]; x: CartExtras } | null>(null)
-  const [open, setOpen] = useState<{ secret: string; account: string; tax: boolean } | null>(null)
+  const [open, setOpen] = useState<{ secret: string; account: string; tax: boolean; ship: boolean } | null>(null)
   const [err, setErr] = useState("")
   useEffect(() => setCart(readCart(p.slug)), [p.slug])
   const inCart = cart ? p.items.filter((i) => cart.ids.includes(i.id)) : []
@@ -36,7 +36,7 @@ export function CheckoutFlow(p: Props) {
   useEffect(() => {
     if (!cart || !inCart.length || !p.ready) return
     const given = Object.fromEntries(Object.entries(cart.x.given).map(([k, v]) => [k, cents(v)]))
-    startStoreCheckout(p.slug, inCart.map((i) => i.id), giftCents, given).then((r) => (r.ok ? setOpen({ secret: r.clientSecret, account: r.account, tax: r.tax }) : setErr(r.error)))
+    startStoreCheckout(p.slug, inCart.map((i) => i.id), giftCents, given).then((r) => (r.ok ? setOpen({ secret: r.clientSecret, account: r.account, tax: r.tax, ship: r.ship }) : setErr(r.error)))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cart])
 
@@ -47,7 +47,7 @@ export function CheckoutFlow(p: Props) {
   if (!open || !stripe) return <Shell {...shell} total={dollars(estimate)}><p className="mute">{err || (p.ready ? "Getting your checkout ready…" : "Checkout opens soon. Please check back shortly.")}</p></Shell>
   return (
     <CheckoutElementsProvider stripe={stripe} options={{ clientSecret: open.secret, elementsOptions: { appearance, fonts: [{ family: "Jost", src: `url(${location.origin}/fonts/jost-400.woff2)`, weight: "400" }] } }}>
-      <Flow {...shell} tax={open.tax} code={cart?.x.code ?? ""} estimate={estimate} />
+      <Flow {...shell} tax={open.tax} ship={open.ship} code={cart?.x.code ?? ""} estimate={estimate} />
     </CheckoutElementsProvider>
   )
 }
@@ -75,7 +75,7 @@ function Shell(s: ShellProps) {
         {s.inCart.map((i) => (
           <div className="mi" key={i.id}>
             {i.image ? <img src={i.image} alt="" /> : <span className="ph" />}
-            <div><b>{i.title}</b><small>{i.kind === "membership" ? "Monthly" : "Download"}</small></div>
+            <div><b>{i.title}</b><small>{i.kind === "membership" ? "Monthly" : i.ship ? "Mailed to you" : "Download"}</small></div>
             <span>{dollars(s.lineCents(i))}</span>
           </div>
         ))}
@@ -98,10 +98,10 @@ function Empty({ slug }: { slug: string }) {
   )
 }
 
-function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; code: string; estimate: number }) {
+function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; ship: boolean; code: string; estimate: number }) {
   const r = useCheckoutElements()
   const [step, setStep] = useState(1)
-  const [f, setF] = useState({ name: "", email: "", line1: "", city: "", state: "", zip: "" })
+  const [f, setF] = useState({ name: "", email: "", line1: "", line2: "", city: "", state: "", zip: "" })
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState("")
   const [agree, setAgree] = useState(false)
@@ -149,13 +149,19 @@ function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; code: 
     setMsg("")
     if (!f.name.trim()) return setMsg("Please enter your name.")
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return setMsg("Please enter a valid email address.")
-    if (s.tax && (!f.line1.trim() || !f.city.trim() || !f.state.trim() || !f.zip.trim())) return setMsg("Please fill in your billing address.")
+    const addr = s.tax || s.ship
+    if (addr && (!f.line1.trim() || !f.city.trim() || !f.state.trim() || !f.zip.trim())) return setMsg(s.ship ? "Please fill in where we should send your order." : "Please fill in your billing address.")
     setBusy(true)
     const em = await c!.updateEmail(f.email.trim())
     if (em.type === "error") { setBusy(false); return setMsg(em.error.message) }
     await c!.updateIndividualName(f.name.trim()).catch(() => null)
+    const address = { country: "US", line1: f.line1.trim(), ...(f.line2.trim() ? { line2: f.line2.trim() } : {}), city: f.city.trim(), state: f.state.trim(), postal_code: f.zip.trim() }
+    if (s.ship) {
+      const sh = await c!.updateShippingAddress({ name: f.name.trim(), address })
+      if (sh.type === "error") { setBusy(false); return setMsg(sh.error.message) }
+    }
     if (s.tax) {
-      const b = await c!.updateBillingAddress({ name: f.name.trim(), address: { country: "US", line1: f.line1.trim(), city: f.city.trim(), state: f.state.trim(), postal_code: f.zip.trim() } })
+      const b = await c!.updateBillingAddress({ name: f.name.trim(), address })
       if (b.type === "error") { setBusy(false); return setMsg(b.error.message) }
     }
     setBusy(false)
@@ -177,12 +183,13 @@ function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; code: 
       {step === 1 ? (
         <form key="s1" className="rise" onSubmit={next}>
           <h1>Who is this order for?</h1>
-          <p className="mute" style={{ margin: 0 }}>Your receipt{s.inCart.some((i) => i.kind !== "membership") ? " and downloads" : ""} arrive by email.</p>
+          <p className="mute" style={{ margin: 0 }}>{s.ship ? "Your receipt arrives by email, and we\u2019ll mail your order to the address below." : `Your receipt${s.inCart.some((i) => i.kind !== "membership") ? " and downloads" : ""} arrive by email.`}</p>
           <label className="f"><span>Full name</span><input className="fld" autoComplete="name" value={f.name} onChange={set("name")} /></label>
           <label className="f"><span>Email</span><input className="fld" type="email" autoComplete="email" value={f.email} onChange={set("email")} /></label>
-          {s.tax && (
+          {(s.tax || s.ship) && (
             <>
-              <label className="f"><span>Billing address</span><input className="fld" autoComplete="address-line1" value={f.line1} onChange={set("line1")} /></label>
+              <label className="f"><span>{s.ship ? "Shipping address" : "Billing address"}</span><input className="fld" autoComplete={s.ship ? "shipping address-line1" : "address-line1"} value={f.line1} onChange={set("line1")} /></label>
+              {s.ship && <label className="f"><span>Apartment, suite (optional)</span><input className="fld" autoComplete="shipping address-line2" value={f.line2} onChange={set("line2")} /></label>}
               <div className="two">
                 <label className="f"><span>City</span><input className="fld" autoComplete="address-level2" value={f.city} onChange={set("city")} /></label>
                 <label className="f"><span>State</span><input className="fld" autoComplete="address-level1" value={f.state} onChange={set("state")} /></label>
