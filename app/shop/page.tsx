@@ -5,7 +5,6 @@ import "@fontsource/cormorant-garamond/400-italic.css"
 import "@fontsource/cutive-mono/400.css"
 import { stripe } from "@/lib/stripe"
 import { sendEmail } from "@/lib/email"
-import ShopForm from "./shop-form"
 import WaitlistForm from "./waitlist-form"
 import { storeBySlug } from "@/lib/store"
 import { MVR_CSS } from "../resources/styles"
@@ -139,11 +138,12 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ w
 
             <section className="join" id="join">
               <div className="price">
-                <p className="lab">Everything in one place</p>
+                <p className="lab">New Year&rsquo;s price</p>
                 <p className="amt">$9.99<span>/month</span></p>
-                <p className="note">We help you get your shop up.</p>
+                <p className="note">Spots open in the new year, first come, first served.</p>
               </div>
-              <ShopForm stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} refSlug={/^[a-z0-9-]{1,80}$/.test(sp.ref ?? "") ? sp.ref! : ""} />
+              {/* Until the templates are ready, everyone joins the wait list: nobody is charged until their spot opens. */}
+              <WaitlistForm stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} refSlug="" inviter="" />
             </section>
           </>
         )}
