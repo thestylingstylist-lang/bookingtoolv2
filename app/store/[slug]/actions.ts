@@ -43,6 +43,7 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
     }
     // A monthly gift in the amount they chose, billed with the membership.
     const gift = Math.round(Number(giftCents) || 0)
+    const gave = !!(store.allow_gift && membership.length && gift >= 50 && gift <= 1000000)
     if (store.allow_gift && membership.length && gift >= 50 && gift <= 1000000) line_items.push({ price_data: { currency: "usd", unit_amount: gift, ...(rec ? { recurring: rec } : {}), product_data: { name: rec ? "Monthly gift" : "Gift" } }, quantity: 1 })
     // Sales tax is her switch. Stripe works out the right amount from the buyer's address, using the tax
     // settings in her own Stripe. If her Stripe isn't set up for tax yet, checkout still opens without it.
@@ -60,7 +61,8 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
         ...(rec ? {} : { customer_creation: "always" as const }),
         return_url: back,
         metadata: { store_id: store.id, donated: donated.join(",").slice(0, 480), ...(membership.length && !rec ? { member_once: membership[0].id } : {}) },
-        ...(rec && membership[0].access === "donation" ? { subscription_data: { metadata: { membership: membership[0].id } } } : {}),
+        // The membership and any monthly gift are remembered on the subscription, so she can see her gifters.
+        ...(rec ? { subscription_data: { metadata: { membership: membership[0].id, ...(gave ? { gift: String(gift) } : {}) } } } : {}),
       },
       { stripeAccount: store.stripe_account_id! },
     )

@@ -249,25 +249,46 @@ export async function storeMembers(storeId: string): Promise<StoreMember[]> {
   } catch { return [] }
 }
 // Paying members, read live from the owner's Stripe: email, name, whether the membership is still running.
-export async function stripeMembers(store: Store): Promise<{ email: string; name: string | null; active: boolean; since: number }[]> {
+export async function stripeMembers(store: Store): Promise<{ email: string; name: string | null; active: boolean; since: number; gift: number }[]> {
   if (!store.stripe_account_id) return []
   try {
     const acct = { stripeAccount: store.stripe_account_id }
     const subs = await stripe().subscriptions.list({ status: "all", limit: 100, expand: ["data.customer"] }, acct)
-    const out = new Map<string, { email: string; name: string | null; active: boolean; since: number }>()
+    const out = new Map<string, { email: string; name: string | null; active: boolean; since: number; gift: number }>()
     for (const s of subs.data) {
       const c = s.customer as { email?: string | null; name?: string | null; deleted?: boolean }
       const email = (c && !c.deleted && c.email ? c.email : "").toLowerCase()
       if (!email) continue
       const active = ["active", "trialing", "past_due"].includes(s.status)
       const prev = out.get(email)
-      if (!prev || active) out.set(email, { email, name: c.name ?? null, active: active || !!prev?.active, since: s.created })
+      if (!prev || active) out.set(email, { email, name: c.name ?? null, active: active || !!prev?.active, since: s.created, gift: active ? Number(s.metadata?.gift) || 0 : 0 })
     }
     return [...out.values()]
   } catch (e) {
     console.error("[store members]", e)
     return []
   }
+}
+
+// A member's running membership and their monthly gift on it, if any.
+export async function memberGift(store: Store, email: string): Promise<{ sub: Stripe.Subscription; item: Stripe.SubscriptionItem | null; giftProduct: string | null; cents: number } | null> {
+  if (!store.stripe_account_id || !email) return null
+  const s = stripe()
+  const acct = { stripeAccount: store.stripe_account_id }
+  const products = await storeProducts(store.id, true)
+  const memberPrices = new Set(products.filter((p) => p.kind === "membership" && p.stripe_price_id).map((p) => p.stripe_price_id!))
+  for (const c of (await s.customers.list({ email, limit: 20 }, acct)).data) {
+    for (const sub of (await s.subscriptions.list({ customer: c.id, status: "active", limit: 20 }, acct)).data) {
+      if (!sub.metadata?.membership && !sub.items.data.some((i) => memberPrices.has(i.price.id))) continue
+      for (const it of sub.items.data) {
+        if (memberPrices.has(it.price.id)) continue
+        const prod = await s.products.retrieve(typeof it.price.product === "string" ? it.price.product : it.price.product.id, {}, acct)
+        if (prod.name === "Monthly gift") return { sub, item: it, giftProduct: prod.id, cents: it.price.unit_amount ?? 0 }
+      }
+      return { sub, item: null, giftProduct: null, cents: 0 }
+    }
+  }
+  return null
 }
 
 // She's live from the moment she taps "Go live" until she ends it; after 6 hours it switches off on its own in case she forgets.
