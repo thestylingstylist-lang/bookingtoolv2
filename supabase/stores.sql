@@ -136,3 +136,17 @@ alter table stores add column if not exists collect_tax boolean default false;
 
 -- Members can sign in with a password (stored only as a salted hash).
 alter table store_members add column if not exists password_hash text;
+
+-- Community back office: a content planner for posts, events members can say they're coming to,
+-- the community's own settings and emails.
+alter table store_posts add column if not exists publish_at timestamptz;
+alter table store_posts add column if not exists pinned boolean not null default false;
+alter table store_posts add column if not exists hidden boolean not null default false;
+alter table store_posts add column if not exists draft boolean not null default false;
+alter table store_sessions add column if not exists place text;
+alter table store_sessions add column if not exists reminder_sent_at timestamptz;
+create table if not exists store_rsvps (session_id uuid not null references store_sessions(id) on delete cascade, email text not null, created_at timestamptz not null default now(), primary key (session_id, email));
+alter table store_rsvps enable row level security;
+alter table stores add column if not exists community jsonb;
+alter table store_members add column if not exists miss_sent_at timestamptz;
+alter table store_members add column if not exists ended_sent_at timestamptz;

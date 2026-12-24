@@ -49,10 +49,22 @@ export async function toggleSave(slug: string, postId: string, on: boolean) {
 }
 
 export async function addComment(slug: string, postId: string, body: string) {
-  const { who } = await ctx(slug)
+  const { store, who } = await ctx(slug)
+  const { community } = await import("@/lib/community")
+  if (!community(store.community, store.name).comments && !who.isOwner) return
   const text = body.trim().slice(0, 1000)
   if (!text) return
   await db().from("store_post_comments").insert({ post_id: postId, email: who.email, body: text })
+  revalidatePath(`/store/${slug}/community`)
+}
+
+// "I'm coming" to an event, or not.
+export async function rsvp(slug: string, sessionId: string, on: boolean) {
+  const { store, who } = await ctx(slug)
+  const { data } = await db().from("store_sessions").select("id").eq("id", sessionId).eq("store_id", store.id).maybeSingle()
+  if (!data) return
+  if (on) await db().from("store_rsvps").upsert({ session_id: sessionId, email: who.email })
+  else await db().from("store_rsvps").delete().eq("session_id", sessionId).eq("email", who.email)
   revalidatePath(`/store/${slug}/community`)
 }
 

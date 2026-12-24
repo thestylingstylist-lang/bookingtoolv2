@@ -8,7 +8,7 @@ import { memberCookie, readToken, OWNER_COOKIE, ownerFromCookie, ownedBy, storeM
 export type Who = { email: string; name: string; isOwner: boolean; role: string | null; tags: string[] }
 export type Post = {
   id: string; author: { email: string; name: string; isOwner: boolean; role: string | null; tags: string[] }
-  caption: string | null; media: { url: string; type: "image" | "video" }[]; created_at: string
+  caption: string | null; media: { url: string; type: "image" | "video" }[]; created_at: string; pinned?: boolean
   likes: number; liked: boolean; saved: boolean; comments: { id: string; name: string; body: string }[]; commentCount: number
 }
 
@@ -32,13 +32,24 @@ export async function whoIs(store: Store): Promise<Who | null> {
 
 export function canPost(store: Store & { who_can_post?: string | null }, who: Who) {
   const rule = store.who_can_post ?? "owner"
-  return who.isOwner || rule === "everyone" || (rule === "roles" && !!who.role)
+  return who.isOwner || who.role === "Host" || rule === "everyone" || (rule === "roles" && !!who.role)
 }
 
 export async function feed(store: Store, who: Who, since?: string): Promise<Post[]> {
-  let q = db().from("store_posts").select("*").eq("store_id", store.id).order("created_at", { ascending: false }).limit(40)
+  // Only what's out: not drafts, not hidden, and scheduled posts once their time has come. Pinned first.
+  const now = new Date().toISOString()
+  let q = db().from("store_posts").select("*").eq("store_id", store.id).eq("draft", false).eq("hidden", false)
+    .or(`publish_at.is.null,publish_at.lte.${now}`).order("created_at", { ascending: false }).limit(60)
   if (since) q = q.gt("created_at", since)
-  const { data: posts } = await q
+  let { data: posts, error } = await q
+  if (error) {
+    // Before the planner's columns exist, everything posted shows as before.
+    let old = db().from("store_posts").select("*").eq("store_id", store.id).order("created_at", { ascending: false }).limit(40)
+    if (since) old = old.gt("created_at", since)
+    posts = (await old).data
+  }
+  const at = (p: { publish_at?: string | null; created_at: string }) => new Date(p.publish_at ?? p.created_at).getTime()
+  posts = (posts ?? []).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || at(b) - at(a)).slice(0, 40)
   if (!posts?.length) return []
   const ids = posts.map((p) => p.id)
   const [likes, saves, comments, members] = await Promise.all([
@@ -58,7 +69,7 @@ export async function feed(store: Store, who: Who, since?: string): Promise<Post
     const l = (likes.data ?? []).filter((x) => x.post_id === p.id)
     const c = (comments.data ?? []).filter((x) => x.post_id === p.id)
     return {
-      id: p.id, author: author(p.author_email), caption: p.caption, media: p.media ?? [], created_at: p.created_at,
+      id: p.id, author: author(p.author_email), caption: p.caption, media: p.media ?? [], created_at: p.publish_at ?? p.created_at, pinned: !!p.pinned,
       likes: l.length, liked: l.some((x) => x.email === who.email), saved: (saves.data ?? []).some((x) => x.post_id === p.id),
       comments: c.slice(-3).map((x) => ({ id: x.id, name: author(x.email).name, body: x.body })), commentCount: c.length,
     }

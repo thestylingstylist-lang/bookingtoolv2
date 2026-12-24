@@ -20,6 +20,7 @@ export type Store = {
   contact_email: string | null
   owner_email?: string | null
   who_can_post?: string | null
+  community?: import("./community").CommunityConfig | null
   live_url?: string | null
   allow_gift?: boolean | null
   collect_tax?: boolean | null
@@ -74,6 +75,7 @@ export type StoreSession = {
   zoom_url: string | null
   details: string | null
   recording_url: string | null
+  place?: string | null
 }
 
 const db = () => createAdminClient()

@@ -7,6 +7,7 @@ import { storeBySlug, storeProducts, storeSessions, readToken, memberCookie, own
 import { pageText } from "@/lib/page-content"
 import MemberShell from "./shell"
 import SignInPage from "./signin-page"
+import { community } from "@/lib/community"
 import { whoIs } from "../community/data"
 
 export const dynamic = "force-dynamic"
@@ -55,13 +56,16 @@ export default async function Members({ params, searchParams }: { params: Promis
 
   // Not a member yet: no product grid here (that's the shop). Just an invitation to join.
   if (!owned.member) {
+    const cc = community(store.community, store.name)
+    const cover = cc.cover ?? membership?.image_url ?? photo
     return (
       <MemberShell slug={slug} name={store.name} logo={store.logo_url} on="library" member={false} who={mine?.name || signedIn}>
         <div className="nm">
-          <div className="nm-ph">{(membership?.image_url ?? photo) ? <img src={(membership?.image_url ?? photo)!} alt="" /> : null}</div>
+          <div className="nm-ph">{cover ? <img src={cover} alt="" /> : null}</div>
           <div className="nm-tx">
             <span className="k">Members</span>
             <h1 className="serif">You&rsquo;re not a member yet.</h1>
+            {cc.welcome && <p className="serif" style={{ fontStyle: "italic", fontSize: 21, margin: "0 0 14px" }}>{cc.welcome}</p>}
             <p className="mute">{membership ? `Join ${membership.title} to step inside: the community, her live sessions and everything shared with members.` : "Membership opens soon."}</p>
             {membership && <a className="dark" href={`/store/${slug}/shop/${membership.id}`}>Join{membership.access === "paid" || !membership.access ? ` · ${price(membership)}` : ""}</a>}
             <p className="mute" style={{ fontSize: 13, marginTop: 26 }}>Looking for something you bought? <a href={`/store/${slug}/account`} style={{ color: "var(--ink)", borderBottom: "1px solid var(--ink)" }}>It&rsquo;s in your account</a>.</p>
