@@ -44,6 +44,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         fromName: store.name,
         ...(store.contact_email || store.owner_email ? { replyTo: (store.contact_email || store.owner_email)! } : {}),
       })
+      // New members also get the community's welcome email, in her words.
+      if (rows.some((r) => r.kind === "membership")) {
+        try {
+          const { sendCommunityEmail } = await import("@/lib/community-mail")
+          await sendCommunityEmail(store, "welcome", email, { first }, { url: enter, label: "Step inside" })
+        } catch (e) { console.error("[community welcome]", e) }
+      }
       const owner = store.contact_email || store.owner_email
       if (owner) {
         await sendEmail({

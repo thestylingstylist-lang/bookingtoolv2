@@ -12,7 +12,10 @@ export const bookingTabs = (on: string): Tab[] => [
   { href: `${P}/sessions`, label: "Live sessions", icon: "sessions" },
   { href: `${P}/clients`, label: "Clients", icon: "customers" },
 ].map((t) => ({ ...t, on: t.label === on }))
-export const communityTabs = (on: string, slug: string): Tab[] => [
+export const communityTabs = (on: string, _slug?: string): Tab[] => [
   { href: `${P}/community`, label: "Members", icon: "members" },
-  { href: `/store/${slug}/community`, label: "Posts", icon: "posts" },
+  { href: `${P}/community/posts`, label: "Posts", icon: "posts" },
+  { href: `${P}/community/events`, label: "Events", icon: "sessions" },
+  { href: `${P}/community/emails`, label: "Communication", icon: "mail" },
+  { href: `${P}/community/settings`, label: "Settings", icon: "tag" },
 ].map((t) => ({ ...t, on: t.label === on }))
