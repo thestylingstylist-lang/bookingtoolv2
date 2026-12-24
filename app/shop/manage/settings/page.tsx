@@ -28,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
           <div className="flex gap-3 md:justify-end">
             {plan.status === "active" || plan.status === "past_due"
               ? <a href="/shop/manage/settings/plan/manage" className="inline-flex h-12 items-center bg-[#1C1B1A] px-7 text-sm text-white">{plan.status === "past_due" ? "Update card" : "Manage billing"}</a>
-              : <a href="/shop/manage/settings/plan" className="inline-flex h-12 items-center bg-[#1C1B1A] px-7 text-sm text-white">Add card and start</a>}
+              : <a href="/shop/plan" className="inline-flex h-12 items-center bg-[#1C1B1A] px-7 text-sm text-white">Add card and start</a>}
           </div>
         </div>
         <p className="mb-0 mt-4 text-[12px] text-neutral-500">This is your plan with Marvberry. It&rsquo;s separate from your store&rsquo;s sales, which go straight to your own bank.</p>
