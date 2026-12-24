@@ -6,6 +6,8 @@ import "@fontsource/cutive-mono/400.css"
 import { stripe } from "@/lib/stripe"
 import { sendEmail } from "@/lib/email"
 import ShopForm from "./shop-form"
+import WaitlistForm from "./waitlist-form"
+import { storeBySlug } from "@/lib/store"
 import { MVR_CSS } from "../resources/styles"
 
 export const metadata: Metadata = {
@@ -50,6 +52,9 @@ async function paid(pi?: string): Promise<boolean> {
 export default async function Shop({ searchParams }: { searchParams: Promise<{ welcome?: string; payment_intent?: string; ref?: string }> }) {
   const sp = await searchParams
   const done = sp.welcome === "1" && (await paid(sp.payment_intent))
+  // Invited by an owner: the page becomes her invitation and a New Year's wait list.
+  const refSlug = /^[a-z0-9-]{1,80}$/.test(sp.ref ?? "") ? sp.ref! : ""
+  const inviter = refSlug ? await storeBySlug(refSlug).catch(() => null) : null
   return (
     <div className="mvr shop">
       <header className="bar"><span className="bwm" role="img" aria-label="Marvberry" /></header>
@@ -60,6 +65,30 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ w
             <h1>Your shop is on its way.</h1>
             <p className="sub">We&rsquo;ll email you within one business day to set it up with you.</p>
           </section>
+        ) : inviter ? (
+          <>
+            <section className="hero">
+              <p className="lab">An invitation from {inviter.name}</p>
+              <h1>{inviter.name} saved you a spot. <em>Welcome.</em></h1>
+              <p className="sub">{inviter.name} runs their store, community and booking on Marvberry, and thought of you. Their invitation gives you an early spot at the New Year&rsquo;s price. Spots open in the new year and they&rsquo;re limited, so it&rsquo;s first come, first served.</p>
+            </section>
+            <section className="four">
+              {PILLARS.map(([t, d]) => (
+                <div key={t}>
+                  <h2>{t}</h2>
+                  <p>{d}</p>
+                </div>
+              ))}
+            </section>
+            <section className="join" id="join">
+              <div className="price">
+                <p className="lab">New Year&rsquo;s price</p>
+                <p className="amt">$9.99<span>/month</span></p>
+                <p className="note">Held for you by {inviter.name}.</p>
+              </div>
+              <WaitlistForm stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} refSlug={refSlug} inviter={inviter.name} />
+            </section>
+          </>
         ) : (
           <>
             <section className="hero">
@@ -118,6 +147,14 @@ const SHOP_CSS = String.raw`
 .shop .pay{background:#fff;border:1px solid rgba(31,28,24,.14);padding:18px;margin-top:6px}
 .shop .buy{width:100%;height:58px;margin-top:10px;font-size:14px;letter-spacing:.14em;text-transform:uppercase}
 .shop .thanks{text-align:center;padding:60px 0}
+.shop .wl-choice{display:grid;gap:10px;margin-top:6px}
+.shop .wl-choice label{display:flex;gap:12px;align-items:flex-start;border:1px solid rgba(31,28,24,.14);background:#fff;padding:14px 16px;cursor:pointer}
+.shop .wl-choice label.on{border-color:var(--ink)}
+.shop .wl-choice input{margin-top:5px;width:16px;height:16px;flex:none;accent-color:#1F1C18}
+.shop .wl-choice b{display:block;font:400 20px/1.2 var(--serif);color:var(--ink)}
+.shop .wl-choice small{display:block;margin-top:4px;font:400 13px/1.55 var(--mono);color:var(--soft)}
+.shop .wl-done h2{margin:6px 0 0;font:400 40px/1.1 var(--serif)}
+.shop .wl-done p{font:400 15px/1.65 var(--mono);color:var(--soft);margin:12px 0 0}
 .shop .thanks h1,.shop .thanks .sub{margin-left:auto;margin-right:auto}
 @media(max-width:900px){
   .shop .four{grid-template-columns:1fr 1fr}
