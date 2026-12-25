@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { formatInTimeZone } from "date-fns-tz"
 import { usd } from "@/lib/store"
 import { recentOrders, abandonedCarts, type Order } from "../overview"
@@ -59,8 +60,10 @@ function Table({ rows, empty, refundable }: { rows: Order[]; empty: string; refu
           <span>{o.items}{o.address && <span className="mt-1 block text-[12.5px] text-lxsoft">Ship to: {o.address}</span>}</span>
           <span>{usd(o.total)}</span>
           <span className="inline-flex items-center gap-2 text-[13px]"><i className={"h-2 w-2 rounded-full " + (o.status === "Didn't finish" || o.status === "Ready to ship" ? "bg-[#9BD63A]" : o.status === "Processing" ? "bg-[#E8B24A]" : o.refunded ? "bg-[#CFCAC2]" : "bg-lxink")} />{o.status}
+            {refundable && o.status === "Ready to ship" && <Link href={`/shop/manage/orders/label/${o.id}`} className="ml-auto rounded-full border border-lxink px-3 py-1 text-[12px] text-lxink no-underline">Buy label</Link>}
+            {o.label && <a href={o.label} target="_blank" className="ml-auto text-[12.5px] text-lxsoft underline">Print label</a>}
             {refundable && o.status === "Ready to ship" && (
-              <details className="relative ml-auto">
+              <details className="relative">
                 <summary className="cursor-pointer list-none rounded-full bg-lxink px-3 py-1 text-[12px] text-white">Mark shipped</summary>
                 <form action={markShipped.bind(null, o.id)} className="absolute right-0 z-10 mt-2 w-64 rounded-[14px] bg-white p-4 text-[13px] shadow-[0_10px_30px_rgba(31,30,28,.12)]">
                   <label className="grid gap-1 text-[12px] text-lxsoft">Tracking number (optional)<input name="tracking" className="rounded-[10px] border border-[#E3DFD9] px-3 py-2 text-[13px] text-lxink" /></label>
