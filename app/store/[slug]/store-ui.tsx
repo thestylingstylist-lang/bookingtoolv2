@@ -70,7 +70,6 @@ export function StoreFront({ store, items, membership, membershipIntro, ready, g
               <a href={`/store/${slug}/shop`}>Shop</a>
               {digital.length > 0 && <a href="#journals">Journals</a>}
               {membership && <a href="#circle">The Circle</a>}
-              {external.length > 0 && <a href="#printed">Printed journals</a>}
               {signedIn ? <a href={`/store/${slug}/members`}>Members</a> : <a href={`/store/${slug}/members`} onClick={(e) => { e.preventDefault(); setMem(true) }}>Members</a>}
             </div>
           )}
