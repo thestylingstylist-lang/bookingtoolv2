@@ -29,7 +29,7 @@ export default function Terms() {
 
         <section>
           <h2>2. Your plan</h2>
-          <p>Your plan and its price are shown when you sign up and in your account. The Marvberry Shop plan is $9.99 a month at its current price. You&rsquo;re charged when you start and on the same date each month after that, until you cancel.</p>
+          <p>Your plan and its price are shown when you sign up and in your account. You&rsquo;re charged when you start and on the same date each month after that, until you cancel.</p>
           <p>If we ever change the price of your plan, we&rsquo;ll email you before the new price applies to you.</p>
         </section>
 
@@ -37,8 +37,8 @@ export default function Terms() {
           <h2>3. Paying and cancelling</h2>
           <p>Payments are handled by our payment provider. Card numbers never reach Marvberry.</p>
           <p>You can cancel any time from your account. You keep access until the end of the month you&rsquo;ve paid for. Payments already made aren&rsquo;t refunded, unless the law says otherwise.</p>
-          <p>Shipping labels you buy in your back office are charged to your card on file at the postage price plus 50&cent; each.</p>
-          <p>Referral credits are added to your plan balance when a friend you invited has paid for two months. Credits have no cash value.</p>
+          <p>Shipping labels you buy in your back office are charged to your card on file, at the price shown before you buy.</p>
+          <p>Referral credits are added to your plan balance as shown in your account. Credits have no cash value.</p>
         </section>
 
         <section>
