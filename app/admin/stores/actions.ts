@@ -134,6 +134,7 @@ export async function saveProduct(storeId: string, productId: string | null, for
   if (S(form, "kind") === "digital" && form.has("kind")) { row.stock = null; row.variants = null }
   const img = await uploadImage(storeId, form.get("image_file") as File | null)
   if (img) row.image_url = img
+  let dropped = false
   const filePath = S(form, "file_path")
   if (filePath) row.file_path = filePath
   if (productId) {
@@ -142,12 +143,16 @@ export async function saveProduct(storeId: string, productId: string | null, for
     if (old && (old.price_cents !== price || old.kind !== kind || old.title !== row.title || ("billing" in row && (old.billing ?? "month") !== row.billing))) row.stripe_price_id = null
     const { error } = await admin.from("store_products").update(row).eq("id", productId)
     // Until the "access" column exists, save everything else.
-    if (error && /access|stock|collection|category|vendor|sku|sale_cents|cost_cents|low_stock_at|barcode|location|variants|billing/.test(error.message)) { for (const k of ["access", "stock", "collection", "category", "vendor", "sku", "sale_cents", "sale_cents", "cost_cents", "low_stock_at", "barcode", "location", "variants", "billing"]) delete row[k]; await admin.from("store_products").update(row).eq("id", productId) }
+    if (error) console.error("[save product]", error.message)
+    if (error && /access|stock|collection|category|vendor|sku|sale_cents|cost_cents|low_stock_at|barcode|location|variants|billing/.test(error.message)) { dropped = /billing/.test(error.message); for (const k of ["access", "stock", "collection", "category", "vendor", "sku", "sale_cents", "sale_cents", "cost_cents", "low_stock_at", "barcode", "location", "variants", "billing"]) delete row[k]; await admin.from("store_products").update(row).eq("id", productId) }
   } else {
     const { error } = await admin.from("store_products").insert(row)
-    if (error && /access|stock|collection|category|vendor|sku|sale_cents|cost_cents|low_stock_at|barcode|location|variants|billing/.test(error.message)) { for (const k of ["access", "stock", "collection", "category", "vendor", "sku", "sale_cents", "sale_cents", "cost_cents", "low_stock_at", "barcode", "location", "variants", "billing"]) delete row[k]; await admin.from("store_products").insert(row) }
+    if (error) console.error("[save product]", error.message)
+    if (error && /access|stock|collection|category|vendor|sku|sale_cents|cost_cents|low_stock_at|barcode|location|variants|billing/.test(error.message)) { dropped = /billing/.test(error.message); for (const k of ["access", "stock", "collection", "category", "vendor", "sku", "sale_cents", "sale_cents", "cost_cents", "low_stock_at", "barcode", "location", "variants", "billing"]) delete row[k]; await admin.from("store_products").insert(row) }
   }
   refresh(storeId)
+  // Never drop a setting quietly: say so, so it can be fixed.
+  if (dropped) { const { redirect } = await import("next/navigation"); redirect("/shop/manage/products?e=billing") }
 }
 
 export async function deleteProduct(storeId: string, productId: string) {
