@@ -11,7 +11,7 @@ export default async function OwnerLogin({ searchParams }: { searchParams: Promi
         <p className="text-sm font-medium tracking-[0.3em] uppercase">Marvberry Shop</p>
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Manage your store</h1>
-          <p className="mt-1 text-sm text-neutral-600">Enter the email your store is under. Continue with Google, or we&rsquo;ll email you a link.</p>
+          <p className="mt-1 text-sm text-neutral-600">Enter the email your store is under. Continue with Google, or sign in with your email and password.</p>
           {e === "nostore" && <p className="mt-2 text-sm text-red-700">That Google account isn&rsquo;t the email your store is under. Try another account, or use the email link below.</p>}
           {e === "google" && <p className="mt-2 text-sm text-red-700">Google didn&rsquo;t finish signing you in. Please try again.</p>}
           {expired && <p className="mt-2 text-sm text-red-700">That link has expired. Send yourself a new one.</p>}

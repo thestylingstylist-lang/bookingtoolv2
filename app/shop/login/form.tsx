@@ -1,10 +1,12 @@
 "use client"
 
-import { useActionState } from "react"
-import { sendOwnerLink } from "./actions"
+import { useActionState, useState } from "react"
+import { sendOwnerLink, ownerPasswordSignIn } from "./actions"
 
 export default function OwnerSignIn() {
   const [state, act, busy] = useActionState(sendOwnerLink, null)
+  const [pwState, pwAct, pwBusy] = useActionState(ownerPasswordSignIn, null)
+  const [useLink, setUseLink] = useState(false)
   if (state?.sent) return <p className="text-sm text-neutral-600">Check your email. If that address runs a store, your sign-in link is on its way. It works for 30 minutes.</p>
   return (
     <div className="grid gap-5">
@@ -13,13 +15,28 @@ export default function OwnerSignIn() {
       Continue with Google
     </a>
     <p className="text-center text-xs tracking-[0.2em] text-neutral-500 uppercase">or</p>
-    <form action={act} className="grid gap-3">
-      <label className="grid gap-1 text-xs font-medium text-neutral-600">Your email
-        <input name="email" type="email" required autoComplete="email" className="h-12 rounded-lg border border-neutral-300 bg-white px-3 text-base" />
-      </label>
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
-      <button disabled={busy} className="h-12 rounded-lg bg-neutral-900 text-sm text-white disabled:opacity-60">{busy ? "Sending…" : "Email me a sign-in link"}</button>
-    </form>
+    {useLink ? (
+      <form action={act} className="grid gap-3">
+        <label className="grid gap-1 text-xs font-medium text-neutral-600">Your email
+          <input name="email" type="email" required autoComplete="email" className="h-12 rounded-lg border border-neutral-300 bg-white px-3 text-base" />
+        </label>
+        {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+        <button disabled={busy} className="h-12 rounded-lg bg-neutral-900 text-sm text-white disabled:opacity-60">{busy ? "Sending…" : "Email me a sign-in link"}</button>
+        <button type="button" onClick={() => setUseLink(false)} className="text-sm text-neutral-600 underline">Sign in with my password instead</button>
+      </form>
+    ) : (
+      <form action={pwAct} className="grid gap-3">
+        <label className="grid gap-1 text-xs font-medium text-neutral-600">Your email
+          <input name="email" type="email" required autoComplete="email" className="h-12 rounded-lg border border-neutral-300 bg-white px-3 text-base" />
+        </label>
+        <label className="grid gap-1 text-xs font-medium text-neutral-600">Password
+          <input name="password" type="password" required autoComplete="current-password" className="h-12 rounded-lg border border-neutral-300 bg-white px-3 text-base" />
+        </label>
+        {pwState?.error && <p className="text-sm text-red-700">{pwState.error}</p>}
+        <button disabled={pwBusy} className="h-12 rounded-lg bg-neutral-900 text-sm text-white disabled:opacity-60">{pwBusy ? "Signing in…" : "Sign in"}</button>
+        <button type="button" onClick={() => setUseLink(true)} className="text-sm text-neutral-600 underline">Forgot it, or never set one? Email me a sign-in link</button>
+      </form>
+    )}
     </div>
   )
 }
