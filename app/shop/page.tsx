@@ -5,7 +5,7 @@ import "@fontsource/cormorant-garamond/400-italic.css"
 import "@fontsource/cutive-mono/400.css"
 import { stripe } from "@/lib/stripe"
 import { sendEmail } from "@/lib/email"
-import WaitlistForm from "./waitlist-form"
+import JoinDrawer from "./join-drawer"
 import { storeBySlug } from "@/lib/store"
 import { MVR_CSS } from "../resources/styles"
 
@@ -116,7 +116,8 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ w
                 <p className="amt">$9.99<span>/month</span></p>
                 <p className="note">Held for you by {inviter.name}.</p>
               </div>
-              <WaitlistForm stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} refSlug={refSlug} inviter={inviter.name} />
+              <div className="join-cta"><p>Save your card to secure your spot, or just leave your email. Nothing is charged today.</p><button className="btn buy" data-join>Hold my spot</button></div>
+              <JoinDrawer stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} refSlug={refSlug} inviter={inviter.name} />
             </section>
           </>
         ) : (
@@ -143,7 +144,8 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ w
                 <p className="note">Spots open in the new year, first come, first served.</p>
               </div>
               {/* Until the templates are ready, everyone joins the wait list: nobody is charged until their spot opens. */}
-              <WaitlistForm stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} refSlug="" inviter="" />
+              <div className="join-cta"><p>Save your card to secure your spot, or just leave your email. Nothing is charged today.</p><button className="btn buy" data-join>Hold my spot</button></div>
+              <JoinDrawer stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} refSlug="" inviter="" />
             </section>
           </>
         )}
@@ -203,7 +205,9 @@ const SHOP_CSS = String.raw`
 .shop .vs-save{margin:26px 0 0;padding-top:20px;border-top:1px solid rgba(244,238,227,.18);font:400 italic 22px/1.35 var(--serif)}
 .shop .vs-save b{font-weight:400;color:var(--gold)}
 .shop .vs-note{margin:14px 0 0;text-align:center;font:400 12px var(--mono);color:var(--soft)}
-@media(max-width:860px){.shop .vs{grid-template-columns:1fr}.shop .vs-row{grid-template-columns:96px 1fr}.shop .vs-cost{grid-column:2;text-align:left;margin-top:-8px}.shop .vs-old,.shop .vs-new{padding:28px 22px}}
+@media(max-width:860px){.shop .vs{grid-template-columns:1fr}.shop .vs-plan{grid-template-columns:1fr}.shop .vs-go{grid-column:1;grid-row:auto;text-align:center;margin-top:14px}.shop .vs-row{grid-template-columns:96px 1fr}.shop .vs-cost{grid-column:2;text-align:left;margin-top:-8px}.shop .vs-old,.shop .vs-new{padding:28px 22px}}
+.shop .join-cta{align-self:center;display:grid;gap:16px}
+.shop .join-cta p{margin:0;font:400 15px/1.65 var(--mono);color:var(--soft)}
 .shop .wl-choice{display:grid;gap:10px;margin-top:6px}
 .shop .wl-choice label{display:flex;gap:12px;align-items:flex-start;border:1px solid rgba(31,28,24,.14);background:#fff;padding:14px 16px;cursor:pointer}
 .shop .wl-choice label.on{border-color:var(--ink)}
