@@ -46,12 +46,20 @@ export async function shippoRates(store: Store, to: Addr, count: number, ozOverr
     const data = (await r.json()) as { rates?: { object_id: string; amount: string; currency: string; provider: string; servicelevel?: { name?: string }; estimated_days?: number | null }[] }
     const rates = (data.rates ?? [])
       .filter((x) => x.currency === "USD" && Number(x.amount) > 0)
-      .map((x) => ({ id: x.object_id, label: `${x.provider} ${x.servicelevel?.name ?? ""}`.trim(), cents: Math.round(Number(x.amount) * 100), days: x.estimated_days ?? null }))
+      .map((x) => ({ id: x.object_id, carrier: x.provider, label: `${x.provider} ${x.servicelevel?.name ?? ""}`.trim(), cents: Math.round(Number(x.amount) * 100), days: x.estimated_days ?? null }))
       .sort((x, y) => x.cents - y.cents)
-    // The cheapest few, one per service, so the choice stays short.
-    const seen = new Set<string>()
-    const short = rates.filter((x) => (seen.has(x.label) ? false : (seen.add(x.label), true))).slice(0, 4)
+    // The carrier she ships with, if she picked one (falls back to all if that carrier has nothing for this address).
+    const want = (P(store).ship_carrier ?? "").toLowerCase()
+    const mine = want ? rates.filter((x) => x.carrier.toLowerCase().includes(want)) : []
+    const pool = mine.length ? mine : rates
+    // One of each service, cheapest first; with no carrier picked, each carrier gets its cheapest in first. Five at most.
+    const pick: typeof pool = []
+    const add = (x: (typeof pool)[number] | undefined) => { if (x && !pick.some((p) => p.label === x.label)) pick.push(x) }
+    if (!mine.length) for (const c of [...new Set(pool.map((x) => x.carrier))]) add(pool.find((x) => x.carrier === c))
+    for (const x of pool) { if (pick.length >= 5) break; add(x) }
+    const short = pick.slice(0, 5).sort((x, y) => x.cents - y.cents).map((x) => ({ id: x.id, label: x.label, cents: x.cents, days: x.days }))
     return short.length ? short : null
+
   } catch (e) {
     console.error("[shipping rates]", e)
     return null

@@ -94,7 +94,7 @@ function Shell(s: ShellProps) {
         {s.inCart.map((i) => (
           <div className="mi" key={i.id}>
             {i.image ? <img src={i.image} alt="" /> : <span className="ph" />}
-            <div><b>{i.title}</b><small>{i.kind === "membership" ? (i.every ?? "Monthly") : i.ship ? "Mailed to you" : "Download"}</small></div>
+            <div><b>{i.title}</b>{i.kind === "membership" ? <small>{i.every ?? "Monthly"}</small> : !i.ship ? <small>Download</small> : null}</div>
             <span>{dollars(s.lineCents(i))}</span>
           </div>
         ))}

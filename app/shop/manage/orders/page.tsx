@@ -62,6 +62,7 @@ function Table({ rows, empty, refundable }: { rows: Order[]; empty: string; refu
           <span className="inline-flex items-center gap-2 text-[13px]"><i className={"h-2 w-2 rounded-full " + (o.status === "Didn't finish" || o.status === "Ready to ship" ? "bg-[#9BD63A]" : o.status === "Processing" ? "bg-[#E8B24A]" : o.refunded ? "bg-[#CFCAC2]" : "bg-lxink")} />{o.status}
             {refundable && o.status === "Ready to ship" && <Link href={`/shop/manage/orders/label/${o.id}`} className="ml-auto rounded-full border border-lxink px-3 py-1 text-[12px] text-lxink no-underline">Buy label</Link>}
             {o.label && <a href={o.label} target="_blank" className="ml-auto text-[12.5px] text-lxsoft underline">Print label</a>}
+            {o.ship && <a href={`/shop/manage/orders/slip/${o.id}`} target="_blank" className={(o.label || (refundable && o.status === "Ready to ship") ? "" : "ml-auto ") + "text-[12.5px] text-lxsoft underline"}>Packing slip</a>}
             {refundable && o.status === "Ready to ship" && (
               <details className="relative">
                 <summary className="cursor-pointer list-none rounded-full bg-lxink px-3 py-1 text-[12px] text-white">Mark shipped</summary>
