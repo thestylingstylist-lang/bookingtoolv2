@@ -77,7 +77,7 @@ export async function saveStore(id: string, form: FormData) {
     const { data: cur } = await createAdminClient().from("stores").select("page").eq("id", id).maybeSingle()
     const page: Record<string, string> = { ...((cur?.page as Record<string, string> | null) ?? {}) }
     if (form.has("region")) page.region = S(form, "region").slice(0, 8) || "US"
-    if (form.has("ship_field")) for (const k of ["ship_name", "ship_street", "ship_street2", "ship_city", "ship_state", "ship_zip", "ship_oz", "ship_l", "ship_w", "ship_h", "ship_flat", "ship_carrier"]) page[k] = S(form, k).slice(0, 120)
+    if (form.has("ship_field")) for (const k of ["ship_name", "ship_street", "ship_street2", "ship_city", "ship_state", "ship_zip", "ship_oz", "ship_l", "ship_w", "ship_h", "ship_flat", "ship_carrier", "ship_handling"]) page[k] = S(form, k).slice(0, 120)
     ;(update as Record<string, unknown>).page = page
   }
   const logo = await uploadImage(id, form.get("logo_file") as File | null)

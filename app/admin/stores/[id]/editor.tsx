@@ -131,6 +131,7 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
               </select>
               <small className="font-normal text-neutral-500">Pick the one closest to you. Customers then see only that carrier&rsquo;s prices.</small>
             </label>
+            <label className={label}>Handling fee, in dollars (optional)<input name="ship_handling" defaultValue={store.page?.ship_handling ?? ""} inputMode="decimal" placeholder="1.50" className={input} /><small className="font-normal text-neutral-500">Added to each shipping price to cover boxes, tape and your time.</small></label>
             <label className={label}>Backup flat rate, in dollars<input name="ship_flat" defaultValue={store.page?.ship_flat ?? ""} inputMode="decimal" placeholder="5.99" className={input} /><small className="font-normal text-neutral-500">Used only if live prices can&rsquo;t be found for an address.</small></label>
           </fieldset>
           <label className="flex items-start gap-2 self-end text-sm sm:col-span-2"><input type="hidden" name="tax_field" value="1" /><input type="checkbox" name="collect_tax" defaultChecked={!!store.collect_tax} className="mt-1" /><span>Add sales tax at checkout<small className="block text-neutral-500">Stripe works out the right tax from each buyer&rsquo;s address. Turn on tax in your own Stripe first (Settings › Tax), and check with your accountant where you need to collect it.</small></span></label>
