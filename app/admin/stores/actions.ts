@@ -90,6 +90,24 @@ export async function saveStore(id: string, form: FormData) {
   refresh(id)
 }
 
+// If the database is missing a newer column, leave out only that column and save the rest. Says whether the charge setting was left out.
+async function retryWithout(row: Record<string, unknown>, message: string, run: (r: Record<string, unknown>) => PromiseLike<{ error: { message: string } | null }>): Promise<boolean> {
+  let msg = message
+  let droppedBilling = false
+  for (let i = 0; i < 12; i++) {
+    const col = msg.match(/'([a-z_]+)' column|column "?([a-z_]+)"? (?:of relation|does not exist)/)
+    const name = col?.[1] ?? col?.[2]
+    if (!name || !(name in row)) return droppedBilling
+    if (name === "billing") droppedBilling = true
+    delete row[name]
+    const { error } = await run(row)
+    if (!error) return droppedBilling
+    console.error("[save product retry]", error.message)
+    msg = error.message
+  }
+  return droppedBilling
+}
+
 export async function saveProduct(storeId: string, productId: string | null, form: FormData) {
   await guard(storeId)
   const admin = createAdminClient()
@@ -143,12 +161,10 @@ export async function saveProduct(storeId: string, productId: string | null, for
     if (old && (old.price_cents !== price || old.kind !== kind || old.title !== row.title || ("billing" in row && (old.billing ?? "month") !== row.billing))) row.stripe_price_id = null
     const { error } = await admin.from("store_products").update(row).eq("id", productId)
     // Until the "access" column exists, save everything else.
-    if (error) console.error("[save product]", error.message)
-    if (error && /access|stock|collection|category|vendor|sku|sale_cents|cost_cents|low_stock_at|barcode|location|variants|billing/.test(error.message)) { dropped = /billing/.test(error.message); for (const k of ["access", "stock", "collection", "category", "vendor", "sku", "sale_cents", "sale_cents", "cost_cents", "low_stock_at", "barcode", "location", "variants", "billing"]) delete row[k]; await admin.from("store_products").update(row).eq("id", productId) }
+    if (error) { console.error("[save product]", error.message); dropped = await retryWithout(row, error.message, (r) => admin.from("store_products").update(r).eq("id", productId)) }
   } else {
     const { error } = await admin.from("store_products").insert(row)
-    if (error) console.error("[save product]", error.message)
-    if (error && /access|stock|collection|category|vendor|sku|sale_cents|cost_cents|low_stock_at|barcode|location|variants|billing/.test(error.message)) { dropped = /billing/.test(error.message); for (const k of ["access", "stock", "collection", "category", "vendor", "sku", "sale_cents", "sale_cents", "cost_cents", "low_stock_at", "barcode", "location", "variants", "billing"]) delete row[k]; await admin.from("store_products").insert(row) }
+    if (error) { console.error("[save product]", error.message); dropped = await retryWithout(row, error.message, (r) => admin.from("store_products").insert(r)) }
   }
   refresh(storeId)
   // Never drop a setting quietly: say so, so it can be fixed.
