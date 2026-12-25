@@ -13,7 +13,7 @@ async function origin() {
 export type CheckoutStart = { ok: true; clientSecret: string; account: string; tax: boolean; ship: boolean } | { ok: false; error: string }
 
 // One cart, one checkout: digital products and the membership together, paid to the seller's own Stripe.
-export async function startStoreCheckout(slug: string, ids: string[], giftCents = 0, given: Record<string, number> = {}): Promise<CheckoutStart> {
+export async function startStoreCheckout(slug: string, ids: string[], giftCents = 0, given: Record<string, number> = {}, to: import("@/lib/shipping").Addr | null = null): Promise<CheckoutStart> {
   const store = await storeBySlug(slug)
   if (!store) return { ok: false, error: "This store isn't available." }
   if (!store.stripe_account_id) return { ok: false, error: "Checkout opens soon. Please check back shortly." }
@@ -47,6 +47,19 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
     if (store.allow_gift && membership.length && gift >= 50 && gift <= 1000000) line_items.push({ price_data: { currency: "usd", unit_amount: gift, ...(rec ? { recurring: rec } : {}), product_data: { name: rec ? "Monthly gift" : "Gift" } }, quantity: 1 })
     // Sales tax is her switch. Stripe works out the right amount from the buyer's address, using the tax
     // settings in her own Stripe. If her Stripe isn't set up for tax yet, checkout still opens without it.
+    // Shipping: live rates for her address (or the store's flat rate), chosen at checkout.
+    let shipping_options: { shipping_rate_data: { type: "fixed_amount"; display_name: string; fixed_amount: { amount: number; currency: string }; delivery_estimate?: { minimum: { unit: "business_day"; value: number }; maximum: { unit: "business_day"; value: number } }; metadata: Record<string, string> } }[] = []
+    if (ship && to) {
+      const { shippingRates } = await import("@/lib/shipping")
+      const count = items.filter((p) => p.stock != null || (p.variants?.length ?? 0) > 0).length
+      const rates = await shippingRates(store, to, count)
+      if (rec) {
+        // With a membership in the bag it's a subscription, so shipping goes on as a one-time line at the cheapest rate.
+        line_items.push({ price_data: { currency: "usd", unit_amount: rates[0].cents, product_data: { name: `Shipping · ${rates[0].label}` } }, quantity: 1 })
+      } else {
+        shipping_options = rates.slice(0, 5).map((r) => ({ shipping_rate_data: { type: "fixed_amount", display_name: r.label, fixed_amount: { amount: r.cents, currency: "usd" }, ...(r.days ? { delivery_estimate: { minimum: { unit: "business_day" as const, value: r.days }, maximum: { unit: "business_day" as const, value: r.days + 1 } } } : {}), metadata: { shippo_rate: r.id } } }))
+      }
+    }
     const back = `${await origin()}/store/${store.slug}/thanks?session_id={CHECKOUT_SESSION_ID}`
     // Our own checkout page: Stripe supplies only the secure card box, everything else is ours.
     const open = (tax: boolean, named = true) => stripe().checkout.sessions.create(
@@ -54,6 +67,7 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
         ...(tax ? { automatic_tax: { enabled: true }, billing_address_collection: "required" as const } : {}),
         ...(named ? { name_collection: { individual: { enabled: true } } } : {}),
         ...(ship ? { shipping_address_collection: { allowed_countries: ["US" as const] } } : {}),
+        ...(shipping_options.length ? { shipping_options } : {}),
         ui_mode: "elements",
         mode: rec ? "subscription" : "payment",
         allow_promotion_codes: true,

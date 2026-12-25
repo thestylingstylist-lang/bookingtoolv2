@@ -76,6 +76,13 @@ export const CO_CSS = `
 .co.page .steps i.on{background:var(--ink)}
 .co.page h1{font:400 clamp(32px,3.2vw,42px)/1.15 "Cormorant Garamond",Georgia,serif;margin:0 0 8px}
 .co.page .two{display:grid;grid-template-columns:2fr 1fr 1fr;gap:20px}
+.co .ship-opts{display:grid;gap:8px;margin:0 0 30px}
+.co .ship-opts .k{margin-bottom:6px}
+.co .ship-opt{display:flex;align-items:center;gap:12px;border-bottom:1px solid #E1DED7;padding:12px 0;cursor:pointer;font-size:14px}
+.co .ship-opt input{width:16px;height:16px;accent-color:#22201D;flex:none}
+.co .ship-opt span{flex:1}
+.co .ship-opt small{color:#8B867E}
+.co .ship-opt b{font-weight:400}
 .co.page .pay{margin-top:26px}
 .co.page .back{background:none;border:0;padding:0;margin-top:18px;color:var(--mute);font:inherit;cursor:pointer}
 .co.page .ty h1{font-size:clamp(40px,4.6vw,58px);line-height:1.08;margin:14px 0 16px}

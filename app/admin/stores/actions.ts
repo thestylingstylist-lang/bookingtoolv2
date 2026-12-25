@@ -72,9 +72,13 @@ export async function saveStore(id: string, form: FormData) {
     }
   }
   // Region lives with the store's page settings, so no new column is needed.
-  if (form.has("region")) {
+  // Region and shipping settings live with the store's page settings, so no new columns are needed.
+  if (form.has("region") || form.has("ship_field")) {
     const { data: cur } = await createAdminClient().from("stores").select("page").eq("id", id).maybeSingle()
-    ;(update as Record<string, unknown>).page = { ...((cur?.page as Record<string, string> | null) ?? {}), region: S(form, "region").slice(0, 8) || "US" }
+    const page: Record<string, string> = { ...((cur?.page as Record<string, string> | null) ?? {}) }
+    if (form.has("region")) page.region = S(form, "region").slice(0, 8) || "US"
+    if (form.has("ship_field")) for (const k of ["ship_name", "ship_street", "ship_street2", "ship_city", "ship_state", "ship_zip", "ship_oz", "ship_l", "ship_w", "ship_h", "ship_flat"]) page[k] = S(form, k).slice(0, 120)
+    ;(update as Record<string, unknown>).page = page
   }
   const logo = await uploadImage(id, form.get("logo_file") as File | null)
   const banner = await uploadImage(id, form.get("banner_file") as File | null)
