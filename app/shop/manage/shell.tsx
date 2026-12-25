@@ -1,4 +1,5 @@
 "use client"
+import Help from "./help"
 
 import Link from "next/link"
 import { useEffect, useState } from "react"
@@ -66,15 +67,10 @@ export default function ShopShell({ name, slug, logo, children }: { name: string
           <form action="/shop/manage/signout" method="post"><button title="Sign out" aria-label="Sign out" className="grid h-8 w-8 place-items-center text-lxsoft hover:text-lxink"><Icon k="out" /></button></form>
         </div>
       ) : (
-      <div className="rounded-[16px] bg-white/70 p-3">
-        <div className="flex items-center gap-3">
-          {logo ? <img src={logo} alt="" className="h-9 w-9 rounded-[10px] object-cover" /> : <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-lxink font-lux text-sm text-white">{name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("")}</span>}
-          <div className="min-w-0 flex-1">
-            <p className="m-0 truncate font-lux text-[15px] text-lxink">{name}</p>
-            <a href={`/store/${slug}`} target="_blank" className="text-[12px] text-lxsoft">View your store</a>
-          </div>
-        </div>
-        <form action="/shop/manage/signout" method="post" className="mt-3"><button className="flex items-center gap-2 text-[12px] text-lxsoft hover:text-lxink"><Icon k="out" />Sign out</button></form>
+      // Flat and quiet: just her store's name and sign out, on a thin line. Her store is one tap away under Shop.
+      <div className="flex items-center justify-between gap-3 border-t border-[#E3DFD9] px-3 pt-4">
+        <p className="m-0 min-w-0 truncate font-lux text-[15px] text-lxink">{name}</p>
+        <form action="/shop/manage/signout" method="post"><button title="Sign out" aria-label="Sign out" className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[12px] text-lxsoft hover:text-lxink"><Icon k="out" />Sign out</button></form>
       </div>
       )}
     </>
@@ -98,6 +94,7 @@ export default function ShopShell({ name, slug, logo, children }: { name: string
         <aside className={"flex h-full flex-col rounded-[20px] bg-[#F8F7F5] py-6 " + (mini ? "px-2.5" : "px-3")}>{menuFor(mini, true)}</aside>
       </div>
       <main className="min-w-0 flex-1">{children}</main>
+      <Help />
     </div>
   )
 }
