@@ -103,7 +103,7 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ w
                 {TOOLS.map(([who, what, cost]) => (
                   <div className="vs-row" key={who}><span className="vs-who">{who}</span><span className="vs-what">{what}</span><span className="vs-cost">{cost}</span></div>
                 ))}
-                <p className="vs-sum">About <b>$153</b> a month, <span>plus fees on every sale</span></p>
+                <p className="vs-sum">About <b><s>$153</s></b> a month, <span>plus fees on every sale</span></p>
               </div>
               <div className="vs-new">
                 <span className="bwm vs-mark" role="img" aria-label="Marvberry" />
@@ -143,7 +143,7 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ w
                 {TOOLS.map(([who, what, cost]) => (
                   <div className="vs-row" key={who}><span className="vs-who">{who}</span><span className="vs-what">{what}</span><span className="vs-cost">{cost}</span></div>
                 ))}
-                <p className="vs-sum">About <b>$153</b> a month, <span>plus fees on every sale</span></p>
+                <p className="vs-sum">About <b><s>$153</s></b> a month, <span>plus fees on every sale</span></p>
               </div>
               <div className="vs-new">
                 <span className="bwm vs-mark" role="img" aria-label="Marvberry" />
