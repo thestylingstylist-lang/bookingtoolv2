@@ -15,6 +15,8 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
   const [state, setState] = useState<"saved" | "changed" | "saving" | "error">("saved")
   const [msg, setMsg] = useState("")
   const [adding, setAdding] = useState(false)
+  // See and edit the page as it looks on a computer or on a phone. It's one page; the phone view follows the computer one.
+  const [phone, setPhone] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const want = useRef<{ id: string; key: string } | null>(null)
   const frame = useRef<HTMLDivElement>(null)
@@ -81,6 +83,10 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
             <button key={v.key} type="button" role="radio" aria-checked={studio.vibe === v.key} title={v.line} className={studio.vibe === v.key ? "on" : ""} onClick={() => change({ ...studio, vibe: v.key })}>{v.label}</button>
           ))}
         </div>
+        <div className="sd-vibes" role="radiogroup" aria-label="Screen">
+          <button type="button" role="radio" aria-checked={!phone} className={!phone ? "on" : ""} onClick={() => setPhone(false)}>Computer</button>
+          <button type="button" role="radio" aria-checked={phone} className={phone ? "on" : ""} onClick={() => setPhone(true)}>Phone</button>
+        </div>
         <div className="sd-acts">
           <span className="sd-state">{msg || (state === "saving" ? "Saving…" : state === "changed" ? "Not saved yet" : state === "error" ? "Didn't save" : live ? "Saved · Live on your store" : "Saved · Not live yet")}</span>
           <a className="sd-ghost" href={`/store/${slug}`} target="_blank" rel="noreferrer">See my store</a>
@@ -90,7 +96,7 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
       </div>
       <p className="sd-help">Click any words to change them. Tap a photo to swap it. Use the bar beside each part to move, hide or remove it.</p>
 
-      <div className="sd-page" ref={frame}>
+      <div className={`sd-page${phone ? " phone" : ""}`} ref={frame}>
         <StudioView studio={studio} slug={slug} name={name} logo={logo} products={products} edit={{ set, photo: (id, key) => { want.current = { id, key }; file.current?.click() } }} />
         {bars.map((b, i) => {
           const s = studio.sections.find((x) => x.id === b.id)
@@ -133,7 +139,9 @@ const CSS = `
 .sd-save{border:0;background:#22201D;color:#fff;border-radius:999px;padding:10px 22px;font:inherit;font-size:13px;cursor:pointer}
 .sd-save:disabled{background:#CFCAC2;cursor:default}
 .sd-help{font-size:13px;color:#8B867E;margin:14px 20px}
-.sd-page{position:relative;margin:0 20px;border:1px solid #E3DFD9;overflow:hidden}
+.sd-page{position:relative;margin:0 20px;border:1px solid #E3DFD9;overflow:hidden;transition:max-width .3s}
+.sd-page.phone{max-width:390px;margin:0 auto;border-radius:28px}
+.sd-page.phone .sd-sec span{display:none}
 .sd-sec{position:absolute;right:12px;z-index:20;display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.95);border:1px solid #E3DFD9;border-radius:999px;padding:4px 6px 4px 14px;font-size:12px;color:#5D5953;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 .sd-sec span{margin-right:6px}
 .sd-sec button{border:0;background:none;width:30px;height:28px;border-radius:999px;cursor:pointer;font:inherit;font-size:12px;color:#22201D}
