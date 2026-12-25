@@ -156,7 +156,7 @@ export function StoreFront({ store, items, membership, membershipIntro, ready, g
             <p className="sc write">we&rsquo;ll walk together</p>
             <h2>{membership.title}</h2>
             {(membershipIntro || membership.description) && <p className="d">{membershipIntro || membership.description}</p>}
-            <p className="amt">{membership.price} <span className="cap" style={{ fontSize: 10 }}>/ month</span></p>
+            <p className="amt">{membership.price} <span className="cap" style={{ fontSize: 10 }}>{({ Monthly: "/ month", Yearly: "/ year", Weekly: "/ week", "One time": "one time" } as Record<string, string>)[membership.every ?? "Monthly"] ?? (membership.every ?? "").toLowerCase()}</span></p>
             <button className="btn light" onClick={() => add(membership)}>{label(membership)}</button>
           </div>
         </section>

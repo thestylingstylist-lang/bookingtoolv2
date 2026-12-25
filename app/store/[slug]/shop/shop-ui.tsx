@@ -52,7 +52,7 @@ export default function ShopUI({ slug, name, logo, items, gift, tax, ready, sign
             <p className="sh-price">{product.was && <s>{product.was}</s>}{product.price}</p>
             {product.description && <p className="sh-desc">{product.description.split(/(?<=[.!?])\s/)[0]}</p>}
             <button className="sh-buy" onClick={() => buy(product)}>{action(product)}</button>
-            <p className="sh-note">{product.kind === "external" ? "Printed and shipped by Amazon." : product.kind === "membership" ? "Renews monthly. Cancel anytime from your account." : "Yours to download the moment you pay."}</p>
+            <p className="sh-note">{product.kind === "external" ? "Printed and shipped by Amazon." : product.kind === "membership" ? (product.every === "One time" ? "One payment. Yours to keep." : `Renews ${(product.every ?? "Monthly").toLowerCase()}. Cancel anytime from your account.`) : "Yours to download the moment you pay."}</p>
           </div>
         </main>
       ) : null}
@@ -68,12 +68,12 @@ export default function ShopUI({ slug, name, logo, items, gift, tax, ready, sign
               <div className="sh-det-head"><h2>{product.title}</h2><button className="sh-buy" onClick={() => buy(product)}>{action(product)}</button></div>
               <div className="sh-det-body">
                 <dl>
-                  <div><dt>Type</dt><dd>{product.kind === "membership" ? "Monthly membership" : product.kind === "external" ? "Printed book" : "Digital download"}</dd></div>
+                  <div><dt>Type</dt><dd>{product.kind === "membership" ? `${product.every === "One time" ? "One-time" : product.every ?? "Monthly"} membership` : product.kind === "external" ? "Printed book" : "Digital download"}</dd></div>
                   {product.category && <div><dt>Category</dt><dd>{product.category}</dd></div>}
                   {groupOf(product) !== kindOf(product) && <div><dt>Collection</dt><dd>{groupOf(product)}</dd></div>}
                   <div><dt>Price</dt><dd>{product.price}</dd></div>
                   <div><dt>Delivery</dt><dd>{product.kind === "external" ? "Printed and shipped by Amazon" : product.kind === "membership" ? "Instant access to the members\u2019 area" : "Instant download after you pay"}</dd></div>
-                  {product.kind === "membership" && <div><dt>Billing</dt><dd>Renews monthly. Cancel anytime.</dd></div>}
+                  {product.kind === "membership" && <div><dt>Billing</dt><dd>{product.every === "One time" ? "One payment" : `Renews ${(product.every ?? "Monthly").toLowerCase()}. Cancel anytime.`}</dd></div>}
                 </dl>
                 <div className="sh-det-tx">
                   <div><span className="k">About</span><p>{about || "Details coming soon."}</p></div>
