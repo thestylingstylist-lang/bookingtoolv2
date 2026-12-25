@@ -41,7 +41,7 @@ export default async function Account({ params, searchParams }: { params: Promis
             <>
               <span className="k" style={{ display: "block", marginTop: 40 }}>A little extra each month</span>
               <form action={setMyGift.bind(null, slug)} className="ac-row">
-                <div><b className="serif">{g?.cents ? `$${(g.cents / 100).toFixed(2)} a month` : "Not giving yet"}</b><small>{g?.cents ? "Thank you. Change the amount any time, or set it to 0 to stop." : g ? "Add any amount on top of your membership. It starts with your next payment." : "Give any amount each month. You confirm your card on the next page."}</small></div>
+                <div><b className="serif">{g?.cents ? `$${(g.cents / 100).toFixed(2)} a month` : `Support ${store.name}`}</b><small>{g?.cents ? "Thank you. Change the amount any time, or set it to 0 to stop." : g ? "Add any amount each month, on top of your membership. It starts with your next payment." : "Add any amount each month, on top of your membership. You confirm your card on the next page."}</small></div>
                 <span style={{ display: "flex", gap: 12, alignItems: "center" }}><span>$<input name="gift" inputMode="decimal" defaultValue={g?.cents ? (g.cents / 100).toFixed(2) : ""} placeholder="5" aria-label="Monthly gift" style={{ width: 70, border: 0, borderBottom: "1px solid var(--line)", background: "transparent", font: "inherit", padding: "4px 0" }} /></span><SaveButton className="line-btn">Save</SaveButton></span>
               </form>
               {said === "saved" && <p className="mute" style={{ margin: "6px 0 0", fontSize: 13 }}>Saved. Thank you for giving.</p>}
@@ -50,14 +50,17 @@ export default async function Account({ params, searchParams }: { params: Promis
               {said === "error" && <p style={{ margin: "6px 0 0", fontSize: 13, color: "#9A3B2E" }}>That didn&rsquo;t save. Please try again.</p>}
             </>
           )}
-          <span className="k" style={{ display: "block", marginTop: 40 }}>Your purchases</span>
-          {bought.length === 0 ? <p className="mute" style={{ marginTop: 12 }}>Nothing yet. Everything you buy shows here.</p> : bought.map((p) => (
+        </section>
+        {/* Downloads they bought, in their own place. Hidden until there's something to show. */}
+        {bought.length > 0 && <section>
+          <span className="k">Your downloads</span>
+          {bought.map((p) => (
             <div className="ac-row" key={p.id}>
               <div style={{ display: "flex", gap: 14, alignItems: "center" }}>{p.image_url && <img src={p.image_url} alt="" style={{ width: 44, height: 54, objectFit: "cover" }} />}<div><b className="serif">{p.title}</b><small>Download</small></div></div>
               {p.file_path ? <a className="line-btn" href={`/store/${slug}/download/${p.id}`}>Download</a> : <small className="mute">Coming soon</small>}
             </div>
           ))}
-        </section>
+        </section>}
       </div>
       <style>{`.ac{display:grid;grid-template-columns:minmax(0,420px) minmax(0,520px);gap:clamp(40px,6vw,90px)}.ac-row{display:flex;justify-content:space-between;align-items:center;gap:18px;border-top:1px solid var(--line);padding:16px 0;margin-top:12px}.ac-row b{display:block;font-size:21px}.ac-row small{color:var(--mute);font-size:12.5px}@media(max-width:900px){.ac{grid-template-columns:1fr}}`}</style>
     </MemberShell>

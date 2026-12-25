@@ -2,6 +2,7 @@
 
 import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
+import { revalidatePath } from "next/cache"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { sendEmail } from "@/lib/email"
 import { hashPassword, checkPassword } from "@/lib/member-auth"
@@ -74,6 +75,8 @@ export async function saveAccount(slug: string, _prev: State, form: FormData): P
   if (pw) row.password_hash = hashPassword(pw)
   const { error } = await db().from("store_members").upsert(row, { onConflict: "store_id,email" })
   if (error) { console.error("[member account]", error); return { error: "That didn't save. Please try again." } }
+  // So the name in the menu updates straight away.
+  revalidatePath(`/store/${slug}/members`, "layout")
   return { ok: pw ? "Saved. Your new password is set." : "Saved." }
 }
 

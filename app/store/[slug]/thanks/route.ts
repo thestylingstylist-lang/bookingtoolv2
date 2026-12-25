@@ -3,7 +3,8 @@
 import { NextResponse } from "next/server"
 import { stripe } from "@/lib/stripe"
 import { sendEmail } from "@/lib/email"
-import { storeBySlug, storeProducts, signToken, memberCookie } from "@/lib/store"
+import { storeBySlug, storeProducts, signToken, memberCookie, storeMember } from "@/lib/store"
+import { createAdminClient } from "@/lib/supabase/admin"
 
 const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!)
 
@@ -20,6 +21,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     const email = cs.customer_details?.email?.toLowerCase()
     if (cs.status !== "complete" || !email) return NextResponse.redirect(new URL(`/store/${slug}`, req.url), 303)
     const members = `${url.origin}/store/${slug}/members`
+    // The name they typed at checkout becomes their name in the members' area, unless they've set one already.
+    const typed = (cs.customer_details?.name ?? "").trim().slice(0, 80)
+    if (typed) {
+      const mine = await storeMember(store.id, email).catch(() => null)
+      if (!mine?.name) await createAdminClient().from("store_members").upsert({ store_id: store.id, email, name: typed }, { onConflict: "store_id,email" }).then(() => null, () => null)
+    }
     if (cs.metadata?.told !== "1") {
       await s.checkout.sessions.update(id, { metadata: { ...cs.metadata, told: "1" } }, acct)
       const items = await s.checkout.sessions.listLineItems(id, { limit: 100 }, acct)
