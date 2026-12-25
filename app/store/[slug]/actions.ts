@@ -133,3 +133,19 @@ export async function sendMemberLink(slug: string, _prev: unknown, form: FormDat
   // Same answer either way, so the form never reveals who has bought here.
   return { sent: true }
 }
+
+// A payment problem the buyer can't fix themselves (a setup error, not a declined card): the full detail
+// goes to the Marvberry team so it gets fixed, and the buyer only sees a plain message.
+export async function reportCheckoutError(slug: string, detail: string): Promise<void> {
+  const store = await storeBySlug(slug).catch(() => null)
+  const d = String(detail ?? "").slice(0, 600)
+  console.error("[checkout problem]", slug, d)
+  if (!store || !d) return
+  const safe = d.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!)
+  await sendEmail({
+    to: "team@marvberry.com",
+    subject: `Checkout problem at ${store.name}`,
+    html: `<p>A buyer at <strong>${store.name}</strong> couldn't pay because of a setup problem. They weren't charged.</p><p>What Stripe said:</p><p><code>${safe}</code></p>`,
+    text: `A buyer at ${store.name} couldn't pay because of a setup problem. They weren't charged.\n\nWhat Stripe said:\n${d}`,
+  }).catch(() => null)
+}

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { loadStripe, type Appearance } from "@stripe/stripe-js"
 import { CheckoutElementsProvider, PaymentElement, useCheckoutElements } from "@stripe/react-stripe-js/checkout"
-import { startStoreCheckout } from "../actions"
+import { startStoreCheckout, reportCheckoutError } from "../actions"
 import { readCart, cents, dollars, type CartExtras } from "../cart"
 
 type Item = { id: string; kind: string; title: string; image: string | null; access: string; cents: number; price: string; ship?: boolean; every?: string }
@@ -274,7 +274,16 @@ function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; ship: 
     try { attempt = c!.confirm().catch(fail) } catch (e) { attempt = Promise.resolve(fail(e)) }
     const res = await Promise.race([attempt, late])
     if (res === "late") { setBusy(false); return setMsg("This is taking longer than usual. If no receipt arrives by email, try again. Typing your card in, instead of using Link, often helps. You can only be charged once for this order.") }
-    if (res.type === "error") { console.error("[checkout confirm]", res.error); setBusy(false); setMsg(res.error.message) }
+    if (res.type === "error") {
+      setBusy(false)
+      // Card problems (declined, wrong number, expired) are the buyer's to fix, so they see Stripe's words.
+      // Setup problems they can't fix: they get a plain note, and the detail goes to the Marvberry team.
+      const m = res.error.message ?? ""
+      const setup = /\(\)|fields\.|Element|parameter|integration|publishable|api key|invalid_request|configur/i.test(m)
+      if (!setup && m) return setMsg(m)
+      reportCheckoutError(s.slug, m || "Payment failed with no message").catch(() => null)
+      setMsg("Something went wrong on our side, and you haven\u2019t been charged. We\u2019ve been told and are fixing it. Please try again in a little while.")
+    }
   }
 
   return (
