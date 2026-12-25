@@ -26,28 +26,34 @@ export function CheckoutFlow(p: Props) {
   const [cart, setCart] = useState<{ ids: string[]; x: CartExtras } | null>(null)
   const [open, setOpen] = useState<{ secret: string; account: string; tax: boolean; ship: boolean } | null>(null)
   const [err, setErr] = useState("")
+  // Orders with something she mails ask for the address first, so real shipping prices can be shown.
+  const [to, setTo] = useState<Details | null>(null)
   useEffect(() => setCart(readCart(p.slug)), [p.slug])
   const inCart = cart ? p.items.filter((i) => cart.ids.includes(i.id)) : []
   const member = inCart.some((i) => i.kind === "membership")
   const giftCents = cart && p.gift && member ? cents(cart.x.gift) : 0
   const lineCents = (i: Item) => (i.access === "donation" ? cents(cart?.x.given[i.id]) : i.cents)
   const estimate = inCart.reduce((a, i) => a + lineCents(i), 0) + giftCents
+  const needsShip = inCart.some((i) => i.ship)
 
   useEffect(() => {
-    if (!cart || !inCart.length || !p.ready) return
+    if (!cart || !inCart.length || !p.ready || (needsShip && !to)) return
+    setOpen(null)
     const given = Object.fromEntries(Object.entries(cart.x.given).map(([k, v]) => [k, cents(v)]))
-    startStoreCheckout(p.slug, inCart.map((i) => i.id), giftCents, given).then((r) => (r.ok ? setOpen({ secret: r.clientSecret, account: r.account, tax: r.tax, ship: r.ship }) : setErr(r.error)))
+    const addr = to ? { name: to.name, street1: to.line1, street2: to.line2, city: to.city, state: to.state, zip: to.zip } : null
+    startStoreCheckout(p.slug, inCart.map((i) => i.id), giftCents, given, addr).then((r) => (r.ok ? setOpen({ secret: r.clientSecret, account: r.account, tax: r.tax, ship: r.ship }) : setErr(r.error)))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cart])
+  }, [cart, to])
 
   const stripe = useMemo(() => (open && p.stripeKey ? loadStripe(p.stripeKey, { stripeAccount: open.account }) : null), [open, p.stripeKey])
   const shell = { ...p, inCart, lineCents, giftCents, member }
 
   if (cart && !inCart.length) return <Shell {...shell} total={dollars(0)}><Empty slug={p.slug} /></Shell>
+  if (cart && needsShip && !to && p.ready) return <Shell {...shell} total={dollars(estimate)} step={1} steps={2}><AddressStep onDone={setTo} /></Shell>
   if (!open || !stripe) return <Shell {...shell} total={dollars(estimate)}><p className="mute">{err || (p.ready ? "Getting your checkout ready…" : "Checkout opens soon. Please check back shortly.")}</p></Shell>
   return (
     <CheckoutElementsProvider stripe={stripe} options={{ clientSecret: open.secret, elementsOptions: { appearance, fonts: [{ family: "Jost", src: `url(${location.origin}/fonts/jost-400.woff2)`, weight: "400" }] } }}>
-      <Flow {...shell} tax={open.tax} ship={open.ship} code={cart?.x.code ?? ""} estimate={estimate} />
+      <Flow {...shell} tax={open.tax} ship={open.ship} code={cart?.x.code ?? ""} estimate={estimate} pre={to} onRedo={() => setTo(null)} />
     </CheckoutElementsProvider>
   )
 }
@@ -98,10 +104,44 @@ function Empty({ slug }: { slug: string }) {
   )
 }
 
-function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; ship: boolean; code: string; estimate: number }) {
+type Details = { name: string; email: string; line1: string; line2: string; city: string; state: string; zip: string }
+
+// Step one for orders she mails: who it's for and where it goes.
+function AddressStep({ onDone }: { onDone: (d: Details) => void }) {
+  const [f, setF] = useState<Details>({ name: "", email: "", line1: "", line2: "", city: "", state: "", zip: "" })
+  const [msg, setMsg] = useState("")
+  const set = (k: keyof Details) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value })
+  function go(e: React.FormEvent) {
+    e.preventDefault()
+    if (!f.name.trim()) return setMsg("Please enter your name.")
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return setMsg("Please enter a valid email address.")
+    if (!f.line1.trim() || !f.city.trim() || !f.state.trim() || !f.zip.trim()) return setMsg("Please fill in where we should send your order.")
+    onDone({ ...f, name: f.name.trim(), email: f.email.trim() })
+  }
+  return (
+    <form className="rise" onSubmit={go}>
+      <h1>Who is this order for?</h1>
+      <p className="mute" style={{ margin: 0 }}>Your receipt arrives by email. We&rsquo;ll show the shipping choices for your address next.</p>
+      <label className="f"><span>Full name</span><input className="fld" autoComplete="name" value={f.name} onChange={set("name")} /></label>
+      <label className="f"><span>Email</span><input className="fld" type="email" autoComplete="email" value={f.email} onChange={set("email")} /></label>
+      <label className="f"><span>Shipping address</span><input className="fld" autoComplete="shipping address-line1" value={f.line1} onChange={set("line1")} /></label>
+      <label className="f"><span>Apartment, suite (optional)</span><input className="fld" autoComplete="shipping address-line2" value={f.line2} onChange={set("line2")} /></label>
+      <div className="two">
+        <label className="f"><span>City</span><input className="fld" autoComplete="shipping address-level2" value={f.city} onChange={set("city")} /></label>
+        <label className="f"><span>State</span><input className="fld" autoComplete="shipping address-level1" value={f.state} onChange={set("state")} /></label>
+        <label className="f"><span>ZIP</span><input className="fld" autoComplete="shipping postal-code" inputMode="numeric" value={f.zip} onChange={set("zip")} /></label>
+      </div>
+      {msg && <p className="err">{msg}</p>}
+      <button className="dark" style={{ width: 260, marginTop: 34 }}>See shipping and pay</button>
+    </form>
+  )
+}
+
+function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; ship: boolean; code: string; estimate: number; pre: Details | null; onRedo: () => void }) {
   const r = useCheckoutElements()
   const [step, setStep] = useState(1)
-  const [f, setF] = useState({ name: "", email: "", line1: "", line2: "", city: "", state: "", zip: "" })
+  const [f, setF] = useState<Details>(s.pre ?? { name: "", email: "", line1: "", line2: "", city: "", state: "", zip: "" })
+  const auto = useRef(false)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState("")
   const [agree, setAgree] = useState(false)
@@ -120,6 +160,14 @@ function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; ship: 
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value })
   const base = { ...s, step, steps: 2 }
 
+  // Address already given on the step before: fill it in and go straight to shipping and payment.
+  useEffect(() => {
+    if (!c || !s.pre || auto.current) return
+    auto.current = true
+    go()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c])
+
   if (r.type === "loading") return <Shell {...base} total={dollars(s.estimate)}><p className="mute">Getting your checkout ready…</p></Shell>
   if (r.type === "error" || !c) return <Shell {...base} total={dollars(s.estimate)}><p className="err">{r.type === "error" ? r.error.message : "Checkout couldn't open."}</p></Shell>
 
@@ -127,6 +175,7 @@ function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; ship: 
   const sums = [
     { label: "Subtotal", value: t.subtotal.amount },
     ...(t.discount.minorUnitsAmount ? [{ label: "Discount", value: `−${t.discount.amount}` }] : []),
+    ...(s.ship && c.shippingOptions.length ? [{ label: "Shipping", value: c.shipping ? t.shippingRate.amount : "Choose below" }] : []),
     ...(s.tax ? [{ label: "Tax", value: step === 1 ? "Next step" : t.taxExclusive.amount }] : []),
   ]
   const applied = c.discountAmounts?.[0]
@@ -146,6 +195,10 @@ function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; ship: 
 
   async function next(e: React.FormEvent) {
     e.preventDefault()
+    await go()
+  }
+
+  async function go() {
     setMsg("")
     if (!f.name.trim()) return setMsg("Please enter your name.")
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return setMsg("Please enter a valid email address.")
@@ -202,6 +255,18 @@ function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; ship: 
         </form>
       ) : (
         <form key="s2" className="rise" onSubmit={pay}>
+          {c.shippingOptions.length > 0 && (
+            <div className="ship-opts">
+              <span className="k">Shipping to {f.line1}, {f.city}</span>
+              {c.shippingOptions.map((o) => (
+                <label key={o.id} className={"ship-opt" + (c.shipping?.shippingOption.id === o.id ? " on" : "")}>
+                  <input type="radio" name="ship" checked={c.shipping?.shippingOption.id === o.id} onChange={() => c.updateShippingOption(o.id)} />
+                  <span>{o.displayName}{o.deliveryEstimate?.minimum ? <small> &middot; {o.deliveryEstimate.minimum.value}{o.deliveryEstimate.maximum && o.deliveryEstimate.maximum.value !== o.deliveryEstimate.minimum.value ? `–${o.deliveryEstimate.maximum.value}` : ""} business days</small> : null}</span>
+                  <b>{o.amount}</b>
+                </label>
+              ))}
+            </div>
+          )}
           <h1>How would you like to pay?</h1>
           <p className="mute" style={{ margin: 0 }}>Your card goes straight to our secure payment processor. We never see the number.</p>
           <div className="pay"><PaymentElement options={{ layout: "accordion" }} /></div>
@@ -211,7 +276,7 @@ function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; ship: 
           </label>
           {msg && <p className="err">{msg}</p>}
           <button className="dark" style={{ marginTop: 24 }} disabled={busy || !c.canConfirm}>{busy ? "Paying…" : `Pay ${t.total.amount}`}</button>
-          <button type="button" className="back" onClick={() => { setMsg(""); setStep(1) }}>&larr; Back to your details</button>
+          <button type="button" className="back" onClick={() => { setMsg(""); if (s.pre) s.onRedo(); else setStep(1) }}>&larr; Back to your details</button>
         </form>
       )}
     </Shell>

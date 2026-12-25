@@ -111,6 +111,19 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
               <option value="everyone">Everyone in the community</option>
             </select>
           </label>}
+          <fieldset className="grid gap-4 border-t border-neutral-200 pt-5 sm:col-span-2 sm:grid-cols-2">
+            <legend className="text-sm font-medium">Shipping <span className="font-normal text-neutral-500">· for things you mail. Customers see real USPS, UPS and FedEx prices for their address.</span></legend>
+            <input type="hidden" name="ship_field" value="1" />
+            <label className={label}>Ships from (name on the label)<input name="ship_name" defaultValue={store.page?.ship_name ?? store.name} className={input} /></label>
+            <label className={label}>Street<input name="ship_street" defaultValue={store.page?.ship_street ?? ""} autoComplete="address-line1" className={input} /></label>
+            <label className={label}>Apartment, suite (optional)<input name="ship_street2" defaultValue={store.page?.ship_street2 ?? ""} className={input} /></label>
+            <label className={label}>City<input name="ship_city" defaultValue={store.page?.ship_city ?? ""} className={input} /></label>
+            <label className={label}>State<input name="ship_state" defaultValue={store.page?.ship_state ?? ""} placeholder="NJ" className={input} /></label>
+            <label className={label}>ZIP<input name="ship_zip" defaultValue={store.page?.ship_zip ?? ""} inputMode="numeric" className={input} /></label>
+            <label className={label}>Weight of one item, in ounces<input name="ship_oz" defaultValue={store.page?.ship_oz ?? ""} inputMode="decimal" placeholder="16 (a paperback is about 10 to 16)" className={input} /></label>
+            <label className={label}>Your box, in inches (length × width × height)<span className="flex gap-2"><input name="ship_l" defaultValue={store.page?.ship_l ?? ""} placeholder="10" inputMode="decimal" className={input} /><input name="ship_w" defaultValue={store.page?.ship_w ?? ""} placeholder="8" inputMode="decimal" className={input} /><input name="ship_h" defaultValue={store.page?.ship_h ?? ""} placeholder="2" inputMode="decimal" className={input} /></span></label>
+            <label className={label}>Backup flat rate, in dollars<input name="ship_flat" defaultValue={store.page?.ship_flat ?? ""} inputMode="decimal" placeholder="5.99" className={input} /><small className="font-normal text-neutral-500">Used only if live prices can&rsquo;t be found for an address.</small></label>
+          </fieldset>
           <label className="flex items-start gap-2 self-end text-sm sm:col-span-2"><input type="hidden" name="tax_field" value="1" /><input type="checkbox" name="collect_tax" defaultChecked={!!store.collect_tax} className="mt-1" /><span>Add sales tax at checkout<small className="block text-neutral-500">Stripe works out the right tax from each buyer&rsquo;s address. Turn on tax in your own Stripe first (Settings › Tax), and check with your accountant where you need to collect it.</small></span></label>
           {!owner && <label className="flex items-center gap-2 self-end text-sm"><input type="hidden" name="gift_field" value="1" /><input type="checkbox" name="allow_gift" defaultChecked={!!store.allow_gift} />Let members add a little extra every month, on top of their membership</label>}
           <SaveButton className="w-fit rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white sm:col-span-2">Save details</SaveButton>
