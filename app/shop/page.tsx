@@ -109,7 +109,6 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ w
                 <p className="vs-save">That&rsquo;s about <b>$1,700 a year</b> back in your pocket.</p>
               </div>
             </section>
-            <p className="vs-note">Prices are each tool&rsquo;s starter plan, month to month, as of December 2026 (Circle&rsquo;s is billed yearly), and may change.</p>
             <JoinDrawer stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} refSlug={refSlug} inviter={inviter.name} />
           </>
         ) : (
@@ -150,7 +149,6 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ w
                 <p className="vs-save">That&rsquo;s about <b>$1,700 a year</b> back in your pocket.</p>
               </div>
             </section>
-            <p className="vs-note">Prices are each tool&rsquo;s starter plan, month to month, as of December 2026 (Circle&rsquo;s is billed yearly), and may change.</p>
             <JoinDrawer stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} refSlug="" inviter="" />
           </>
         )}
