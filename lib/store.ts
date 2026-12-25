@@ -263,6 +263,15 @@ export async function stripeMembers(store: Store): Promise<{ email: string; name
       const prev = out.get(email)
       if (!prev || active) out.set(email, { email, name: c.name ?? null, active: active || !!prev?.active, since: s.created, gift: active ? Number(s.metadata?.gift) || 0 : 0 })
     }
+    // Members who paid one time only: theirs for good, so they count as active members too.
+    const paid = await stripe().checkout.sessions.list({ status: "complete", limit: 100 }, acct)
+    for (const cs of paid.data) {
+      if (!cs.metadata?.member_once || (cs.payment_status !== "paid" && cs.payment_status !== "no_payment_required")) continue
+      const email = (cs.customer_details?.email ?? "").toLowerCase()
+      if (!email) continue
+      const prev = out.get(email)
+      out.set(email, { email, name: prev?.name ?? cs.customer_details?.name ?? null, active: true, since: Math.min(prev?.since ?? cs.created, cs.created), gift: prev?.gift ?? 0 })
+    }
     return [...out.values()]
   } catch (e) {
     console.error("[store members]", e)

@@ -29,7 +29,10 @@ export default async function Home() {
   const live = liveNow(store)
 
   const moments: Moment[] = []
-  for (const o of (orders ?? []).filter((o) => isToday(o.when))) moments.push({ at: o.when, title: `New order · ${usd(o.total)}`, note: `${o.who} · ${o.items}. Sent automatically.`, kind: "done" })
+  // A membership on its own shows as "New member" below, not as an order.
+  const memberTitles = new Set(products.filter((p) => p.kind === "membership").map((p) => p.title))
+  const onlyMembership = (o: { items: string }) => o.items.split(", ").every((t) => memberTitles.has(t.replace(/ \(.*\)$/, "")) || /^Monthly gift/.test(t))
+  for (const o of (orders ?? []).filter((o) => isToday(o.when) && !onlyMembership(o))) moments.push({ at: o.when, title: `New order · ${usd(o.total)}`, note: `${o.who} · ${o.items}. Sent automatically.`, kind: "done" })
   for (const m of paying.filter((p) => isToday(new Date(p.since * 1000)))) moments.push({ at: new Date(m.since * 1000), title: "New member", note: `${m.name || m.email} joined.`, kind: "done" })
   const needs = (carts ?? []).filter((c) => now.getTime() - c.when.getTime() < 2 * DAY && c.email)
   for (const c of needs.filter((c) => isToday(c.when))) moments.push({ at: c.when, title: "Unfinished checkout", note: c.who, kind: "need" })
