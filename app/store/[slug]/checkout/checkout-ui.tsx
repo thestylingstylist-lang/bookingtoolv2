@@ -268,7 +268,11 @@ function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; ship: 
     // On success Stripe takes them straight to the thank-you page. If nothing comes back in 45 seconds,
     // free the button and say so, instead of leaving them on "Paying…" for good.
     const late = new Promise<"late">((ok) => setTimeout(() => ok("late"), 45000))
-    const res = await Promise.race([c!.confirm().catch((e: unknown) => ({ type: "error" as const, error: { message: e instanceof Error ? e.message : "Payment didn't go through." } })), late])
+    // Any failure, even one thrown straight away, comes back as a message on screen, never a stuck button.
+    const fail = (e: unknown) => ({ type: "error" as const, error: { message: e instanceof Error ? e.message : String((e as { message?: string })?.message ?? "Payment didn't go through.") } })
+    let attempt: Promise<Awaited<ReturnType<NonNullable<typeof c>["confirm"]>> | ReturnType<typeof fail>>
+    try { attempt = c!.confirm().catch(fail) } catch (e) { attempt = Promise.resolve(fail(e)) }
+    const res = await Promise.race([attempt, late])
     if (res === "late") { setBusy(false); return setMsg("This is taking longer than usual. If no receipt arrives by email, try again. Typing your card in, instead of using Link, often helps. You can only be charged once for this order.") }
     if (res.type === "error") { console.error("[checkout confirm]", res.error); setBusy(false); setMsg(res.error.message) }
   }
