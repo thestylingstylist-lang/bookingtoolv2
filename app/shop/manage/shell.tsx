@@ -51,6 +51,8 @@ export default function ShopShell({ name, slug, logo, children }: { name: string
         {!small && (under(SHOP) || path.startsWith(`${P}/discounts`)) && <div className="relative ml-[22px] pl-[22px]">
           <span aria-hidden className="absolute left-0 top-[-6px] h-[26px] w-4 rounded-bl-[12px] border-b border-l border-[#CFCAC2]" />
           <Link href={`${P}/discounts`} className={"block rounded-[12px] px-3 py-2 text-[13.5px] no-underline " + (path.startsWith(`${P}/discounts`) ? "bg-white text-lxink shadow-[0_2px_8px_rgba(0,0,0,.06)]" : "text-lxsoft hover:text-lxink")}>Discounts</Link>
+          <span aria-hidden className="absolute left-0 top-[30px] h-[26px] w-4 rounded-bl-[12px] border-b border-l border-[#CFCAC2]" />
+          <a href={`/store/${slug}`} target="_blank" className="block rounded-[12px] px-3 py-2 text-[13.5px] text-lxsoft no-underline hover:text-lxink">View my store ↗</a>
         </div>}
         {row(`${P}/community`, "Community", "community", path.startsWith(`${P}/community`))}
         {row(`${P}/calendar`, "Booking", "booking", under(BOOK))}
@@ -85,6 +87,8 @@ export default function ShopShell({ name, slug, logo, children }: { name: string
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M4 7h16M4 12h16M4 17h16" /></svg>
         </button>
         <p className="truncate font-lux text-[22px] tracking-[.04em] text-[#B08F56]">marvberry</p>
+        {/* One tap to her store from anywhere on the phone. */}
+        <a href={`/store/${slug}`} target="_blank" className="rounded-full border border-lxink px-3 py-1.5 text-[12px] text-lxink no-underline">View store</a>
       </header>
       <div className={"fixed inset-0 z-50 sm:hidden " + (open ? "pointer-events-auto" : "pointer-events-none")} aria-hidden={!open}>
         <div onClick={() => setOpen(false)} className={"absolute inset-0 bg-black/40 transition-opacity " + (open ? "opacity-100" : "opacity-0")} />
