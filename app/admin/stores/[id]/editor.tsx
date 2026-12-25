@@ -82,6 +82,12 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
           <label className={`${label} sm:col-span-2`}>Membership text<textarea name="membership_intro" defaultValue={store.membership_intro ?? ""} rows={3} className={input} /></label>
           {!owner && <label className={label}>Your Zoom link for going live<input name="live_url" defaultValue={store.live_url ?? ""} placeholder="https://zoom.us/j/…" className={input} /></label>}
           <label className={label}>Booking page link<input name="booking_url" defaultValue={store.booking_url ?? ""} placeholder="https://www.marvberry.com/book/…" className={input} /></label>
+          <label className={label}>Checkout
+            <select name="checkout" defaultValue={store.page?.checkout ?? "slide"} className={input}>
+              <option value="slide">Slides over the store, right from the cart</option>
+              <option value="page">Its own full page</option>
+            </select>
+          </label>
           <label className={label}>Region
             <select name="region" defaultValue={store.page?.region ?? "US"} className={input}>
               <option value="US">United States (USD $)</option>

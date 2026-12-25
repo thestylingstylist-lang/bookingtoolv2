@@ -25,5 +25,5 @@ export default async function Product({ params }: { params: Promise<{ slug: stri
   const products = await storeProducts(store.id)
   if (!products.some((p) => p.id === id)) notFound()
   const me = readToken<{ s: string; e: string; x: number }>((await cookies()).get(memberCookie(store.slug))?.value)
-  return <ShopUI slug={store.slug} name={store.name} logo={store.logo_url} items={products.map(toItem)} gift={!!store.allow_gift} tax={!!store.collect_tax} ready={!!store.stripe_account_id} signedIn={!!me && me.s === store.slug} productId={id} />
+  return <ShopUI slug={store.slug} name={store.name} logo={store.logo_url} items={products.map(toItem)} gift={!!store.allow_gift} tax={!!store.collect_tax} ready={!!store.stripe_account_id} signedIn={!!me && me.s === store.slug} fullPage={store.page?.checkout === "page"} productId={id} />
 }

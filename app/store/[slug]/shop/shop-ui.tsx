@@ -5,12 +5,12 @@ import type { ShopItem } from "../items"
 import { useBag } from "../bag"
 import { AccountPanel } from "../account-panel"
 
-type Props = { slug: string; name: string; logo: string | null; items: ShopItem[]; gift: boolean; tax: boolean; ready: boolean; signedIn: boolean; productId?: string }
+type Props = { slug: string; name: string; logo: string | null; items: ShopItem[]; gift: boolean; tax: boolean; ready: boolean; signedIn: boolean; productId?: string; fullPage?: boolean }
 
 const kindOf = (i: ShopItem) => (i.kind === "membership" ? "Membership" : i.kind === "external" ? "Printed" : "Downloads")
 
-export default function ShopUI({ slug, name, logo, items, gift, tax, ready, signedIn, productId }: Props) {
-  const bag = useBag({ slug, all: items, gift, tax, ready })
+export default function ShopUI({ slug, name, logo, items, gift, tax, ready, signedIn, productId, fullPage = false }: Props) {
+  const bag = useBag({ slug, all: items, gift, tax, ready, name, logo, fullPage })
   const [acct, setAcct] = useState(false)
   const [cat, setCat] = useState("All")
   const [menu, setMenu] = useState(false)

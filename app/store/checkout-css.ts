@@ -97,4 +97,31 @@ export const CO_CSS = `
   .co.page .two{grid-template-columns:1fr 1fr}
   .co.page .two>:first-child{grid-column:1/-1}
 }
+
+/* checkout carried on inside the cart's slide-out */
+.co.cart .sheet.pg{overflow:hidden}
+.co.cart .pg .main{padding:44px clamp(24px,4vw,56px) 60px;display:flex;flex-direction:column;min-width:0;overflow:auto}
+.co.cart .pg .side{background:var(--side);padding:40px clamp(24px,3vw,40px);display:flex;flex-direction:column;overflow:auto}
+.co.cart .pg .side h2{font:400 24px "Cormorant Garamond",Georgia,serif;margin:0}
+.co.cart .pg .body{display:grid;grid-template-columns:120px minmax(0,520px);margin-top:7vh}
+.co.cart .pg .side h2{font:400 24px "Cormorant Garamond",Georgia,serif;margin:0}
+.co.cart .pg .top{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.co.cart .pg .steps{display:flex;gap:6px;margin-top:14px}
+.co.cart .pg .steps i{width:26px;height:2px;background:#D9D6CF}
+.co.cart .pg .steps i.on{background:var(--ink)}
+.co.cart .pg .two{display:grid;grid-template-columns:2fr 1fr 1fr;gap:20px}
+.co.cart .pg .pay{margin-top:26px}
+.co.cart .pg .back{background:none;border:0;padding:0;margin-top:18px;color:var(--mute);font:inherit;cursor:pointer}
+.co.cart .pg .ty h1{font-size:clamp(40px,4.6vw,58px);line-height:1.08;margin:14px 0 16px}
+.co.cart .pg .ty .foot{margin-top:auto;padding-top:40px;display:flex;justify-content:space-between;align-items:flex-end;gap:28px;flex-wrap:wrap}
+.co.cart .pg .ty .foot p{max-width:340px;color:#5D5953;font-size:13.5px;margin:0}
+.co.cart .pg .ty .acts{display:flex;gap:12px;flex-wrap:wrap}
+.co.cart .pg .ty .acts .dark{display:inline-block;width:auto;padding:15px 26px;white-space:nowrap}
+@media (max-width:900px){
+  .co.cart .sheet.pg{overflow:auto}
+  .co.cart .pg .main,.co.cart .pg .side{overflow:visible}
+  .co.cart .pg .body{grid-template-columns:1fr;gap:14px;margin-top:32px}
+  .co.cart .pg .two{grid-template-columns:1fr 1fr}
+  .co.cart .pg .two>:first-child{grid-column:1/-1}
+}
 `

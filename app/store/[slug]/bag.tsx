@@ -4,11 +4,15 @@
 import { useEffect, useState } from "react"
 import { useCart, cents, dollars, kindLabel, typeLabel } from "./cart"
 import { CO_CSS } from "../checkout-css"
+import { CheckoutFlow } from "./checkout/checkout-ui"
 import type { Item } from "./store-ui"
 
-export function useBag({ slug, all, gift = false, tax = false, ready }: { slug: string; all: Item[]; gift?: boolean; tax?: boolean; ready: boolean }) {
+export function useBag({ slug, all, gift = false, tax = false, ready, name = "", logo = null, fullPage = false }: { slug: string; all: Item[]; gift?: boolean; tax?: boolean; ready: boolean; name?: string; logo?: string | null; fullPage?: boolean }) {
   const { ids, save, x, extras } = useCart(slug)
-  const [open, setOpen] = useState(false)
+  const [open, setOpenRaw] = useState(false)
+  // "cart" shows the bag; "pay" carries on to checkout in the same slide-out.
+  const [stage, setStage] = useState<"cart" | "pay">("cart")
+  const setOpen = (v: boolean) => { setOpenRaw(v); if (!v) setStage("cart") }
   const [err, setErr] = useState("")
   const inCart = all.filter((i) => ids.includes(i.id) && i.kind !== "external" && i.access !== "free")
   const canGift = gift && inCart.some((i) => i.kind === "membership")
@@ -20,7 +24,7 @@ export function useBag({ slug, all, gift = false, tax = false, ready }: { slug: 
     if (!open) return
     const prev = document.body.style.overflow
     document.body.style.overflow = "hidden"
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false)
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpenRaw(false); setStage("cart") } }
     addEventListener("keydown", esc)
     return () => { document.body.style.overflow = prev; removeEventListener("keydown", esc) }
   }, [open])
@@ -37,12 +41,19 @@ export function useBag({ slug, all, gift = false, tax = false, ready }: { slug: 
     setErr("")
     if (giftCents > 0 && giftCents < 50) return setErr("A monthly gift needs to be at least $0.50.")
     if (inCart.some((i) => i.access === "donation" && cents(x.given[i.id]) < 50)) return setErr("Enter an amount of at least $0.50 for each donation.")
-    window.location.href = `/store/${slug}/checkout`
+    if (fullPage) window.location.href = `/store/${slug}/checkout`
+    else setStage("pay")
   }
 
   const sheet = (
     <>
-      {open && (
+      {open && stage === "pay" && (
+        <>
+          <CheckoutFlow slug={slug} name={name} logo={logo} items={inCart.map((i) => ({ id: i.id, kind: i.kind, title: i.title, image: i.image, access: i.access ?? "paid", cents: i.cents, price: i.price, ship: !!i.ship, ...(i.every ? { every: i.every } : {}) }))} gift={gift} stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} ready={ready} sheet={{ close: () => setOpen(false), back: () => setStage("cart") }} />
+          <style>{CO_CSS}</style>
+        </>
+      )}
+      {open && stage === "cart" && (
         <div className="co cart" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
           <div className="sheet" role="dialog" aria-label="Your cart">
             <div className="list">
