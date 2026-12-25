@@ -82,8 +82,9 @@ export default async function Members({ params, searchParams }: { params: Promis
         <h1 className="serif">{sp.welcome ? "You're in. Welcome." : first ? `Welcome back, ${first}.` : "Welcome back."}</h1>
         <span className="k">{yours} in your library</span>
       </div>
+      {/* The Library holds only what's theirs as a member: the membership and what they own. The rest is in the shop. */}
       <div className="lb-grid">
-        {items.map((a) => (
+        {items.filter((a) => a.open && !a.out).map((a) => (
           <a key={a.id} className={`lb-it${a.open ? "" : " locked"}`} href={a.href} {...(a.out ? { target: "_blank", rel: "noreferrer" } : {})}>
             <span className="lb-ph">{a.image ? <img src={a.image} alt="" loading="lazy" /> : null}{!a.open && <span className="lb-lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1"><rect x="5" y="10.5" width="14" height="10" rx="2" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.5" r="1.3" /></svg></span>}</span>
             <b className="serif">{a.title}</b>
@@ -91,6 +92,7 @@ export default async function Members({ params, searchParams }: { params: Promis
           </a>
         ))}
       </div>
+      <p className="mute" style={{ marginTop: 28, fontSize: 13 }}>Looking for more? <a href={`/store/${slug}/shop`} style={{ color: "var(--ink)", borderBottom: "1px solid var(--ink)" }}>Visit the shop</a>.</p>
       {owned.member && (upcoming.length > 0 || past.length > 0 || store.booking_url) && (
         <div className="lb-sessions">
           {upcoming.length > 0 && <><span className="k">Coming up</span>{upcoming.map((s) => (
