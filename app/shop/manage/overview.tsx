@@ -8,7 +8,7 @@ import Community from "./community"
 const card = "rounded-2xl bg-white/85 p-6 shadow-sm"
 const TZ = "America/New_York"
 
-export type Order = { id: string; when: Date; who: string; email: string; items: string; total: number; status: string; refunded?: boolean; ship?: boolean; address?: string }
+export type Order = { id: string; when: Date; who: string; email: string; items: string; total: number; status: string; refunded?: boolean; ship?: boolean; address?: string; label?: string }
 
 export async function recentOrders(store: Store, limit = 20): Promise<Order[] | null> {
   if (!store.stripe_account_id) return null
@@ -26,6 +26,7 @@ export async function recentOrders(store: Store, limit = 20): Promise<Order[] | 
       email: (cs.customer_details?.email ?? "").toLowerCase(),
       items: (cs.line_items?.data ?? []).map((l) => l.description).filter(Boolean).join(", ") || "—",
       total: cs.amount_total ?? 0,
+      label: cs.metadata?.label_url || undefined,
       // Where to mail it, as the buyer typed it at checkout.
       address: (() => { const sd = (cs as unknown as { collected_information?: { shipping_details?: { name?: string; address?: Record<string, string | null> } } }).collected_information?.shipping_details; const a = sd?.address; return a ? [sd?.name, a.line1, a.line2, [a.city, a.state].filter(Boolean).join(", ") + (a.postal_code ? ` ${a.postal_code}` : "")].filter(Boolean).join(" · ") : undefined })(),
       // Everything sold here is delivered on the spot: downloads by link, memberships straight into the members' area.

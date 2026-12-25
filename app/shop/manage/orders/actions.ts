@@ -123,6 +123,13 @@ export async function markShipped(sessionId: string, form: FormData) {
   const cs = await s.checkout.sessions.retrieve(sessionId, {}, acct)
   if (cs.payment_status === "unpaid") redirect("/shop/manage/orders?e=unpaid")
   await s.checkout.sessions.update(sessionId, { metadata: { ...cs.metadata, shipped: new Date().toISOString().slice(0, 10), tracking } }, acct)
+  await tellShipped(store, cs, tracking)
+  revalidatePath("/shop/manage/orders")
+  redirect("/shop/manage/orders?ok=shipped")
+}
+
+// The "on its way" email, in her words.
+async function tellShipped(store: Awaited<ReturnType<typeof ownerStore>>, cs: { customer_details?: { email?: string | null; name?: string | null } | null }, tracking: string) {
   const to = cs.customer_details?.email
   if (to) {
     await sendEmail({
@@ -134,6 +141,44 @@ export async function markShipped(sessionId: string, form: FormData) {
       replyTo: store.contact_email || store.owner_email || undefined,
     })
   }
+}
+
+// Buy a shipping label. Marvberry buys it from the carrier and charges her card on file the same amount plus 50¢
+// (which covers the card fee), right away. If the label can't be made, the charge is refunded straight back.
+export async function buyLabel(sessionId: string, form: FormData) {
+  const store = await ownerStore()
+  if (!store.stripe_account_id) redirect("/shop/manage/orders")
+  const back = (q: string) => redirect(`/shop/manage/orders/label/${encodeURIComponent(sessionId)}?${q}`)
+  const s = stripe()
+  const acct = { stripeAccount: store.stripe_account_id }
+  const cs = await s.checkout.sessions.retrieve(sessionId, {}, acct)
+  if (cs.payment_status === "unpaid") back("e=unpaid")
+  if (cs.metadata?.label_url) back("e=done")
+  const { rateCents, purchaseLabel } = await import("@/lib/shipping")
+  const rate = await rateCents(String(form.get("rate") ?? ""))
+  if (!rate) back("e=rate")
+  const amount = rate!.cents + 50
+  // Her Marvberry customer and the card she pays her plan with.
+  const email = (store.owner_email ?? "").toLowerCase()
+  const customer = (await s.customers.list({ email, limit: 20 })).data.find((c) => c.metadata?.store_id === store.id)
+  const pm = customer?.invoice_settings?.default_payment_method
+  if (!customer || !pm) back("e=card")
+  let piId = ""
+  try {
+    const pi = await s.paymentIntents.create({ amount, currency: "usd", customer: customer!.id, payment_method: typeof pm === "string" ? pm : pm!.id, off_session: true, confirm: true, description: `Shipping label · ${rate!.label}`, metadata: { store_id: store.id, order: sessionId, kind: "shipping_label" } })
+    if (pi.status !== "succeeded") throw new Error(pi.status)
+    piId = pi.id
+  } catch (e) {
+    console.error("[label charge]", e)
+    back("e=charge")
+  }
+  const label = await purchaseLabel(String(form.get("rate")))
+  if (!label) {
+    await s.refunds.create({ payment_intent: piId }).catch((e) => console.error("[label refund]", e))
+    back("e=label")
+  }
+  await s.checkout.sessions.update(sessionId, { metadata: { ...cs.metadata, label_url: label!.label.slice(0, 480), tracking: label!.tracking, carrier: rate!.label.slice(0, 60), shipped: new Date().toISOString().slice(0, 10) } }, acct)
+  await tellShipped(store, cs, label!.tracking)
   revalidatePath("/shop/manage/orders")
-  redirect("/shop/manage/orders?ok=shipped")
+  back("ok=1")
 }

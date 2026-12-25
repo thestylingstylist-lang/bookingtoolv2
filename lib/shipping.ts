@@ -21,13 +21,19 @@ export function flatCents(store: Store) {
 
 // Rates for one box holding `count` items of the store's usual weight.
 export async function shippingRates(store: Store, to: Addr, count: number): Promise<Rate[]> {
-  const p = P(store)
   const flat: Rate[] = [{ id: "flat", label: "Standard shipping", cents: flatCents(store), days: null }]
+  return (await shippoRates(store, to, count)) ?? flat
+}
+
+// Real carrier rates only, or null when Shippo isn't connected, there's no ships-from address, or nothing came back.
+export async function shippoRates(store: Store, to: Addr, count: number, ozOverride?: number): Promise<Rate[] | null> {
+  const p = P(store)
   const key = process.env.SHIPPO_API_KEY
   const from = shipFrom(store)
-  if (!key || !from) return flat
+  if (!key || !from) return null
   const each = parseFloat(p.ship_oz ?? "") || 16
-  const parcel = { length: p.ship_l || "10", width: p.ship_w || "8", height: p.ship_h || "2", distance_unit: "in", weight: String(Math.max(1, each * Math.max(1, count))), mass_unit: "oz" }
+  const total = ozOverride && ozOverride > 0 ? ozOverride : each * Math.max(1, count)
+  const parcel = { length: p.ship_l || "10", width: p.ship_w || "8", height: p.ship_h || "2", distance_unit: "in", weight: String(Math.max(1, total)), mass_unit: "oz" }
   const a = (x: Addr) => ({ name: x.name || "Customer", street1: x.street1, street2: x.street2 || "", city: x.city, state: x.state, zip: x.zip, country: x.country || "US" })
   try {
     const r = await fetch("https://api.goshippo.com/shipments/", {
@@ -45,9 +51,30 @@ export async function shippingRates(store: Store, to: Addr, count: number): Prom
     // The cheapest few, one per service, so the choice stays short.
     const seen = new Set<string>()
     const short = rates.filter((x) => (seen.has(x.label) ? false : (seen.add(x.label), true))).slice(0, 4)
-    return short.length ? short : flat
+    return short.length ? short : null
   } catch (e) {
     console.error("[shipping rates]", e)
-    return flat
+    return null
   }
+}
+
+const shippo = (path: string, init?: RequestInit) =>
+  fetch(`https://api.goshippo.com${path}`, { ...init, headers: { Authorization: `ShippoToken ${process.env.SHIPPO_API_KEY}`, "Content-Type": "application/json" }, cache: "no-store" })
+
+// The real price of a rate, read back from Shippo so the amount charged can't be changed in the browser.
+export async function rateCents(rateId: string): Promise<{ cents: number; label: string } | null> {
+  if (!process.env.SHIPPO_API_KEY || !/^[a-f0-9]{20,40}$/i.test(rateId)) return null
+  const r = await shippo(`/rates/${rateId}`)
+  if (!r.ok) return null
+  const x = (await r.json()) as { amount: string; currency: string; provider: string; servicelevel?: { name?: string } }
+  if (x.currency !== "USD") return null
+  return { cents: Math.round(Number(x.amount) * 100), label: `${x.provider} ${x.servicelevel?.name ?? ""}`.trim() }
+}
+
+// Buy the label. Returns the printable PDF and tracking, or null if Shippo couldn't make it.
+export async function purchaseLabel(rateId: string): Promise<{ label: string; tracking: string; trackUrl: string } | null> {
+  const r = await shippo("/transactions/", { method: "POST", body: JSON.stringify({ rate: rateId, label_file_type: "PDF_4x6", async: false }) })
+  const x = (await r.json().catch(() => ({}))) as { status?: string; label_url?: string; tracking_number?: string; tracking_url_provider?: string; messages?: unknown }
+  if (!r.ok || x.status !== "SUCCESS" || !x.label_url) { console.error("[label]", r.status, x.messages); return null }
+  return { label: x.label_url, tracking: x.tracking_number ?? "", trackUrl: x.tracking_url_provider ?? "" }
 }
