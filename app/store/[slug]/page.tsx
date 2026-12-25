@@ -14,6 +14,9 @@ import { cookies } from "next/headers"
 import { storeBySlug, storeProducts, usd, readToken, memberCookie, BILLING, billingOf } from "@/lib/store"
 import { StoreFront, type Item } from "./store-ui"
 import { STORE_CSS } from "../styles"
+import "@fontsource/jost/300.css"
+import StudioView from "@/app/studio/page-view"
+import { readStudio } from "@/lib/studio"
 
 export const dynamic = "force-dynamic"
 
@@ -40,6 +43,11 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
   const onSale = (p: (typeof products)[number]) => !!p.sale_cents && p.sale_cents < p.price_cents && p.kind !== "membership"
   const toItem = (p: (typeof products)[number]): Item => ({ id: p.id, kind: p.kind, title: p.title, description: p.description, price: p.access === "free" ? "Free" : p.access === "donation" ? "By donation" : usd(onSale(p) ? p.sale_cents! : p.price_cents), was: onSale(p) && (p.access === "paid" || !p.access) ? usd(p.price_cents) : null, cents: p.access === "paid" || !p.access ? (onSale(p) ? p.sale_cents! : p.price_cents) : 0, image: p.image_url, external_url: p.external_url, access: p.access ?? "paid", ...(p.kind === "membership" ? { every: BILLING[billingOf(p)].short } : {}), ...(p.stock != null || (p.variants?.length ?? 0) > 0 ? { ship: true } : {}) })
   const membership = products.find((p) => p.kind === "membership")
+  // Built in Design Studio and switched on by the owner: that page is the store's front page.
+  if (store.page?.template === "studio") {
+    const shown = products.filter((p) => p.active && p.kind !== "membership").map((p) => ({ id: p.id, title: p.title, image: p.image_url, price: toItem(p).price }))
+    return <StudioView studio={readStudio(store.page, store.name)} slug={store.slug} name={store.name} logo={store.logo_url} products={shown} />
+  }
   return (
     <div className="st">
       <StoreFront

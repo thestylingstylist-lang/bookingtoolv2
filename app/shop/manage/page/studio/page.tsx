@@ -1,0 +1,20 @@
+// Design Studio: build the store's page right on the page.
+import type { Metadata } from "next"
+import "@fontsource/cormorant-garamond/400.css"
+import "@fontsource/cormorant-garamond/400-italic.css"
+import "@fontsource/jost/300.css"
+import "@fontsource/jost/400.css"
+import "@fontsource/jost/500.css"
+import { storeProducts, usd } from "@/lib/store"
+import { readStudio } from "@/lib/studio"
+import { ownerStore } from "../../owner"
+import StudioEditor from "./editor"
+
+export const dynamic = "force-dynamic"
+export const metadata: Metadata = { title: "Design Studio", robots: { index: false } }
+
+export default async function Page() {
+  const store = await ownerStore()
+  const products = (await storeProducts(store.id)).filter((p) => p.active && p.kind !== "membership").map((p) => ({ id: p.id, title: p.title, image: p.image_url, price: p.access === "free" ? "Free" : p.access === "donation" ? "By donation" : usd(p.sale_cents && p.sale_cents < p.price_cents ? p.sale_cents : p.price_cents) }))
+  return <StudioEditor initial={readStudio(store.page, store.name)} live={store.page?.template === "studio"} slug={store.slug} name={store.name} logo={store.logo_url} products={products} />
+}
