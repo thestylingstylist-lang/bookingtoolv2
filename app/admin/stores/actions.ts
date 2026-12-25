@@ -93,7 +93,9 @@ export async function saveStore(id: string, form: FormData) {
 export async function saveProduct(storeId: string, productId: string | null, form: FormData) {
   await guard(storeId)
   const admin = createAdminClient()
-  const kind = ["digital", "membership", "external"].includes(S(form, "kind")) ? S(form, "kind") : "digital"
+  // "A physical product" is stored as a product with a stock count: that's what tells checkout to ask for an address.
+  const physical = S(form, "kind") === "physical"
+  const kind = physical ? "digital" : ["digital", "membership", "external"].includes(S(form, "kind")) ? S(form, "kind") : "digital"
   const price = cents(S(form, "price"))
   const row: Record<string, unknown> = {
     store_id: storeId,
@@ -128,6 +130,8 @@ export async function saveProduct(storeId: string, productId: string | null, for
     row.variants = vs.length ? vs : null
   }
   if (form.has("stock")) { const n = parseInt(S(form, "stock")); row.stock = Number.isFinite(n) && n >= 0 ? n : null }
+  if (physical && row.stock == null) row.stock = 10
+  if (S(form, "kind") === "digital" && form.has("kind")) { row.stock = null; row.variants = null }
   const img = await uploadImage(storeId, form.get("image_file") as File | null)
   if (img) row.image_url = img
   const filePath = S(form, "file_path")

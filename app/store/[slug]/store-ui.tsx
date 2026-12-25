@@ -5,7 +5,7 @@ import { useBag } from "./bag"
 import { AccountPanel } from "./account-panel"
 import { DorraineStory, DORRAINE_CSS } from "./dorraine"
 
-export type Item = { id: string; kind: "digital" | "membership" | "external"; title: string; description: string | null; price: string; cents: number; image: string | null; external_url: string | null; access?: "paid" | "donation" | "free" | null; was?: string | null; every?: string }
+export type Item = { id: string; kind: "digital" | "membership" | "external"; title: string; description: string | null; price: string; cents: number; image: string | null; external_url: string | null; access?: "paid" | "donation" | "free" | null; was?: string | null; every?: string; ship?: boolean }
 type StoreInfo = { slug: string; name: string; intro: string | null; logo: string | null; banner: string | null; heroTitle: string | null; heroSubtitle: string | null; quote: string | null; quoteBy: string | null; email: string | null; front: string | null; tagline: string | null }
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("")

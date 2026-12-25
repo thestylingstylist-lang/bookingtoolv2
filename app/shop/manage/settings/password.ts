@@ -19,7 +19,7 @@ export async function setOwnerPassword(form: FormData) {
 
 export async function hasOwnerPassword(storeId: string): Promise<boolean> {
   try {
-    const { data } = await createAdminClient().from("store_owner_auth").select("store_id").eq("store_id", storeId).maybeSingle()
-    return !!data
+    const { data } = await createAdminClient().from("store_owner_auth").select("password_hash").eq("store_id", storeId).maybeSingle()
+    return !!data?.password_hash
   } catch { return false }
 }

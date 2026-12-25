@@ -24,8 +24,11 @@ export async function GET(req: Request) {
   if (error || !email) { console.error("[owner google]", error); return back("?e=google") }
   const { data: store } = await createAdminClient().from("stores").select("id").eq("owner_email", email).maybeSingle()
   if (!store) return back("?e=nostore")
-  const res = NextResponse.redirect(new URL("/shop/manage", req.url), 303)
+  const { afterFirstStep } = await import("@/lib/owner-2fa")
+  const next = await afterFirstStep(store.id, email)
+  const res = NextResponse.redirect(new URL(next.to, req.url), 303)
   res.cookies.delete("mb_google_owner")
-  res.cookies.set(OWNER_COOKIE, signToken({ st: store.id, e: email, x: Date.now() + 30 * 86400000 }), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 30 * 86400 })
+  res.cookies.set(...next.cookie)
+  void OWNER_COOKIE; void signToken
   return res
 }

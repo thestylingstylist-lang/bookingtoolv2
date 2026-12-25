@@ -161,3 +161,8 @@ create table if not exists store_owner_auth (
   updated_at timestamptz default now()
 );
 alter table store_owner_auth enable row level security;
+
+-- Two-step sign-in (authenticator app) for store owners; secrets are stored encrypted.
+alter table store_owner_auth alter column password_hash drop not null;
+alter table store_owner_auth add column if not exists totp_secret text;
+alter table store_owner_auth add column if not exists totp_pending text;
