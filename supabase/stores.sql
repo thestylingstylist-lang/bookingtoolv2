@@ -153,3 +153,11 @@ alter table store_members add column if not exists ended_sent_at timestamptz;
 
 -- How often a membership charges (once, week, month, 3month, 6month, year). Blank means every month.
 alter table store_products add column if not exists billing text;
+
+-- Store owners' passwords for signing in to their back office. Only salted hashes, only readable by the server.
+create table if not exists store_owner_auth (
+  store_id uuid primary key references stores(id) on delete cascade,
+  password_hash text not null,
+  updated_at timestamptz default now()
+);
+alter table store_owner_auth enable row level security;

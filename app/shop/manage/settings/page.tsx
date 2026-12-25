@@ -5,12 +5,16 @@ import Frame from "../frame"
 import { shopPlan } from "./billing"
 import { referralCount } from "@/lib/referral"
 import CopyLink from "./copy-link"
+import { setOwnerPassword, hasOwnerPassword } from "./password"
+import SaveButton from "@/app/save-button"
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ stripe?: string; billing?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ stripe?: string; billing?: string; pw?: string }> }) {
   const store = await ownerStore()
   const q = await searchParams
   const [plan, friends] = await Promise.all([shopPlan(store.id, (store.owner_email ?? "").toLowerCase()), referralCount(store.id, (store.owner_email ?? "").toLowerCase())])
   const invite = `https://www.marvberry.com/shop?ref=${store.slug}`
+  const hasPw = await hasOwnerPassword(store.id)
+  const PW: Record<string, [string, string]> = { saved: ["#DDF5B5", "Your password is saved. Next time, sign in with your email and password."], short: ["#F8D2BE", "Use at least 8 characters."], match: ["#F8D2BE", "The two passwords didn\u2019t match. Try again."], error: ["#F8D2BE", "That didn\u2019t save. Please try again."] }
   const date = (t?: number) => (t ? new Date(t * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "")
   return (
     <Frame kicker="Your store" title="Settings">
@@ -46,6 +50,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
           </div>
           <CopyLink url={invite} />
         </div>
+      </section>
+      <section className="rounded-2xl bg-white/85 p-6 shadow-sm">
+        <h2 className="text-lg font-semibold">Your password</h2>
+        {q.pw && PW[q.pw] && <p className="mb-0 mt-3 rounded-full px-5 py-2.5 text-[14px] text-lxink" style={{ background: PW[q.pw][0] }}>{PW[q.pw][1]}</p>}
+        <form action={setOwnerPassword} className="mt-4 grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+          <label className="grid gap-1 text-xs font-medium text-neutral-600">{hasPw ? "New password" : "Choose a password"}<input name="password" type="password" minLength={8} required autoComplete="new-password" className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm" /></label>
+          <label className="grid gap-1 text-xs font-medium text-neutral-600">Type it again<input name="again" type="password" minLength={8} required autoComplete="new-password" className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm" /></label>
+          <SaveButton className="h-10 rounded-lg bg-neutral-900 px-5 text-sm text-white">{hasPw ? "Change password" : "Save password"}</SaveButton>
+        </form>
+        <p className="mb-0 mt-3 text-[12px] text-neutral-500">{hasPw ? "You can sign in with your email and password, Google, or an emailed link." : "Set one so you can sign in with your email and password. Google and the emailed link still work too."} At least 8 characters.</p>
       </section>
       <StoreEditor id={store.id} owner part="settings" />
     </Frame>

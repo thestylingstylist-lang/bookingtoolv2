@@ -29,3 +29,27 @@ export async function sendOwnerLink(_prev: unknown, form: FormData): Promise<{ s
   // Same answer either way, so the form never reveals which emails run a store.
   return { sent: true }
 }
+
+// Email and password. Same answer for a wrong email or a wrong password, so it never reveals who runs a store.
+export async function ownerPasswordSignIn(_prev: unknown, form: FormData): Promise<{ error?: string }> {
+  const { redirect } = await import("next/navigation")
+  const { cookies } = await import("next/headers")
+  const { checkPassword } = await import("@/lib/member-auth")
+  const { OWNER_COOKIE } = await import("@/lib/store")
+  const email = String(form.get("email") ?? "").trim().toLowerCase()
+  const pw = String(form.get("password") ?? "")
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !pw) return { error: "Enter your email and password." }
+  let storeId = ""
+  try {
+    const db = createAdminClient()
+    const { data: store } = await db.from("stores").select("id").eq("owner_email", email).maybeSingle()
+    const { data: auth } = store ? await db.from("store_owner_auth").select("password_hash").eq("store_id", store.id).maybeSingle() : { data: null }
+    if (store && checkPassword(pw, auth?.password_hash)) storeId = store.id
+  } catch (e) {
+    console.error("[owner password sign-in]", e)
+  }
+  if (!storeId) return { error: "That email and password don't match. Try again, or email yourself a sign-in link." }
+  ;(await cookies()).set(OWNER_COOKIE, signToken({ st: storeId, e: email, x: Date.now() + 30 * 86400000 }), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 30 * 86400 })
+  redirect("/shop/manage")
+  return {}
+}
