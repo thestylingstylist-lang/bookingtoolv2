@@ -119,25 +119,29 @@ function Editor({ storeId, p, collections }: { storeId: string; p: StoreProduct 
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <h3 className="m-0 font-lux text-[24px] font-normal sm:col-span-2">{p ? p.title : "A new product"}</h3>
+        <p className="m-0 mt-4 border-t border-[#E3DFD9] pt-5 text-[11px] uppercase tracking-[.18em] text-lxsoft sm:col-span-2">About it</p>
         <label className={lab + " sm:col-span-2"}>Name<input name="title" required defaultValue={p?.title ?? ""} className={field} /></label>
-        <label className={lab}>What it is
+        <label className={lab + " sm:col-span-2"}>What it is
           <select name="kind" defaultValue={p?.kind === "digital" && (p.stock != null || (p.variants?.length ?? 0) > 0) ? "physical" : p?.kind ?? "digital"} className={field}><option value="digital">A download</option><option value="physical">A physical product (you ship it)</option><option value="membership">A membership</option><option value="external">Sold on Amazon</option></select>
         </label>
-        <label className={lab}>How often it charges <span className="text-lxsoft">(memberships)</span>
-          <select name="billing" defaultValue={p?.billing ?? "month"} className={field}>{Object.entries(BILLING).map(([k, b]) => <option key={k} value={k}>{b.label}</option>)}</select>
-        </label>
+        <label className={lab + " sm:col-span-2"}>Description and features<textarea name="description" rows={5} defaultValue={p?.description ?? ""} className={field} placeholder={"Tell people about it.\n- Start a line with a dash\n- and it shows under \u201cWhat\u2019s included\u201d"} /><span className="text-[12px] text-lxsoft">Start a line with a dash (-) and it shows under &ldquo;What&rsquo;s included&rdquo; on the product page.</span></label>
+        <p className="m-0 mt-4 border-t border-[#E3DFD9] pt-5 text-[11px] uppercase tracking-[.18em] text-lxsoft sm:col-span-2">Price</p>
         <label className={lab}>Who can open it
           <select name="access" defaultValue={p?.access ?? "paid"} className={field}><option value="paid">Paid</option><option value="donation">By donation</option><option value="free">Free</option></select>
         </label>
         <label className={lab}>Price (for Paid)<input name="price" inputMode="decimal" defaultValue={p ? (p.price_cents / 100).toFixed(2) : ""} placeholder="15.00" className={field} /></label>
         <label className={lab}>Sale price (optional)<input name="sale" inputMode="decimal" defaultValue={p?.sale_cents != null ? (p.sale_cents / 100).toFixed(2) : ""} placeholder="Leave blank when it's not on sale" className={field} /></label>
+        <label className={lab}>How often it charges <span className="text-lxsoft">(memberships)</span>
+          <select name="billing" defaultValue={p?.billing ?? "month"} className={field}>{Object.entries(BILLING).map(([k, b]) => <option key={k} value={k}>{b.label}</option>)}</select>
+        </label>
+        <p className="m-0 mt-4 border-t border-[#E3DFD9] pt-5 text-[11px] uppercase tracking-[.18em] text-lxsoft sm:col-span-2">Where it belongs</p>
         <label className={lab}>Collection<input name="collection" list="collections" defaultValue={p?.collection ?? ""} placeholder="Devotionals" className={field} /><datalist id="collections">{collections.map((c) => <option key={c} value={c} />)}</datalist></label>
         <label className={lab}>Category<input name="category" defaultValue={p?.category ?? ""} placeholder="Journals" className={field} /></label>
-        <label className={lab}>SKU (your own item number)<input name="sku" defaultValue={p?.sku ?? ""} placeholder="DM-001" className={field + " uppercase"} /></label>
-        <label className={lab}>Vendor (who makes it)<input name="vendor" defaultValue={p?.vendor ?? ""} placeholder="You" className={field} /></label>
-        <details className="border-t border-[#E3DFD9] pt-4 sm:col-span-2" open={!!(p?.stock != null || p?.variants?.length || p?.cost_cents || p?.barcode || p?.location)}>
-          <summary className="cursor-pointer text-[13px] text-lxink">Inventory details <span className="text-lxsoft">· how many you have, cost, low-stock alert, sizes or colours</span></summary>
+        <details className="border-t border-[#E3DFD9] pt-5 sm:col-span-2" open={!!(p?.stock != null || p?.variants?.length || p?.cost_cents || p?.barcode || p?.location)}>
+          <summary className="cursor-pointer text-[13px] text-lxink">Inventory <span className="text-lxsoft">· for physical products: how many you have, item number, maker, cost, sizes or colours</span></summary>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className={lab}>SKU (your own item number)<input name="sku" defaultValue={p?.sku ?? ""} placeholder="DM-001" className={field + " uppercase"} /></label>
+            <label className={lab}>Vendor (who makes it)<input name="vendor" defaultValue={p?.vendor ?? ""} placeholder="You" className={field} /></label>
             <label className={lab}>How many you have <span className="text-lxsoft">(physical products)</span><input name="stock" inputMode="numeric" defaultValue={p?.stock ?? ""} placeholder="10" className={field} /></label>
             <label className={lab}>What one costs you<input name="cost" inputMode="decimal" defaultValue={p?.cost_cents != null ? (p.cost_cents / 100).toFixed(2) : ""} placeholder="6.00" className={field} /></label>
             <label className={lab}>Warn me when it drops to<input name="low_stock_at" inputMode="numeric" defaultValue={p?.low_stock_at ?? ""} placeholder="3" className={field} /></label>
@@ -155,7 +159,7 @@ function Editor({ storeId, p, collections }: { storeId: string; p: StoreProduct 
             </div>
           </div>
         </details>
-        <label className={lab + " sm:col-span-2"}>Description<textarea name="description" rows={5} defaultValue={p?.description ?? ""} className={field} placeholder={"Tell people about it.\n- Start a line with a dash\n- and it shows under \u201cWhat\u2019s included\u201d"} /><span className="text-[12px] text-lxsoft">Start a line with a dash (-) and it shows under &ldquo;What&rsquo;s included&rdquo; on the product page.</span></label>
+        <p className="m-0 mt-4 border-t border-[#E3DFD9] pt-5 text-[11px] uppercase tracking-[.18em] text-lxsoft sm:col-span-2">How they get it</p>
         <label className={lab}>Amazon link (Amazon only)<input name="external_url" defaultValue={p?.external_url ?? ""} className={field} /></label>
         <div className={lab}>The file they download<FileField storeId={storeId} current={p?.file_path ?? null} /></div>
         <input type="hidden" name="position" defaultValue={p?.position ?? 0} />

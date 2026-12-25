@@ -162,6 +162,8 @@ export async function saveProduct(storeId: string, productId: string | null, for
     const { error } = await admin.from("store_products").update(row).eq("id", productId)
     // Until the "access" column exists, save everything else.
     if (error) { console.error("[save product]", error.message); dropped = await retryWithout(row, error.message, (r) => admin.from("store_products").update(r).eq("id", productId)) }
+    // Check the charge setting really landed, so it can never quietly switch back.
+    if (!dropped && "billing" in row) { const { data: chk } = await admin.from("store_products").select("*").eq("id", productId).maybeSingle(); if (chk && (chk as { billing?: string | null }).billing !== row.billing) dropped = true }
   } else {
     const { error } = await admin.from("store_products").insert(row)
     if (error) { console.error("[save product]", error.message); dropped = await retryWithout(row, error.message, (r) => admin.from("store_products").insert(r)) }

@@ -88,21 +88,24 @@ export async function setMyGift(slug: string, form: FormData) {
   const amount = Math.round(parseFloat(String(form.get("gift") ?? "").replace(/[^0-9.]/g, "")) * 100) || 0
   if (amount !== 0 && (amount < 50 || amount > 1000000)) return back("?gift=small")
   const g = await memberGift(store, me.e)
-  if (!g) return back("")
+  // One-time members with no gift yet confirm their card on checkout to start one.
+  if (!g) return amount ? redirect(`/store/${slug}/checkout?give=${amount}`) : back("")
   const s = stripe()
   const acct = { stripeAccount: store.stripe_account_id }
   const memberItem = g.sub.items.data.find((i) => i.id !== g.item?.id)
   const rec = memberItem?.price.recurring ? { interval: memberItem.price.recurring.interval, interval_count: memberItem.price.recurring.interval_count } : { interval: "month" as const, interval_count: 1 }
   try {
     if (amount === 0) {
-      if (g.item) await s.subscriptionItems.del(g.item.id, { proration_behavior: "none" }, acct)
+      // A gift on its own (one-time members) ends with its subscription; otherwise just the gift comes off.
+      if (g.item && g.sub.items.data.length === 1) await s.subscriptions.cancel(g.sub.id, {}, acct)
+      else if (g.item) await s.subscriptionItems.del(g.item.id, { proration_behavior: "none" }, acct)
     } else if (g.item && g.giftProduct) {
       await s.subscriptionItems.update(g.item.id, { price_data: { currency: "usd", product: g.giftProduct, unit_amount: amount, recurring: rec }, proration_behavior: "none" }, acct)
     } else {
       const prod = await s.products.create({ name: "Monthly gift" }, acct)
       await s.subscriptionItems.create({ subscription: g.sub.id, price_data: { currency: "usd", product: prod.id, unit_amount: amount, recurring: rec }, proration_behavior: "none" }, acct)
     }
-    await s.subscriptions.update(g.sub.id, { metadata: { ...g.sub.metadata, gift: amount ? String(amount) : "" } }, acct)
+    if (amount || g.sub.items.data.length > 1) await s.subscriptions.update(g.sub.id, { metadata: { ...g.sub.metadata, gift: amount ? String(amount) : "" } }, acct)
     if (amount > 0 && g.cents === 0) {
       const { sendCommunityEmail } = await import("@/lib/community-mail")
       await sendCommunityEmail(store, "gifter", me.e, {}, { url: `${await origin()}/store/${slug}/community`, label: "Step inside" }).catch(() => null)
