@@ -19,7 +19,17 @@ export const dynamic = "force-dynamic"
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const store = await storeBySlug((await params).slug)
-  return { title: { absolute: store?.name ?? "Store" }, description: store?.intro?.slice(0, 160) ?? undefined, icons: store?.logo_url ? { icon: store.logo_url } : undefined }
+  const title = store?.name ?? "Store"
+  const description = (store?.intro || store?.hero_subtitle || store?.membership_intro || `Shop ${title}.`).slice(0, 160)
+  const pic = store?.banner_url || store?.hero_front_url || store?.logo_url
+  // Her store's own name, words and photo when the link is shared, not Marvberry's.
+  return {
+    title: { absolute: title },
+    description,
+    icons: store?.logo_url ? { icon: store.logo_url } : undefined,
+    openGraph: { type: "website", siteName: title, title, description, ...(pic ? { images: [pic] } : {}) },
+    twitter: { card: pic ? "summary_large_image" : "summary", title, description, ...(pic ? { images: [pic] } : {}) },
+  }
 }
 
 export default async function StorePage({ params }: { params: Promise<{ slug: string }> }) {
