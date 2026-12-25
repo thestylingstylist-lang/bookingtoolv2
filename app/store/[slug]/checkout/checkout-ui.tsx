@@ -79,7 +79,13 @@ function Shell(s: ShellProps) {
       <main className="main">
         <div className="top">
           <a className="mark" href={`/store/${s.slug}`}>{s.logo ? <img src={s.logo} alt={s.name} /> : s.name.split(/\s+/)[0]}</a>
-          {s.step && s.steps ? <span className="k">Step {s.step} of {s.steps} &middot; <span style={{ color: "var(--ink)" }}>{s.step === 1 ? "Your details" : "Payment"}</span></span> : null}
+          <span style={{ display: "flex", alignItems: "center", gap: 24 }}>
+            {s.step && s.steps ? <span className="k">Step {s.step} of {s.steps} &middot; <span style={{ color: "var(--ink)" }}>{s.step === 1 ? "Your details" : "Payment"}</span></span> : null}
+            {/* Close: back to the store, the cart stays as it was. */}
+            <a href={`/store/${s.slug}`} aria-label="Close checkout" title="Close" style={{ display: "inline-flex", color: "var(--ink)", padding: 6, margin: -6 }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </a>
+          </span>
         </div>
         <div className="body">
           <div>
