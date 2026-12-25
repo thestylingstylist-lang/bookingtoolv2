@@ -123,7 +123,6 @@ function Editor({ storeId, p, collections }: { storeId: string; p: StoreProduct 
         <label className={lab}>What it is
           <select name="kind" defaultValue={p?.kind === "digital" && (p.stock != null || (p.variants?.length ?? 0) > 0) ? "physical" : p?.kind ?? "digital"} className={field}><option value="digital">A download</option><option value="physical">A physical product (you ship it)</option><option value="membership">A membership</option><option value="external">Sold on Amazon</option></select>
         </label>
-        <label className={lab}>How many you have <span className="text-lxsoft">(physical products)</span><input name="stock" inputMode="numeric" defaultValue={p?.stock ?? ""} placeholder="10" className={field} /></label>
         <label className={lab}>How often it charges <span className="text-lxsoft">(memberships)</span>
           <select name="billing" defaultValue={p?.billing ?? "month"} className={field}>{Object.entries(BILLING).map(([k, b]) => <option key={k} value={k}>{b.label}</option>)}</select>
         </label>
@@ -136,9 +135,10 @@ function Editor({ storeId, p, collections }: { storeId: string; p: StoreProduct 
         <label className={lab}>Category<input name="category" defaultValue={p?.category ?? ""} placeholder="Journals" className={field} /></label>
         <label className={lab}>SKU (your own item number)<input name="sku" defaultValue={p?.sku ?? ""} placeholder="DM-001" className={field + " uppercase"} /></label>
         <label className={lab}>Vendor (who makes it)<input name="vendor" defaultValue={p?.vendor ?? ""} placeholder="You" className={field} /></label>
-        <details className="border-t border-[#E3DFD9] pt-4 sm:col-span-2" open={!!(p?.variants?.length || p?.cost_cents || p?.barcode || p?.location)}>
-          <summary className="cursor-pointer text-[13px] text-lxink">Inventory details <span className="text-lxsoft">· cost, low-stock alert, sizes or colours</span></summary>
+        <details className="border-t border-[#E3DFD9] pt-4 sm:col-span-2" open={!!(p?.stock != null || p?.variants?.length || p?.cost_cents || p?.barcode || p?.location)}>
+          <summary className="cursor-pointer text-[13px] text-lxink">Inventory details <span className="text-lxsoft">· how many you have, cost, low-stock alert, sizes or colours</span></summary>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className={lab}>How many you have <span className="text-lxsoft">(physical products)</span><input name="stock" inputMode="numeric" defaultValue={p?.stock ?? ""} placeholder="10" className={field} /></label>
             <label className={lab}>What one costs you<input name="cost" inputMode="decimal" defaultValue={p?.cost_cents != null ? (p.cost_cents / 100).toFixed(2) : ""} placeholder="6.00" className={field} /></label>
             <label className={lab}>Warn me when it drops to<input name="low_stock_at" inputMode="numeric" defaultValue={p?.low_stock_at ?? ""} placeholder="3" className={field} /></label>
             <label className={lab}>Barcode<input name="barcode" defaultValue={p?.barcode ?? ""} className={field} /></label>
