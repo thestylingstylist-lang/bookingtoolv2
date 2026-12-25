@@ -265,9 +265,12 @@ function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; ship: 
     setMsg("")
     if (!agree) return setMsg("Please accept the terms to finish your order.")
     setBusy(true)
-    const res = await c!.confirm()
-    // On success Stripe takes them straight to the thank-you page.
-    if (res.type === "error") { setBusy(false); setMsg(res.error.message) }
+    // On success Stripe takes them straight to the thank-you page. If nothing comes back in 45 seconds,
+    // free the button and say so, instead of leaving them on "Paying…" for good.
+    const late = new Promise<"late">((ok) => setTimeout(() => ok("late"), 45000))
+    const res = await Promise.race([c!.confirm().catch((e: unknown) => ({ type: "error" as const, error: { message: e instanceof Error ? e.message : "Payment didn't go through." } })), late])
+    if (res === "late") { setBusy(false); return setMsg("This is taking longer than usual. If no receipt arrives by email, try again. Typing your card in, instead of using Link, often helps. You can only be charged once for this order.") }
+    if (res.type === "error") { console.error("[checkout confirm]", res.error); setBusy(false); setMsg(res.error.message) }
   }
 
   return (
