@@ -110,15 +110,7 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ w
               </div>
             </section>
             <p className="vs-note">Prices are each tool&rsquo;s starter plan, month to month, as of December 2026 (Circle&rsquo;s is billed yearly), and may change.</p>
-            <section className="join" id="join">
-              <div className="price">
-                <p className="lab">New Year&rsquo;s price</p>
-                <p className="amt">$9.99<span>/month</span></p>
-                <p className="note">Held for you by {inviter.name}.</p>
-              </div>
-              <div className="join-cta"><p>Save your card to secure your spot, or just leave your email. Nothing is charged today.</p><button className="btn buy" data-join>Hold my spot</button></div>
-              <JoinDrawer stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} refSlug={refSlug} inviter={inviter.name} />
-            </section>
+            <JoinDrawer stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} refSlug={refSlug} inviter={inviter.name} />
           </>
         ) : (
           <>
@@ -159,16 +151,7 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ w
               </div>
             </section>
             <p className="vs-note">Prices are each tool&rsquo;s starter plan, month to month, as of December 2026 (Circle&rsquo;s is billed yearly), and may change.</p>
-            <section className="join" id="join">
-              <div className="price">
-                <p className="lab">New Year&rsquo;s price</p>
-                <p className="amt">$9.99<span>/month</span></p>
-                <p className="note">Spots open in the new year, first come, first served.</p>
-              </div>
-              {/* Until the templates are ready, everyone joins the wait list: nobody is charged until their spot opens. */}
-              <div className="join-cta"><p>Save your card to secure your spot, or just leave your email. Nothing is charged today.</p><button className="btn buy" data-join>Hold my spot</button></div>
-              <JoinDrawer stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} refSlug="" inviter="" />
-            </section>
+            <JoinDrawer stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} refSlug="" inviter="" />
           </>
         )}
       </main>
