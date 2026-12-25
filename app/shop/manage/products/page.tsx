@@ -10,11 +10,11 @@ import SaveButton from "@/app/save-button"
 
 const field = "w-full rounded-[12px] border border-[#E3DFD9] bg-white px-3.5 py-2.5 text-[14px] text-lxink"
 const lab = "grid gap-1.5 text-[12px] text-lxsoft"
-const KIND: Record<string, string> = { digital: "Download", physical: "Ships", membership: "Membership", external: "On Amazon" }
+const KIND: Record<string, string> = { digital: "Download", physical: "In store", membership: "Membership", external: "On Amazon" }
 const price = (p: StoreProduct) => (p.access === "free" ? "Free" : p.access === "donation" ? "By donation" : p.sale_cents && p.kind !== "membership" ? `${usd(p.sale_cents)} (was ${usd(p.price_cents)})` : `${usd(p.price_cents)}${perWords(p)}`)
 const thumb = (p: StoreProduct, s = "h-12 w-12") => p.image_url ? <img src={p.image_url} alt="" className={`${s} shrink-0 rounded-[12px] object-cover`} /> : <span className={`${s} shrink-0 rounded-[12px] bg-[#EFEDEA]`} />
 
-export default async function Products({ searchParams }: { searchParams: Promise<{ v?: string; edit?: string }> }) {
+export default async function Products({ searchParams }: { searchParams: Promise<{ v?: string; edit?: string; e?: string }> }) {
   const store = await ownerStore()
   const sp = await searchParams
   const v = sp.v === "inventory" || sp.v === "collections" ? sp.v : "all"
@@ -30,6 +30,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
 
   return (
     <Frame kicker="Shop" title="Products" tabs={shopTabs("Products")} pills={pills} action={<Link href="?edit=new" className="inline-flex rounded-full bg-lxink px-5 py-2.5 text-[13.5px] text-white no-underline">+ Add a product</Link>}>
+      {sp.e === "billing" && <div className="rounded-[16px] bg-[#F8D2BE] px-5 py-3 text-[14px]">Everything saved except &ldquo;How often it charges.&rdquo; The database needs one quick refresh before that setting can save.</div>}
       {sp.edit && (editing || sp.edit === "new") && <Editor storeId={store.id} p={editing ?? null} collections={[...groups.keys()]} />}
 
       {v === "all" && (
@@ -120,9 +121,9 @@ function Editor({ storeId, p, collections }: { storeId: string; p: StoreProduct 
         <h3 className="m-0 font-lux text-[24px] font-normal sm:col-span-2">{p ? p.title : "A new product"}</h3>
         <label className={lab + " sm:col-span-2"}>Name<input name="title" required defaultValue={p?.title ?? ""} className={field} /></label>
         <label className={lab}>What it is
-          <select name="kind" defaultValue={p?.kind === "digital" && (p.stock != null || (p.variants?.length ?? 0) > 0) ? "physical" : p?.kind ?? "digital"} className={field}><option value="digital">A download</option><option value="physical">A physical product (you ship it)</option><option value="membership">A membership</option><option value="external">Sold on Amazon</option></select>
+          <select name="kind" defaultValue={p?.kind === "digital" && (p.stock != null || (p.variants?.length ?? 0) > 0) ? "physical" : p?.kind ?? "digital"} className={field}><option value="digital">A download</option><option value="physical">In store (you ship it)</option><option value="membership">A membership</option><option value="external">Sold on Amazon</option></select>
         </label>
-        <label className={lab}>How many you have <span className="text-lxsoft">(physical products)</span><input name="stock" inputMode="numeric" defaultValue={p?.stock ?? ""} placeholder="10" className={field} /></label>
+        <label className={lab}>How many you have <span className="text-lxsoft">(in store)</span><input name="stock" inputMode="numeric" defaultValue={p?.stock ?? ""} placeholder="10" className={field} /></label>
         <label className={lab}>How often it charges <span className="text-lxsoft">(memberships)</span>
           <select name="billing" defaultValue={p?.billing ?? "month"} className={field}>{Object.entries(BILLING).map(([k, b]) => <option key={k} value={k}>{b.label}</option>)}</select>
         </label>
