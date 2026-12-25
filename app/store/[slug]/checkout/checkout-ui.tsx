@@ -315,7 +315,7 @@ function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; ship: 
           )}
           <h1>How would you like to pay?</h1>
           <p className="mute" style={{ margin: 0 }}>Your card goes straight to our secure payment processor. We never see the number.</p>
-          <div className="pay"><PaymentElement options={{ layout: "accordion" }} /></div>
+          <div className="pay"><PaymentElement options={{ layout: "accordion", ...(s.tax ? { fields: { billingDetails: { name: "never", address: "never" } } } : {}) }} /></div>
           <label style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 26, fontSize: 13, cursor: "pointer" }}>
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 16, height: 16, marginTop: 2, accentColor: "#22201D" }} />
             <span>I accept the <a href={`/store/${s.slug}/returns`} target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>terms, returns and refunds</a>{s.member && s.inCart.some((i) => i.kind === "membership" && i.every !== "One time") ? ", and understand my membership renews until I cancel" : ""}.</span>
