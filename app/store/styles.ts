@@ -178,4 +178,16 @@ export const STORE_CSS = String.raw`
   .st .welcome{padding:96px 26px 88px}.st .shelf{padding:84px 0 92px}.st .head{margin-bottom:44px}.st .grid{gap:36px 14px}.st .card h3{font-size:17px;min-height:44px}
   .st .circle{min-height:680px;padding:50px 16px}.st .lace{min-height:560px;padding:60px 28px}.st .quote{padding:88px 26px}
 }
+/* Phones: the title sits on her photo, the same as on a computer, with nothing added under it. */
+@media(max-width:699px){
+  .st .hero{height:128vw;min-height:520px;padding-top:0}
+  .st .hero .layer{inset:0;height:auto}
+  .st .hero .copy{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 22px;text-align:center}
+  .st .hero h1.split,.st .hero h1{align-items:center;justify-items:center}
+  .st .hero h1.split .a,.st .hero h1.split .b{justify-self:center;text-align:center;align-items:center;padding-left:0}
+  .st .hero h1 .sc{font-size:clamp(54px,16vw,76px);color:var(--peach);text-shadow:0 2px 24px rgba(20,15,10,.4)}
+  .st .hero h1 .sf,.st .hero h1.split .b .sf{color:var(--cream);margin:2px 0 0;text-shadow:0 1px 12px rgba(20,15,10,.5)}
+  .st .hero .tag{color:var(--cream);text-shadow:0 1px 10px rgba(20,15,10,.6);text-align:center;align-self:center;margin:16px auto 0;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+  .st .hero .acts{display:none}
+}
 `
