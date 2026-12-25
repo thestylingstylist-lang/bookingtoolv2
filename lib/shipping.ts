@@ -26,7 +26,7 @@ export async function shippingRates(store: Store, to: Addr, count: number): Prom
 }
 
 // Real carrier rates only, or null when Shippo isn't connected, there's no ships-from address, or nothing came back.
-export async function shippoRates(store: Store, to: Addr, count: number, ozOverride?: number): Promise<Rate[] | null> {
+export async function shippoRates(store: Store, to: Addr, count: number, ozOverride?: number, postageOnly = false): Promise<Rate[] | null> {
   const p = P(store)
   const key = process.env.SHIPPO_API_KEY
   const from = shipFrom(store)
@@ -57,7 +57,9 @@ export async function shippoRates(store: Store, to: Addr, count: number, ozOverr
     const add = (x: (typeof pool)[number] | undefined) => { if (x && !pick.some((p) => p.label === x.label)) pick.push(x) }
     if (!mine.length) for (const c of [...new Set(pool.map((x) => x.carrier))]) add(pool.find((x) => x.carrier === c))
     for (const x of pool) { if (pick.length >= 5) break; add(x) }
-    const short = pick.slice(0, 5).sort((x, y) => x.cents - y.cents).map((x) => ({ id: x.id, label: x.label, cents: x.cents, days: x.days }))
+    // Her handling fee, if she set one, goes on top of the postage.
+    const fee = postageOnly ? 0 : Math.max(0, Math.round((parseFloat(P(store).ship_handling ?? "") || 0) * 100))
+    const short = pick.slice(0, 5).sort((x, y) => x.cents - y.cents).map((x) => ({ id: x.id, label: x.label, cents: x.cents + fee, days: x.days }))
     return short.length ? short : null
 
   } catch (e) {

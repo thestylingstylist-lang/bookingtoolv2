@@ -29,7 +29,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const a = sd?.address
   const to = a?.line1 ? { name: sd?.name ?? cs.customer_details?.name ?? "", street1: a.line1, street2: a.line2 ?? "", city: a.city ?? "", state: a.state ?? "", zip: a.postal_code ?? "" } : null
   const count = (cs.line_items?.data ?? []).filter((l) => !/^Shipping|gift/i.test(l.description ?? "")).length || 1
-  const rates = to && !cs.metadata?.label_url ? await shippoRates(store, to, count) : null
+  const rates = to && !cs.metadata?.label_url ? await shippoRates(store, to, count, undefined, true) : null
   const line = "grid gap-1 border-t border-[#E3DFD9] py-5 md:grid-cols-[200px_1fr] md:gap-6"
   return (
     <Frame kicker="Shop" title="Shipping label" tabs={shopTabs("Orders")}>
