@@ -105,10 +105,6 @@ export function StoreFront({ store, items, membership, membershipIntro, ready, g
           </div>
           <div className="fade" />
           {store.front && <div className="layer front"><img src={store.front} alt="" /></div>}
-          <div className="acts">
-            {digital.length > 0 && <a className="btn light" href="#journals">Discover the journals</a>}
-            {membership && <a className="btn ghost" href="#circle">Join the Circle</a>}
-          </div>
         </section>
       ) : <div style={{ height: 80 }} />}
 
