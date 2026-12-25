@@ -17,9 +17,13 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
   const store = await storeBySlug(slug)
   if (!store) return { ok: false, error: "This store isn't available." }
   if (!store.stripe_account_id) return { ok: false, error: "Checkout opens soon. Please check back shortly." }
-  const products = (await storeProducts(store.id)).filter((p) => ids.includes(p.id) && p.kind !== "external" && p.access !== "free")
-  if (!products.length) return { ok: false, error: "Your cart is empty." }
+  const listed = await storeProducts(store.id)
+  const products = listed.filter((p) => ids.includes(p.id) && p.kind !== "external" && p.access !== "free")
+  // A member who joined one time only can start a monthly gift on its own, with nothing else in the bag.
+  const giveOnly = !products.length && !!store.allow_gift && giftCents >= 50
+  if (!products.length && !giveOnly) return { ok: false, error: "Your cart is empty." }
   const membership = products.filter((p) => p.kind === "membership").slice(0, 1)
+  const memberId = membership[0]?.id ?? listed.find((p) => p.kind === "membership")?.id ?? ""
   const items = [...membership, ...products.filter((p) => p.kind === "digital")]
   // How often the membership charges. One time only means a plain payment, no subscription.
   const rec = membership.length ? BILLING[billingOf(membership[0])].rec : null
@@ -43,8 +47,12 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
     }
     // A monthly gift in the amount they chose, billed with the membership.
     const gift = Math.round(Number(giftCents) || 0)
-    const gave = !!(store.allow_gift && membership.length && gift >= 50 && gift <= 1000000)
-    if (store.allow_gift && membership.length && gift >= 50 && gift <= 1000000) line_items.push({ price_data: { currency: "usd", unit_amount: gift, ...(rec ? { recurring: rec } : {}), product_data: { name: rec ? "Monthly gift" : "Gift" } }, quantity: 1 })
+    // It always repeats: with the membership's own timing, or monthly when the membership is paid one time only.
+    const gave = !!(store.allow_gift && (membership.length || giveOnly) && gift >= 50 && gift <= 1000000)
+    const giftRec = rec ?? { interval: "month" as const, interval_count: 1 }
+    if (gave) line_items.push({ price_data: { currency: "usd", unit_amount: gift, recurring: giftRec, product_data: { name: "Monthly gift" } }, quantity: 1 })
+    // Anything that repeats makes it a subscription; one-time lines are charged once alongside it.
+    const sub = !!rec || gave
     // Sales tax is her switch. Stripe works out the right amount from the buyer's address, using the tax
     // settings in her own Stripe. If her Stripe isn't set up for tax yet, checkout still opens without it.
     // Shipping: live rates for her address (or the store's flat rate), chosen at checkout.
@@ -53,8 +61,8 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
       const { shippingRates } = await import("@/lib/shipping")
       const count = items.filter((p) => p.stock != null || (p.variants?.length ?? 0) > 0).length
       const rates = await shippingRates(store, to, count)
-      if (rec) {
-        // With a membership in the bag it's a subscription, so shipping goes on as a one-time line at the cheapest rate.
+      if (sub) {
+        // With a membership or monthly gift in the bag it's a subscription, so shipping goes on as a one-time line at the cheapest rate.
         line_items.push({ price_data: { currency: "usd", unit_amount: rates[0].cents, product_data: { name: `Shipping · ${rates[0].label}` } }, quantity: 1 })
       } else {
         shipping_options = rates.slice(0, 5).map((r) => ({ shipping_rate_data: { type: "fixed_amount", display_name: r.label, fixed_amount: { amount: r.cents, currency: "usd" }, ...(r.days ? { delivery_estimate: { minimum: { unit: "business_day" as const, value: r.days }, maximum: { unit: "business_day" as const, value: r.days + 1 } } } : {}), metadata: { shippo_rate: r.id } } }))
@@ -69,14 +77,14 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
         ...(ship ? { shipping_address_collection: { allowed_countries: ["US" as const] } } : {}),
         ...(shipping_options.length ? { shipping_options } : {}),
         ui_mode: "elements",
-        mode: rec ? "subscription" : "payment",
+        mode: sub ? "subscription" : "payment",
         allow_promotion_codes: true,
         line_items,
-        ...(rec ? {} : { customer_creation: "always" as const }),
+        ...(sub ? {} : { customer_creation: "always" as const }),
         return_url: back,
         metadata: { store_id: store.id, donated: donated.join(",").slice(0, 480), ...(membership.length && !rec ? { member_once: membership[0].id } : {}) },
         // The membership and any monthly gift are remembered on the subscription, so she can see her gifters.
-        ...(rec ? { subscription_data: { metadata: { membership: membership[0].id, ...(gave ? { gift: String(gift) } : {}) } } } : {}),
+        ...(sub ? { subscription_data: { metadata: { membership: memberId, ...(gave ? { gift: String(gift) } : {}), ...(rec ? {} : { once: "1" }) } } } : {}),
       },
       { stripeAccount: store.stripe_account_id! },
     )

@@ -28,16 +28,29 @@ export function CheckoutFlow(p: Props) {
   const [err, setErr] = useState("")
   // Orders with something she mails ask for the address first, so real shipping prices can be shown.
   const [to, setTo] = useState<Details | null>(null)
-  useEffect(() => setCart(readCart(p.slug)), [p.slug])
+  // ?give=500 — a member starting a monthly gift on its own, with nothing else in the bag.
+  const [give, setGive] = useState(0)
+  useEffect(() => {
+    const g = Math.round(Number(new URLSearchParams(location.search).get("give")) || 0)
+    setGive(g)
+    setCart(g ? { ids: [], x: { given: {}, gift: (g / 100).toFixed(2), code: "" } } : readCart(p.slug))
+  }, [p.slug])
   const inCart = cart ? p.items.filter((i) => cart.ids.includes(i.id)) : []
   const member = inCart.some((i) => i.kind === "membership")
-  const giftCents = cart && p.gift && member ? cents(cart.x.gift) : 0
+  const giftCents = cart && p.gift && (member || give) ? cents(cart.x.gift) : 0
+  // Changing the gift here saves it to the bag and refreshes the payment.
+  const setGift = (v: string) => {
+    if (!cart || v === cart.x.gift) return
+    const x = { ...cart.x, gift: v }
+    if (!give) try { localStorage.setItem(`cartx_${p.slug}`, JSON.stringify(x)) } catch {}
+    setCart({ ...cart, x })
+  }
   const lineCents = (i: Item) => (i.access === "donation" ? cents(cart?.x.given[i.id]) : i.cents)
   const estimate = inCart.reduce((a, i) => a + lineCents(i), 0) + giftCents
   const needsShip = inCart.some((i) => i.ship)
 
   useEffect(() => {
-    if (!cart || !inCart.length || !p.ready || (needsShip && !to)) return
+    if (!cart || (!inCart.length && !giftCents) || !p.ready || (needsShip && !to)) return
     setOpen(null)
     const given = Object.fromEntries(Object.entries(cart.x.given).map(([k, v]) => [k, cents(v)]))
     const addr = to ? { name: to.name, street1: to.line1, street2: to.line2, city: to.city, state: to.state, zip: to.zip } : null
@@ -46,9 +59,9 @@ export function CheckoutFlow(p: Props) {
   }, [cart, to])
 
   const stripe = useMemo(() => (open && p.stripeKey ? loadStripe(p.stripeKey, { stripeAccount: open.account }) : null), [open, p.stripeKey])
-  const shell = { ...p, inCart, lineCents, giftCents, member }
+  const shell = { ...p, inCart, lineCents, giftCents, member: member || !!give, setGift, giftText: cart?.x.gift ?? "" }
 
-  if (cart && !inCart.length) return <Shell {...shell} total={dollars(0)}><Empty slug={p.slug} /></Shell>
+  if (cart && !inCart.length && !give) return <Shell {...shell} total={dollars(0)}><Empty slug={p.slug} /></Shell>
   if (cart && needsShip && !to && p.ready) return <Shell {...shell} total={dollars(estimate)} step={1} steps={2}><AddressStep onDone={setTo} /></Shell>
   if (!open || !stripe) return <Shell {...shell} total={dollars(estimate)}><p className="mute">{err || (p.ready ? "Getting your checkout ready…" : "Checkout opens soon. Please check back shortly.")}</p></Shell>
   return (
@@ -58,7 +71,7 @@ export function CheckoutFlow(p: Props) {
   )
 }
 
-type ShellProps = Props & { inCart: Item[]; lineCents: (i: Item) => number; giftCents: number; member: boolean; total: string; sums?: { label: string; value: string }[]; discount?: React.ReactNode; children: React.ReactNode; step?: number; steps?: number }
+type ShellProps = Props & { inCart: Item[]; lineCents: (i: Item) => number; giftCents: number; member: boolean; setGift: (v: string) => void; giftText: string; total: string; sums?: { label: string; value: string }[]; discount?: React.ReactNode; children: React.ReactNode; step?: number; steps?: number }
 
 function Shell(s: ShellProps) {
   return (
@@ -85,12 +98,25 @@ function Shell(s: ShellProps) {
             <span>{dollars(s.lineCents(i))}</span>
           </div>
         ))}
-        {s.giftCents > 0 && <div className="row" style={{ marginTop: 10 }}><span>Monthly gift</span><span>{dollars(s.giftCents)}</span></div>}
+        {s.gift && s.member && <GiftRow text={s.giftText} onSet={s.setGift} />}
         <div style={{ marginTop: 12 }}>{(s.sums ?? []).map((r) => <div className="row" key={r.label}><span className="mute">{r.label}</span><span>{r.value}</span></div>)}</div>
         {s.discount}
         <div className="tot"><span className="k">Total today</span><b>{s.total}</b></div>
+        {s.giftCents > 0 && !s.inCart.some((i) => i.kind === "membership" && i.every !== "One time") && <p className="mute" style={{ fontSize: 12, margin: "10px 0 0" }}>Your gift repeats each month. Change or stop it anytime from your account.</p>}
         {s.member && s.inCart.some((i) => i.kind === "membership" && i.every !== "One time") && <p className="mute" style={{ fontSize: 12, margin: "10px 0 0" }}>Renews automatically. Cancel anytime from the members&rsquo; area.</p>}
       </aside>
+    </div>
+  )
+}
+
+// A little extra each month, right in the order summary. It saves when they leave the box.
+function GiftRow({ text, onSet }: { text: string; onSet: (v: string) => void }) {
+  const [v, setV] = useState(text)
+  useEffect(() => setV(text), [text])
+  return (
+    <div className="row" style={{ marginTop: 10 }}>
+      <span style={{ whiteSpace: "nowrap" }}>Monthly gift <small className="mute">&middot; optional</small></span>
+      <span>$<input inputMode="decimal" value={v} placeholder="0" aria-label="Monthly gift in dollars" onChange={(e) => setV(e.target.value.replace(/[^0-9.]/g, ""))} onBlur={() => onSet(v)} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur() }} style={{ width: 60, border: 0, borderBottom: "1px solid #CFCBC3", background: "transparent", font: "inherit", textAlign: "right" }} /></span>
     </div>
   )
 }
