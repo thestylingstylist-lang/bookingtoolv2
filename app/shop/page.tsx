@@ -9,10 +9,19 @@ import JoinDrawer from "./join-drawer"
 import { storeBySlug } from "@/lib/store"
 import { MVR_CSS } from "../resources/styles"
 
-export const metadata: Metadata = {
-  title: { absolute: "Marvberry Shop" },
-  description: "Your products, your digital downloads, your services and your community, in one place, under your own brand.",
-  alternates: { canonical: "/shop" },
+const SHOP_DESC = "Your store, your community and your bookings in one place, under your own name. $9.99 a month."
+// Shared links (invites too) show Marvberry Shop, never the real estate preview.
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ ref?: string }> }): Promise<Metadata> {
+  const ref = (await searchParams).ref ?? ""
+  const inviter = /^[a-z0-9-]{1,80}$/.test(ref) ? await storeBySlug(ref).catch(() => null) : null
+  const title = inviter ? `${inviter.name} invited you to Marvberry Shop` : "Marvberry Shop"
+  return {
+    title: { absolute: title },
+    description: SHOP_DESC,
+    alternates: { canonical: "/shop" },
+    openGraph: { type: "website", siteName: "Marvberry Shop", title, description: SHOP_DESC },
+    twitter: { card: "summary_large_image", title, description: SHOP_DESC },
+  }
 }
 export const dynamic = "force-dynamic"
 
