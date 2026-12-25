@@ -112,7 +112,6 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ w
                 <div className="vs-plan">
                   <p className="lab">New Year&rsquo;s price</p>
                   <p className="vs-amt">$9.99<span>/month</span></p>
-                  <p className="vs-fine">No Marvberry fee on your sales</p>
                   <a href="#join" className="vs-go">Hold my spot</a>
                 </div>
                 <p className="vs-save">That&rsquo;s about <b>$1,700 a year</b> back in your pocket.</p>
@@ -152,7 +151,6 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ w
                 <div className="vs-plan">
                   <p className="lab">New Year&rsquo;s price</p>
                   <p className="vs-amt">$9.99<span>/month</span></p>
-                  <p className="vs-fine">No Marvberry fee on your sales</p>
                   <a href="#join" className="vs-go">Hold my spot</a>
                 </div>
                 <p className="vs-save">That&rsquo;s about <b>$1,700 a year</b> back in your pocket.</p>
