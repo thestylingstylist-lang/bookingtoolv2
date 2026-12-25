@@ -41,7 +41,7 @@ export function StoreFront({ store, items, membership, membershipIntro, ready, g
     return () => clearInterval(id)
   }, [])
   const all = useMemo(() => [...(membership ? [membership] : []), ...items], [membership, items])
-  const bag = useBag({ slug, all, gift, tax, ready })
+  const bag = useBag({ slug, all, gift, tax, ready, name: store.name, logo: store.logo, fullPage: page.checkout === "page" })
   const { ids, inCart, open, setOpen } = bag
   const [acct, setAcct] = useState(false)
   const [mem, setMem] = useState(false)

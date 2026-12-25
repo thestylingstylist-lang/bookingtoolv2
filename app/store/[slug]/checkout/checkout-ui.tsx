@@ -7,7 +7,7 @@ import { startStoreCheckout } from "../actions"
 import { readCart, cents, dollars, type CartExtras } from "../cart"
 
 type Item = { id: string; kind: string; title: string; image: string | null; access: string; cents: number; price: string; ship?: boolean; every?: string }
-type Props = { slug: string; name: string; logo: string | null; items: Item[]; gift: boolean; stripeKey: string; ready: boolean }
+type Props = { slug: string; name: string; logo: string | null; items: Item[]; gift: boolean; stripeKey: string; ready: boolean; sheet?: { close: () => void; back: () => void } }
 
 // Stripe's card box takes our look: same font, same colours, underlined fields, no boxes.
 const appearance: Appearance = {
@@ -74,15 +74,16 @@ export function CheckoutFlow(p: Props) {
 type ShellProps = Props & { inCart: Item[]; lineCents: (i: Item) => number; giftCents: number; member: boolean; setGift: (v: string) => void; giftText: string; total: string; sums?: { label: string; value: string }[]; discount?: React.ReactNode; children: React.ReactNode; step?: number; steps?: number }
 
 function Shell(s: ShellProps) {
-  return (
-    <div className="co page">
+  // In the cart's slide-out, checkout carries on in the same panel; on its own page it fills the screen.
+  const inner = (
+    <>
       <main className="main">
         <div className="top">
-          <a className="mark" href={`/store/${s.slug}`}>{s.logo ? <img src={s.logo} alt={s.name} /> : s.name.split(/\s+/)[0]}</a>
+          <a className="mark" href={`/store/${s.slug}`} onClick={s.sheet ? (e) => { e.preventDefault(); s.sheet!.close() } : undefined}>{s.logo ? <img src={s.logo} alt={s.name} /> : s.name.split(/\s+/)[0]}</a>
           <span style={{ display: "flex", alignItems: "center", gap: 24 }}>
             {s.step && s.steps ? <span className="k">Step {s.step} of {s.steps} &middot; <span style={{ color: "var(--ink)" }}>{s.step === 1 ? "Your details" : "Payment"}</span></span> : null}
             {/* Close: back to the store, the cart stays as it was. */}
-            <a href={`/store/${s.slug}`} aria-label="Close checkout" title="Close" style={{ display: "inline-flex", color: "var(--ink)", padding: 6, margin: -6 }}>
+            <a href={`/store/${s.slug}`} onClick={s.sheet ? (e) => { e.preventDefault(); s.sheet!.close() } : undefined} aria-label="Close checkout" title="Close" style={{ display: "inline-flex", color: "var(--ink)", padding: 6, margin: -6 }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
             </a>
           </span>
@@ -96,7 +97,7 @@ function Shell(s: ShellProps) {
         </div>
       </main>
       <aside className="side">
-        <div className="row" style={{ alignItems: "baseline", padding: 0, marginBottom: 14 }}><h2>Your order</h2><a className="mute" style={{ fontSize: 12 }} href={`/store/${s.slug}?cart=1`}>Edit cart</a></div>
+        <div className="row" style={{ alignItems: "baseline", padding: 0, marginBottom: 14 }}><h2>Your order</h2><a className="mute" style={{ fontSize: 12 }} href={`/store/${s.slug}?cart=1`} onClick={s.sheet ? (e) => { e.preventDefault(); s.sheet!.back() } : undefined}>Edit cart</a></div>
         {s.inCart.map((i) => (
           <div className="mi" key={i.id}>
             {i.image ? <img src={i.image} alt="" /> : <span className="ph" />}
@@ -111,6 +112,12 @@ function Shell(s: ShellProps) {
         {s.giftCents > 0 && !s.inCart.some((i) => i.kind === "membership" && i.every !== "One time") && <p className="mute" style={{ fontSize: 12, margin: "10px 0 0" }}>Your gift repeats each month. Change or stop it anytime from your account.</p>}
         {s.member && s.inCart.some((i) => i.kind === "membership" && i.every !== "One time") && <p className="mute" style={{ fontSize: 12, margin: "10px 0 0" }}>Renews automatically. Cancel anytime from the members&rsquo; area.</p>}
       </aside>
+    </>
+  )
+  if (!s.sheet) return <div className="co page">{inner}</div>
+  return (
+    <div className="co cart" onClick={(e) => e.target === e.currentTarget && s.sheet!.close()}>
+      <div className="sheet pg" role="dialog" aria-label="Checkout">{inner}</div>
     </div>
   )
 }
