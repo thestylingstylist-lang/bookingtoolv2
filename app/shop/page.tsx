@@ -206,6 +206,8 @@ const SHOP_CSS = String.raw`
 .shop .vs-save b{font-weight:400;color:var(--gold)}
 .shop .vs-note{margin:14px 0 0;text-align:center;font:400 12px var(--mono);color:var(--soft)}
 @media(max-width:860px){.shop .vs{grid-template-columns:1fr}.shop .vs-plan{grid-template-columns:1fr}.shop .vs-go{grid-column:1;grid-row:auto;text-align:center;margin-top:14px}.shop .vs-row{grid-template-columns:96px 1fr}.shop .vs-cost{grid-column:2;text-align:left;margin-top:-8px}.shop .vs-old,.shop .vs-new{padding:28px 22px}}
+.shop .wl-safe{display:flex;gap:8px;align-items:flex-start;margin:2px 0 0;font:400 12.5px/1.6 var(--mono);color:var(--soft)}
+.shop .wl-safe svg{flex:none;margin-top:3px}
 .shop .join-cta{align-self:center;display:grid;gap:16px}
 .shop .join-cta p{margin:0;font:400 15px/1.65 var(--mono);color:var(--soft)}
 .shop .wl-choice{display:grid;gap:10px;margin-top:6px}

@@ -71,6 +71,7 @@ function Form({ refSlug, inviter }: { refSlug: string; inviter: string }) {
         <label className={!hold ? "on" : ""}><input type="radio" name="hold" checked={!hold} onChange={() => setHold(false)} /><span><b>Just keep me posted</b><small>We&rsquo;ll email you when spots open, while there are spots left.</small></span></label>
       </div>
       {hold && <div className="pay"><PaymentElement /></div>}
+      {hold && <p className="wl-safe"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><rect x="5" y="11" width="14" height="10" rx="1.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Your card goes straight to our secure payment processor. Marvberry never sees or stores your card number, and it&rsquo;s never shared.</p>}
       {err && <p className="err">{err}</p>}
       <button className="btn buy" type="submit" disabled={busy || (hold && !stripe)}>{busy ? "One moment…" : hold ? "Hold my spot" : "Keep me posted"}</button>
     </form>
