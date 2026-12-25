@@ -49,7 +49,10 @@ export async function ownerPasswordSignIn(_prev: unknown, form: FormData): Promi
     console.error("[owner password sign-in]", e)
   }
   if (!storeId) return { error: "That email and password don't match. Try again, or email yourself a sign-in link." }
-  ;(await cookies()).set(OWNER_COOKIE, signToken({ st: storeId, e: email, x: Date.now() + 30 * 86400000 }), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 30 * 86400 })
-  redirect("/shop/manage")
+  const { afterFirstStep } = await import("@/lib/owner-2fa")
+  const next = await afterFirstStep(storeId, email)
+  ;(await cookies()).set(...next.cookie)
+  void OWNER_COOKIE
+  redirect(next.to)
   return {}
 }

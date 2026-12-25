@@ -43,4 +43,4 @@ export function useCart(slug: string) {
 export const cents = (v: string | undefined) => Math.round((parseFloat(v || "") || 0) * 100)
 export const dollars = (c: number) => `$${(c / 100).toFixed(2)}`
 export const kindLabel = (i: { kind: string; access?: string | null }) => (i.kind === "membership" ? "Membership" : "Download")
-export const typeLabel = (i: { kind: string; every?: string }) => (i.kind === "membership" ? (i.every ?? "Monthly") : "Instant")
+export const typeLabel = (i: { kind: string; every?: string; ship?: boolean }) => (i.kind === "membership" ? (i.every ?? "Monthly") : i.ship ? "Shipped" : "Instant")
