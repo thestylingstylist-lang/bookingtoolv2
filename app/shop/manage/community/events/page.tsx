@@ -31,8 +31,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   return (
     <Frame kicker="Community" title="Events" tabs={communityTabs("Events")} pills={pills} action={<a href="/shop/manage/community/events?edit=new" className="inline-flex items-center rounded-full bg-lxink px-5 py-2.5 text-[13.5px] text-white no-underline">+ New event</a>}>
       {showForm && (
-        <form action={saveEvent} className="grid gap-6 border-y border-[#E3DFD9] py-6 md:grid-cols-2">
+        <form key={sp.edit} action={saveEvent} className="grid gap-6 border-y border-[#E3DFD9] py-6 md:grid-cols-2">
           <input type="hidden" name="id" value={editing?.id ?? ""} />
+          <input type="hidden" name="mode" value={editing ? "edit" : "new"} />
           <p className="m-0 font-lux text-[26px] text-lxink md:col-span-2">{editing ? "Edit event" : "New event"}</p>
           <label className={lab + " md:col-span-2"}>Name<input name="title" required defaultValue={editing?.title ?? ""} placeholder="Tuesday Prayer" className={field} /></label>
           <label className={lab}>Date<input type="date" name="date" required defaultValue={editing ? formatInTimeZone(new Date(editing.starts_at!), TZ, "yyyy-MM-dd") : ""} className={field} /></label>

@@ -1,6 +1,7 @@
 "use server"
 
 // Her Community back office: planning posts, events, the community's emails and settings.
+import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { ownerStore } from "../owner"
@@ -81,7 +82,8 @@ export async function removePost(id: string) {
 // Events: lives on Zoom and gatherings in person. Members tap "I'm coming".
 export async function saveEvent(form: FormData) {
   const store = await ownerStore()
-  const id = S(form, "id") || null
+  // A new event is always added, never written over another one.
+  const id = S(form, "mode") === "edit" ? S(form, "id") || null : null
   const online = S(form, "kind") !== "place"
   const row = {
     store_id: store.id,
@@ -101,6 +103,8 @@ export async function saveEvent(form: FormData) {
   }
   if (error) console.error("[save event]", error)
   done(store.slug)
+  // Close the form, so the next "New event" starts empty.
+  redirect("/shop/manage/community/events")
 }
 
 export async function removeEvent(id: string) {
