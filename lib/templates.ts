@@ -1,0 +1,61 @@
+// Design Studio templates: ready-made pages an owner can start from. Built-in ones live here;
+// the Marvberry team can save any finished store page as a new one from the admin.
+import { createAdminClient } from "@/lib/supabase/admin"
+import { newSection, cleanStudio, type Studio, type SectionType } from "@/lib/studio"
+
+export type Template = { id: string; name: string; kind: string; studio: Studio; from?: string | null }
+export const KINDS: [string, string][] = [["beauty", "Beauty and wellness"], ["coach", "Coaching and services"], ["shop", "Shop"], ["ministry", "Ministry and community"]]
+
+const build = (vibe: Studio["vibe"], types: SectionType[], f: Partial<Record<SectionType, Record<string, string>>>, extra: Partial<Studio> = {}): Studio => ({
+  vibe, ...extra, sections: types.map((t) => { const s = newSection(t, "{name}"); return { ...s, f: { ...s.f, ...(f[t] ?? {}) } } }),
+})
+
+export const BUILT_IN: Template[] = [
+  { id: "b-salon", name: "The Salon", kind: "beauty", studio: build("cinematic", ["hero", "services", "split", "gallery", "quote", "closing"], {
+    hero: { kicker: "Welcome", line: "Treatments that leave you feeling like yourself, only more.", button: "Book now", link: "book" },
+    services: { kicker: "Treatments", title: "The menu", view: "accordion" },
+    split: { kicker: "Our studio", title: "A quiet place to be looked after", body: "Tell clients what it feels like to walk in. The care, the calm, the little details.", button: "Book a visit", link: "book" },
+    quote: { quote: "I left feeling brand new. I've already booked my next visit.", by: "A happy client" },
+    closing: { title: "Your time. Your glow.", button: "Book now", link: "book" },
+  }, { shape: { btn: "pill", img: "soft" }, motion: "rise" }) },
+  { id: "b-studio", name: "The Studio", kind: "beauty", studio: build("editorial", ["hero", "words", "services", "split", "closing"], {
+    hero: { kicker: "Beauty studio", line: "By appointment. Made for you.", button: "Book now", link: "book" },
+    words: { kicker: "About", title: "Hello, I'm glad you're here", body: "Share who you are, what you're known for, and what clients can expect." },
+    services: { kicker: "Book", title: "Services", view: "stack" },
+    closing: { title: "Ready when you are.", button: "See open times", link: "book" },
+  }) },
+  { id: "c-coach", name: "The Practice", kind: "coach", studio: build("minimalist", ["hero", "words", "services", "quote", "closing"], {
+    hero: { kicker: "Coaching", line: "Clear next steps, and someone in your corner.", button: "Book a session", link: "book" },
+    words: { kicker: "How I work", title: "One conversation at a time", body: "Describe who you help, what changes for them, and how a session works." },
+    services: { kicker: "Sessions", title: "Ways to work together", view: "split" },
+    closing: { title: "Let's begin.", button: "Book a session", link: "book" },
+  }) },
+  { id: "s-shop", name: "The Boutique", kind: "shop", studio: build("editorial", ["hero", "products", "split", "quote", "closing"], {
+    hero: { button: "Shop now", link: "shop" },
+    closing: { title: "Find something you love.", button: "Visit the shop", link: "shop" },
+  }) },
+]
+
+export async function savedTemplates(): Promise<Template[]> {
+  try {
+    const { data } = await createAdminClient().from("studio_templates").select("id,name,kind,studio,from_store").order("created_at", { ascending: false }).limit(100)
+    return ((data ?? []) as { id: string; name: string; kind: string; studio: Studio; from_store: string | null }[]).map((t) => ({ id: t.id, name: t.name, kind: t.kind, studio: t.studio, from: t.from_store }))
+  } catch { return [] }
+}
+
+// A finished page made ready to share: her photos come out (they're hers), and her store's name becomes a placeholder.
+export function toTemplate(studio: Studio, storeName: string): Studio {
+  const s = cleanStudio(JSON.parse(JSON.stringify(studio).split(storeName).join("{name}")), "{name}")
+  const keep = (k: string, v: string): [string, string] | null => {
+    if (/^photo\d?$/.test(k)) return [k, ""]
+    if (/^photo\d?_(pos|mpos)$/.test(k) || k === "hide_groups") return null
+    if (k === "link" && /^(svc|cat):/.test(v)) return [k, "book"]
+    return [k, v]
+  }
+  return { ...s, sections: s.sections.map((x) => ({ ...x, f: Object.fromEntries(Object.entries(x.f).map(([k, v]) => keep(k, v)).filter((e): e is [string, string] => !!e)) })) }
+}
+
+// The template, filled in for this owner.
+export function forStore(t: Studio, name: string): Studio {
+  return JSON.parse(JSON.stringify(t).split("{name}").join(name.replace(/["\\]/g, "")))
+}

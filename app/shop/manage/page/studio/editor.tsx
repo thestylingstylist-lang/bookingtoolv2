@@ -7,16 +7,19 @@ import StudioView, { type StudioProduct, type StudioService } from "@/app/studio
 import { SECTIONS, VIBES, LINKS, MOTIONS, VIEWS, cleanLink, cleanFoot, MENU_DEFAULT, HEAD_FONTS, BODY_FONTS, fontName, menuOf, newSection, type Studio, type SectionType, type Menu } from "@/lib/studio"
 import { saveStudio, uploadStudioPhoto } from "./actions"
 
-type Props = { initial: Studio; live: boolean; slug: string; name: string; logo: string | null; products: StudioProduct[]; services: StudioService[]; parts: string[] }
+type Props = { initial: Studio; live: boolean; slug: string; name: string; logo: string | null; products: StudioProduct[]; services: StudioService[]; parts: string[]; templates?: { id: string; name: string; kind: string; studio: Studio }[] }
 const SWATCH = ["#FFFFFF", "#F6F3EE", "#EFE6DA", "#E9D8CF", "#DCE3D3", "#8E6A58", "#22201D", "#141312"]
 
-export default function StudioEditor({ initial, live: wasLive, slug, name, logo, products, services, parts }: Props) {
+export default function StudioEditor({ initial, live: wasLive, slug, name, logo, products, services, parts, templates = [] }: Props) {
   const [studio, setStudio] = useState(initial)
   const [live, setLive] = useState(wasLive)
   const [state, setState] = useState<"saved" | "changed" | "saving" | "error">("saved")
   const [msg, setMsg] = useState("")
   const [adding, setAdding] = useState(false)
   const [fonts, setFonts] = useState(false)
+  // Templates: a ready-made page to start from. Using one replaces the page here; nothing is saved until she saves, and Undo brings hers back.
+  const [tpl, setTpl] = useState(false)
+  const [before, setBefore] = useState<Studio | null>(null)
   // Load every font in the lists once, so each name shows in its own typeface.
   const preview = `https://fonts.googleapis.com/css2?${[...HEAD_FONTS, ...BODY_FONTS].map((n) => `family=${n.replace(/ /g, "+")}`).join("&")}&display=swap`
   const setFont = (k: "head" | "body", v: string | undefined) => change({ ...studio, fonts: { ...(studio.fonts ?? {}), [k]: v } })
@@ -146,6 +149,8 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
             <button key={v.key} type="button" role="radio" aria-checked={studio.vibe === v.key} title={v.line} className={studio.vibe === v.key ? "on" : ""} onClick={() => change({ ...studio, vibe: v.key, menu: undefined })}>{v.label}</button>
           ))}
         </div>
+        {templates.length > 0 && <button type="button" className="sd-ghost" onClick={() => setTpl((v) => !v)}>Templates</button>}
+        {before && <button type="button" className="sd-ghost" onClick={() => { change(before); setBefore(null) }}>Undo template</button>}
         <button type="button" className="sd-ghost" onClick={() => setFonts((v) => !v)}>Fonts &amp; shapes</button>
         <label className="sd-motion">Motion
           <select value={studio.motion ?? "slide"} onChange={(e) => change({ ...studio, motion: e.target.value as Studio["motion"] })}>{MOTIONS.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select>
@@ -161,6 +166,26 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
           <button type="button" className="sd-save" onClick={() => save()} disabled={state === "saving" || state === "saved"}>{state === "saved" ? "Saved ✓" : "Save"}</button>
         </div>
       </div>
+      {tpl && (
+        <div className="sd-tpls">
+          <p className="sd-pop-h">Start from a template</p>
+          <p className="sd-tpl-note">Your page is swapped for the template&rsquo;s layout, colours and words. Add your own photos after. Nothing changes on your store until you save, and Undo brings your page back.</p>
+          {[...new Set(templates.map((t) => t.kind))].map((k) => (
+            <div key={k} className="sd-tpl-g">
+              <p className="sd-pop-l">{k}</p>
+              <div className="sd-tpl-row">
+                {templates.filter((t) => t.kind === k).map((t) => (
+                  <button key={t.id} type="button" className="sd-tpl" onClick={() => { setBefore(studio); change(t.studio); setTpl(false) }}>
+                    <span className={`sd-tpl-sw v-${t.studio.vibe}`}>{t.studio.sections.slice(0, 5).map((x) => <i key={x.id} />)}</span>
+                    <b>{t.name}</b>
+                    <small>{VIBES.find((v) => v.key === t.studio.vibe)?.label} · {t.studio.sections.length} sections</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       {fonts && (
         <div className="sd-fonts">
           <link rel="stylesheet" href={preview} />
@@ -373,6 +398,16 @@ const CSS = `
 .sd-ghost{border:1px solid #D9D4CC;background:#fff;color:#22201D;border-radius:999px;padding:9px 16px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none}
 .sd-save{border:0;background:#22201D;color:#fff;border-radius:999px;padding:10px 22px;font:inherit;font-size:13px;cursor:pointer}
 .sd-save:disabled{background:#CFCAC2;cursor:default}
+.sd-tpls{margin:14px 20px 0;padding:18px 20px;border:1px solid #E3DFD9;border-radius:18px;background:#fff}
+.sd-tpl-note{margin:0 0 12px;font-size:13px;color:#8B867E;max-width:640px}
+.sd-tpl-g{margin-top:10px}.sd-tpl-row{display:flex;gap:12px;flex-wrap:wrap}
+.sd-tpl{display:grid;gap:4px;width:200px;text-align:left;border:1px solid #E3DFD9;background:#FBFAF8;border-radius:14px;padding:12px;cursor:pointer;font:inherit;color:#22201D}
+.sd-tpl:hover{border-color:#22201D}
+.sd-tpl b{font-weight:500;font-size:14px}.sd-tpl small{font-size:12px;color:#8B867E}
+.sd-tpl-sw{display:grid;gap:4px;height:92px;padding:8px;border-radius:8px;margin-bottom:6px;background:#F3EFE8}
+.sd-tpl-sw i{display:block;border-radius:3px;background:#E3DCD1}.sd-tpl-sw i:first-child{flex:2}
+.sd-tpl-sw.v-cinematic{background:#1B1A18}.sd-tpl-sw.v-cinematic i{background:#3A3733}
+.sd-tpl-sw.v-minimalist{background:#fff;border:1px solid #EEE}.sd-tpl-sw.v-minimalist i{background:#EFEFEF}
 .sd-help{font-size:13px;color:#8B867E;margin:14px 20px}
 .sd-page{position:relative;margin:0 20px;border:1px solid #E3DFD9;overflow:clip;transition:max-width .3s}
 .sd-pop{position:absolute;z-index:40;width:320px;background:#FBFAF8;border:1px solid #E3DFD9;box-shadow:0 14px 40px rgba(0,0,0,.14);padding:16px 18px;color:#22201D;font:400 13px Jost,system-ui,sans-serif}

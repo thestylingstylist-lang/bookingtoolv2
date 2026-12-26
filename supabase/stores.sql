@@ -280,3 +280,15 @@ create table if not exists store_supply_buys (
 );
 alter table store_supply_buys enable row level security;
 alter table store_services add column if not exists image_url text;
+
+-- Design Studio templates: a finished store page saved by the Marvberry team (photos taken out),
+-- so new owners can start from it. Only the server reads and writes these.
+create table if not exists studio_templates (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  kind text not null default 'beauty',
+  studio jsonb not null,
+  from_store uuid,
+  created_at timestamptz not null default now()
+);
+alter table studio_templates enable row level security;
