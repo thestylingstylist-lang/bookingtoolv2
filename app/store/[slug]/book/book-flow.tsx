@@ -78,6 +78,7 @@ export default function BookFlow({ slug, store, svc, days, team, stripeKey }: { 
                 {team.map((t) => <button key={t.id} type="button" className={who === t.id ? "on" : ""} onClick={() => setWho(t.id)}>{t.name}</button>)}
               </div>
             )}
+            {days.length === 0 && <p className="mute">No open times right now. Check back soon.</p>}
             <div className="bk-days">
               {days.map((d) => (
                 <button key={d.key} type="button" className={d.key === day ? "on" : ""} onClick={() => setDay(d.key)}>

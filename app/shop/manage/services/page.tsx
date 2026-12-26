@@ -4,12 +4,13 @@ import Link from "next/link"
 import { ownerStore } from "../owner"
 import Frame, { panel, hint, btn } from "../frame"
 import { bookingTabs } from "../tabs"
-import { services, plans, supplies, supplyBuys, loyaltyOf, mins, CATEGORIES, type Service } from "@/lib/booking"
+import { services, plans, supplies, supplyBuys, loyaltyOf, rulesOf, staff, DAYS, DEFAULT_HOURS, mins, CATEGORIES, type Service } from "@/lib/booking"
 import { storeProducts, usd, lowAt, storeParts } from "@/lib/store"
-import { saveService, deleteService, savePlan, deletePlan, saveLoyalty, saveSupply, bumpSupply, deleteSupply, restock } from "../booking/actions"
+import { saveService, deleteService, savePlan, deletePlan, saveLoyalty, saveRules, saveSupply, bumpSupply, deleteSupply, restock } from "../booking/actions"
 import SaveButton from "@/app/save-button"
 
 export const dynamic = "force-dynamic"
+const hm = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}` }
 
 const field = "w-full rounded-[12px] border border-[#E3DFD9] bg-white px-3.5 py-2.5 text-[14px] text-lxink"
 const lab = "grid gap-1.5 text-[12px] text-lxsoft"
@@ -23,7 +24,9 @@ export default async function Services({ searchParams }: { searchParams: Promise
   const buys = q.v === "supplies" ? await supplyBuys(store.id) : []
   const monthAgo = Date.now() - 30 * 86400000
   const cats = [...new Set(all.map((s) => s.category))]
-  const view = q.v === "plans" ? "plans" : q.v === "vip" ? "vip" : q.v === "supplies" ? "supplies" : "menu"
+  const view = q.v === "plans" ? "plans" : q.v === "vip" ? "vip" : q.v === "supplies" ? "supplies" : q.v === "rules" ? "rules" : "menu"
+  const R = rulesOf(store)
+  const crew = view === "rules" ? await staff(store) : []
   const cat = view === "menu" ? (q.c && cats.includes(q.c) ? q.c : cats[0]) : undefined
   const shown = all.filter((s) => s.category === cat)
   const editing = q.edit === "new" ? null : all.find((s) => s.id === q.edit) ?? allPlans.find((p) => p.id === q.edit)
@@ -33,6 +36,7 @@ export default async function Services({ searchParams }: { searchParams: Promise
     ...cats.map((c) => ({ href: `?c=${encodeURIComponent(c)}`, label: c, on: view === "menu" && c === cat, count: all.filter((s) => s.category === c && s.active).length })),
     { href: "?v=plans", label: "Plans", on: view === "plans" },
     { href: "?v=vip", label: "VIP & regulars", on: view === "vip" },
+    { href: "?v=rules", label: "Booking rules", on: view === "rules" },
     { href: "?v=supplies", label: "Inventory", on: view === "supplies", count: kit.filter((k) => k.count <= k.low_at).length || undefined, tone: "peach" as const },
   ]
   const action = view === "supplies" ? <Link href="?v=supplies&edit=new" className={btn}>+ Add an item</Link> : view === "plans"
@@ -198,6 +202,48 @@ export default async function Services({ searchParams }: { searchParams: Promise
                 <div className="grid content-start gap-1">{buys.slice(0, 4).map((b) => <p key={b.id} className="m-0 flex justify-between text-[12.5px] text-lxink"><span>{b.qty} × {b.name}</span><span>{usd(b.total_cents)}</span></p>)}{buys.length === 0 && <p className={hint}>Restocks show here.</p>}</div>
               </section>
             </>
+          )}
+
+          {view === "rules" && (
+            <div className={panel + " grid gap-6 py-7"}>
+              <form action={saveRules} className="grid gap-5">
+                <input type="hidden" name="closed" value={R.closed.join(",")} />
+                <div>
+                  <h3 className="m-0 font-lux text-[26px] font-normal">When clients can book</h3>
+                  <p className={hint + " mt-1"}>Your booking page only shows days with open times. Days you're closed, or fully booked, don't show at all.</p>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <label className={lab}>They can book up to<div className="flex items-center gap-2"><select name="ahead" defaultValue={String(R.ahead)} className={field}>{[[7, "1 week"], [14, "2 weeks"], [21, "3 weeks"], [28, "4 weeks"], [42, "6 weeks"], [60, "2 months"], [90, "3 months"], [180, "6 months"]].map(([v, l]) => <option key={v} value={v}>{l} ahead</option>)}</select></div></label>
+                  <label className={lab}>Notice you need<div className="flex items-center gap-2"><select name="notice" defaultValue={String(R.notice)} className={field}>{[[0, "None"], [1, "1 hour"], [2, "2 hours"], [4, "4 hours"], [12, "12 hours"], [24, "1 day"], [48, "2 days"], [72, "3 days"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div></label>
+                  <label className={lab}>Break between clients<div className="flex items-center gap-2"><select name="gap" defaultValue={String(R.gap)} className={field}>{[0, 5, 10, 15, 20, 30, 45, 60].map((v) => <option key={v} value={v}>{v ? `${v} minutes` : "No break"}</option>)}</select></div></label>
+                </div>
+                <div><SaveButton className={btn}>Save</SaveButton></div>
+              </form>
+              <div className="grid gap-3 border-t border-[#ECE8E2] pt-6">
+                <h3 className="m-0 font-lux text-[22px] font-normal">Days you're closed</h3>
+                <p className={hint + " m-0"}>Holidays, trips, days off. Nobody can book these.</p>
+                <form action={saveRules} className="flex flex-wrap items-end gap-3">
+                  <input type="hidden" name="closed" value={R.closed.join(",")} /><input type="hidden" name="ahead" value={R.ahead} /><input type="hidden" name="notice" value={R.notice} /><input type="hidden" name="gap" value={R.gap} />
+                  <label className={lab}>Close a day<input name="close_day" type="date" required className={field + " w-auto"} /></label>
+                  <SaveButton className={btn}>Close it</SaveButton>
+                </form>
+                {R.closed.length > 0 && <div className="flex flex-wrap gap-2">{R.closed.map((d) => (
+                  <form key={d} action={saveRules}>
+                    <input type="hidden" name="closed" value={R.closed.join(",")} /><input type="hidden" name="ahead" value={R.ahead} /><input type="hidden" name="notice" value={R.notice} /><input type="hidden" name="gap" value={R.gap} /><input type="hidden" name="open_day" value={d} />
+                    <button className="rounded-full border border-[#E3DFD9] bg-white px-3.5 py-1.5 text-[13px] text-lxink" title="Open this day again">{new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })} ×</button>
+                  </form>
+                ))}</div>}
+              </div>
+              <div className="grid gap-3 border-t border-[#ECE8E2] pt-6">
+                <div className="flex items-baseline justify-between gap-4"><h3 className="m-0 font-lux text-[22px] font-normal">Opening hours</h3><Link href="/shop/manage/team" className="text-[13px] text-lxink underline">Change hours</Link></div>
+                {crew.map((p) => (
+                  <div key={p.id} className="grid gap-1">
+                    {crew.length > 1 && <p className="m-0 text-[12px] uppercase tracking-[.14em] text-lxsoft">{p.name}</p>}
+                    <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-[13.5px] sm:grid-cols-4">{DAYS.map((d, i) => { const h = (p.hours ?? DEFAULT_HOURS)[String(i + 1)]; return <span key={d} className={h ? "text-lxink" : "text-lxsoft"}>{d.slice(0, 3)} · {h ? `${hm(h[0])} – ${hm(h[1])}` : "Closed"}</span> })}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
 
           {view === "vip" && (

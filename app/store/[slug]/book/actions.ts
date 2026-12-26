@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { storeBySlug, usd } from "@/lib/store"
 import { stripe } from "@/lib/stripe"
 import { sendEmail } from "@/lib/email"
-import { services, staff, appointments, clients, allAppointments, statsFor, priceFor, openTimes, tzOf, type Appointment } from "@/lib/booking"
+import { services, staff, appointments, clients, allAppointments, statsFor, priceFor, openTimes, tzOf, rulesOf, type Appointment } from "@/lib/booking"
 
 const origin = async () => { const h = await headers(); return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}` }
 
@@ -22,7 +22,11 @@ export async function timesFor(slug: string, serviceId: string, day: string, sta
   const from = fromZonedTime(`${day}T00:00:00`, tz), to = new Date(from.getTime() + 36 * 3600000)
   const booked = await appointments(store.id, new Date(from.getTime() - 12 * 3600000), to)
   const who = staffId ? team.filter((s) => s.id === staffId) : team
-  return openTimes({ day, service, team: who, booked, tz }).map((t) => ({ ...t, label: formatInTimeZone(new Date(t.at), tz, "h:mm a") }))
+  const r = rulesOf(store)
+  const today = formatInTimeZone(new Date(), tz, "yyyy-MM-dd")
+  const last = formatInTimeZone(new Date(Date.now() + r.ahead * 86400000), tz, "yyyy-MM-dd")
+  if (day < today || day > last) return []
+  return openTimes({ day, service, team: who, booked, tz, leadMin: r.notice * 60, gapMin: r.gap, closed: r.closed }).map((t) => ({ ...t, label: formatInTimeZone(new Date(t.at), tz, "h:mm a") }))
 }
 
 // The price she'll pay: VIPs see their price once they type their email.

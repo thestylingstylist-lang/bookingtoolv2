@@ -45,7 +45,7 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
   const set = (id: string, key: string, value: string) => change({ ...studio, sections: studio.sections.map((s) => (s.id === id ? { ...s, f: { ...s.f, [key]: value } } : s)) })
   // On the phone view, word changes are saved for phones only, so the computer page stays as she left it.
   const setP = (id: string, key: string, value: string) => {
-    if (!phone || /^photo\d?$|^link$|^view$|_pos$|_mpos$|_fx$|_m$|_mxy$|_mink$/.test(key)) return set(id, key, value)
+    if (!phone || /^photo\d?$|^link$|^view$|_pos$|_mpos$|_fx$|_m$|_mxy$|_mink$|_bg$/.test(key)) return set(id, key, value)
     set(id, /_xy$/.test(key) ? key.replace(/_xy$/, "_mxy") : /_ink$/.test(key) ? key.replace(/_ink$/, "_mink") : `${key}_m`, value)
   }
   const move = (id: string, by: number) => {
@@ -221,10 +221,17 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
               )
             })() : pop.kind === "ink" ? (() => {
               const cur = sec(pop.id)?.f[`${pop.key}_${phone ? "mink" : "ink"}`]
+              const isBtn = /^button\d?$/.test(pop.key ?? "")
+              const fill = sec(pop.id)?.f[`${pop.key}_bg`]
               return (
                 <>
-                  <p className="sd-pop-h">These words</p>
-                  <div className="sd-sw">{["#FFFFFF", "#F3EFE8", "#B08F56", "#8E6A58", "#8B867E", "#5D5953", "#22201D", "#141312"].map((v) => <button key={v} type="button" aria-label={v} className={cur?.toLowerCase() === v.toLowerCase() ? "on" : ""} style={{ background: v }} onClick={() => setP(pop.id!, `${pop.key}_ink`, v)} />)}<label className="sd-sw-any" title="Any colour"><input type="color" value={cur ?? "#22201D"} onChange={(e) => setP(pop.id!, `${pop.key}_ink`, e.target.value)} />+</label></div>
+                  {isBtn && <>
+                    <p className="sd-pop-h">Button colour</p>
+                    <div className="sd-sw">{["#FFFFFF", "#F3EFE8", "#B08F56", "#8E6A58", "#8B867E", "#5D5953", "#22201D", "#141312"].map((v) => <button key={v} type="button" aria-label={v} className={fill?.toLowerCase() === v.toLowerCase() ? "on" : ""} style={{ background: v }} onClick={() => setP(pop.id!, `${pop.key}_bg`, v)} />)}<label className="sd-sw-any" title="Any colour"><input type="color" value={fill ?? "#22201D"} onChange={(e) => setP(pop.id!, `${pop.key}_bg`, e.target.value)} />+</label><Dropper on={(v) => setP(pop.id!, `${pop.key}_bg`, v)} /></div>
+                    {fill && <button type="button" className="sd-opt" style={{ marginTop: 8 }} onClick={() => setP(pop.id!, `${pop.key}_bg`, "")}>Usual button colour</button>}
+                  </>}
+                  <p className="sd-pop-h" style={isBtn ? { marginTop: 14 } : undefined}>{isBtn ? "Button words" : "These words"}</p>
+                  <div className="sd-sw">{["#FFFFFF", "#F3EFE8", "#B08F56", "#8E6A58", "#8B867E", "#5D5953", "#22201D", "#141312"].map((v) => <button key={v} type="button" aria-label={v} className={cur?.toLowerCase() === v.toLowerCase() ? "on" : ""} style={{ background: v }} onClick={() => setP(pop.id!, `${pop.key}_ink`, v)} />)}<label className="sd-sw-any" title="Any colour"><input type="color" value={cur ?? "#22201D"} onChange={(e) => setP(pop.id!, `${pop.key}_ink`, e.target.value)} />+</label><Dropper on={(v) => setP(pop.id!, `${pop.key}_ink`, v)} /></div>
                   {cur && <button type="button" className="sd-opt" style={{ marginTop: 12 }} onClick={() => { setP(pop.id!, `${pop.key}_ink`, ""); setPop(null) }}>Same as the section</button>}
                 </>
               )
@@ -253,9 +260,9 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
                 <>
                   <p className="sd-pop-h">This section</p>
                   <p className="sd-pop-l">Background</p>
-                  <div className="sd-sw">{SWATCH.map((v) => <button key={v} type="button" aria-label={v} className={c?.bg.toLowerCase() === v.toLowerCase() ? "on" : ""} style={{ background: v }} onClick={() => setColour(pop.id!, { bg: v })} />)}<label className="sd-sw-any" title="Any colour"><input type="color" value={c?.bg ?? menu.bg} onChange={(e) => setColour(pop.id!, { bg: e.target.value })} />+</label></div>
+                  <div className="sd-sw">{SWATCH.map((v) => <button key={v} type="button" aria-label={v} className={c?.bg.toLowerCase() === v.toLowerCase() ? "on" : ""} style={{ background: v }} onClick={() => setColour(pop.id!, { bg: v })} />)}<label className="sd-sw-any" title="Any colour"><input type="color" value={c?.bg ?? menu.bg} onChange={(e) => setColour(pop.id!, { bg: e.target.value })} />+</label><Dropper on={(v) => setColour(pop.id!, { bg: v })} /></div>
                   <p className="sd-pop-l">Words</p>
-                  <div className="sd-sw">{["#FFFFFF", "#F3EFE8", "#8B867E", "#8E6A58", "#22201D", "#141312"].map((v) => <button key={v} type="button" aria-label={v} className={c?.ink.toLowerCase() === v.toLowerCase() ? "on" : ""} style={{ background: v }} onClick={() => setColour(pop.id!, { ink: v })} />)}<label className="sd-sw-any" title="Any colour"><input type="color" value={c?.ink ?? menu.ink} onChange={(e) => setColour(pop.id!, { ink: e.target.value })} />+</label></div>
+                  <div className="sd-sw">{["#FFFFFF", "#F3EFE8", "#8B867E", "#8E6A58", "#22201D", "#141312"].map((v) => <button key={v} type="button" aria-label={v} className={c?.ink.toLowerCase() === v.toLowerCase() ? "on" : ""} style={{ background: v }} onClick={() => setColour(pop.id!, { ink: v })} />)}<label className="sd-sw-any" title="Any colour"><input type="color" value={c?.ink ?? menu.ink} onChange={(e) => setColour(pop.id!, { ink: e.target.value })} />+</label><Dropper on={(v) => setColour(pop.id!, { ink: v })} /></div>
                   {c && <button type="button" className="sd-opt" style={{ marginTop: 12 }} onClick={() => setColour(pop.id!, null)}>Back to the vibe&rsquo;s colours</button>}
                 </>
               )
@@ -391,3 +398,16 @@ const CSS = `
 .sd-add-list button{border:1px solid #D9D4CC;background:#fff;border-radius:999px;padding:9px 16px;font:inherit;font-size:13px;cursor:pointer}
 .sd-add-list .sd-x{border-color:transparent;color:#8B867E}
 `
+
+// Pick a colour straight off the page, from her photo or anything on screen. Shows only where the browser can do it.
+function Dropper({ on }: { on: (hex: string) => void }) {
+  const [can, setCan] = useState(false)
+  useEffect(() => setCan(typeof window !== "undefined" && "EyeDropper" in window), [])
+  if (!can) return null
+  return (
+    <button type="button" className="sd-sw-any" title="Pick a colour from the page" aria-label="Pick a colour from the page"
+      onClick={async () => { try { const r = await new (window as unknown as { EyeDropper: new () => { open: () => Promise<{ sRGBHex: string }> } }).EyeDropper().open(); if (/^#[0-9a-f]{6}$/i.test(r.sRGBHex)) on(r.sRGBHex) } catch {} }}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M14 4l6 6M17 7l-9.5 9.5L4 20l3.5-3.5M12 6l6 6" /></svg>
+    </button>
+  )
+}

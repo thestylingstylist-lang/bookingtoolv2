@@ -117,7 +117,8 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
   const pick = (e: React.MouseEvent) => { if (!edit) return; e.preventDefault(); e.stopPropagation(); edit.link(s.id, (e.currentTarget as HTMLElement).getBoundingClientRect()) }
   const btn = (key: string) => (s.f[key] || edit ? (
     <span className="ds-btn-wrap">
-      <a className="ds-btn" href={s.type === "services" ? book : go(s.f.link)} onClick={edit ? (e) => e.preventDefault() : undefined} onContextMenu={edit && s.type !== "services" ? pick : undefined}>{t(key, "span")}</a>
+      <a className="ds-btn" style={s.f[`${key}_bg`] ? { background: s.f[`${key}_bg`] } : undefined} href={s.type === "services" ? book : go(s.f.link)} onClick={edit ? (e) => e.preventDefault() : undefined} onContextMenu={edit && s.type !== "services" ? pick : undefined}>{t(key, "span")}</a>
+      {edit && <button type="button" className="ds-link" onClick={(e) => { e.stopPropagation(); edit.ink(s.id, key, e.clientX, e.clientY) }} aria-label="Button colours">Colour ▾</button>}
       {edit && s.type !== "services" && <button type="button" className="ds-link" onClick={pick} aria-label="Where this button goes">{s.f.link?.startsWith("svc:") ? "A service" : s.f.link?.startsWith("cat:") ? s.f.link.slice(4) : s.f.link?.startsWith("url:") ? "A web address" : ({ book: "Book", shop: "Shop", members: "Members" } as Record<string, string>)[s.f.link ?? ""] ?? "Goes to"} ▾</button>}
     </span>
   ) : null)
@@ -322,42 +323,75 @@ function Resize({ id, has, size }: { id: string; has: boolean; size: Edit["size"
   )
 }
 
-// Water: the photo drawn again on top in thin rows, each nudged sideways by slow waves, like light moving on the surface.
-// Drawn row by row on a canvas so it is smooth and even all the way down, with no seams.
+// Water: the photo drawn again on top by the graphics card, each point nudged by slow waves, like light moving on the surface.
+// Done in one smooth pass for the whole photo, so there are no rows, strips or seams. If the device can't, the still photo shows.
+const WATER_FS = `precision mediump float;
+uniform sampler2D t; uniform vec2 res, img, pos; uniform float time, amp, d;
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y);
+  float dx = amp * (0.65 * sin(p.y / (38.0 * d) + time * 1.1) + 0.35 * sin(p.y / (17.0 * d) - time * 1.7));
+  float dy = amp * 0.45 * sin(p.x / (64.0 * d) + time * 0.8);
+  float k = max(res.x / img.x, res.y / img.y);
+  vec2 s = res / k, off = (img - s) * pos;
+  gl_FragColor = texture2D(t, clamp((off + (p + vec2(dx, dy)) / k) / img, 0.0, 1.0));
+}`
 function Water({ src }: { src: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const [ok, setOk] = useState(false)
   useEffect(() => {
     const c = ref.current
     if (!c || matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const gl = c.getContext("webgl", { premultipliedAlpha: false, antialias: false })
+    if (!gl) return
+    const sh = (type: number, src: string) => { const x = gl.createShader(type)!; gl.shaderSource(x, src); gl.compileShader(x); return x }
+    const prog = gl.createProgram()!
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, "attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }"))
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, WATER_FS))
+    gl.linkProgram(prog)
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return
+    gl.useProgram(prog)
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
+    const loc = gl.getAttribLocation(prog, "a")
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
+    const u = (n: string) => gl.getUniformLocation(prog, n)
+    let raf = 0, seen = false, ready = false, dead = false
     const img = new Image()
+    img.crossOrigin = "anonymous"
+    img.onload = () => {
+      if (dead) return
+      try {
+        gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img)
+        if (gl.getError() !== gl.NO_ERROR) return
+        ready = true; setOk(true)
+        if (seen && !raf) raf = requestAnimationFrame(draw)
+      } catch { /* the photo can't be used this way here; the still photo stays */ }
+    }
     img.src = src
-    const g = c.getContext("2d")
-    let raf = 0, seen = false
-    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && !raf) raf = requestAnimationFrame(draw) })
+    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && ready && !raf) raf = requestAnimationFrame(draw) })
     io.observe(c)
     function draw(t: number) {
       raf = 0
-      if (!seen || !g || !img.complete || !img.naturalWidth) { if (seen) raf = requestAnimationFrame(draw); return }
+      if (!seen || !ready || !gl) return
       const box = c!.parentElement!.getBoundingClientRect()
       const d = Math.min(devicePixelRatio || 1, 2)
-      const W = Math.round(box.width * d), H = Math.round(box.height * d)
+      const W = Math.max(1, Math.round(box.width * d)), H = Math.max(1, Math.round(box.height * d))
       if (c!.width !== W || c!.height !== H) { c!.width = W; c!.height = H }
+      gl.viewport(0, 0, W, H)
       // The same crop the photo uses (cover, at her chosen point), read from the photo itself so phones get their own point.
       const pos = (getComputedStyle(c!.previousElementSibling as Element).objectPosition || "50% 50%").split(" ").map((x) => parseFloat(x) / 100)
-      const k = Math.max(W / img.naturalWidth, H / img.naturalHeight)
-      const sw = W / k, sh = H / k
-      const sx = (img.naturalWidth - sw) * (pos[0] ?? 0.5), sy = (img.naturalHeight - sh) * (pos[1] ?? 0.5)
-      const amp = 2.6 * d, s = t / 1000, step = 2 * d
-      g.clearRect(0, 0, W, H)
-      for (let y = 0; y < H; y += step) {
-        const dx = amp * (Math.sin(y / (38 * d) + s * 1.1) * 0.65 + Math.sin(y / (17 * d) - s * 1.7) * 0.35)
-        g.drawImage(img, sx, sy + y / k, sw, step / k, dx - amp, y, W + amp * 2, step)
-      }
+      gl.uniform2f(u("res"), W, H); gl.uniform2f(u("img"), img.naturalWidth, img.naturalHeight)
+      gl.uniform2f(u("pos"), Number.isFinite(pos[0]) ? pos[0] : 0.5, Number.isFinite(pos[1]) ? pos[1] : 0.5)
+      gl.uniform1f(u("time"), t / 1000); gl.uniform1f(u("amp"), 2.6 * d); gl.uniform1f(u("d"), d)
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
       raf = requestAnimationFrame(draw)
     }
-    return () => { io.disconnect(); cancelAnimationFrame(raf) }
+    return () => { dead = true; io.disconnect(); cancelAnimationFrame(raf) }
   }, [src])
-  return <canvas ref={ref} className="ds-water" aria-hidden />
+  return <canvas ref={ref} className="ds-water" style={ok ? undefined : { opacity: 0 }} aria-hidden />
 }
 
 // A photo fills its frame. She can move it so the right part shows, once for computers and once for phones.
