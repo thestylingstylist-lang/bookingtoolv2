@@ -11,7 +11,16 @@ export type Menu = { bg: string; ink: string; frost: boolean; over: boolean }
 // How sections come in as people scroll.
 export type Motion = "none" | "slide" | "rise" | "fade"
 export const MOTIONS: { key: Motion; label: string }[] = [{ key: "slide", label: "Slide in" }, { key: "rise", label: "Rise up" }, { key: "fade", label: "Fade in" }, { key: "none", label: "Still" }]
-export type Studio = { vibe: Vibe; sections: Section[]; menu?: Menu; motion?: Motion }
+// Her fonts, from Google Fonts: one for titles, one for everything else. None means the vibe's own.
+export type Fonts = { head?: string; body?: string }
+export const HEAD_FONTS = ["Cormorant Garamond", "Playfair Display", "Bodoni Moda", "DM Serif Display", "Libre Caslon Display", "Italiana", "Marcellus", "Cinzel", "Fraunces", "Gloock", "Josefin Sans", "Syne"]
+export const BODY_FONTS = ["Jost", "Inter", "DM Sans", "Manrope", "Work Sans", "Karla", "Lato", "Montserrat", "Nunito Sans", "EB Garamond", "Lora", "Figtree"]
+export const fontName = (v: unknown) => (typeof v === "string" && /^[A-Za-z0-9 ]{2,40}$/.test(v.trim()) ? v.trim() : undefined)
+export const googleFontsUrl = (f?: Fonts) => {
+  const fam = [...new Set([f?.head, f?.body].filter(Boolean) as string[])]
+  return fam.length ? `https://fonts.googleapis.com/css2?${fam.map((n) => `family=${n.replace(/ /g, "+")}:wght@300;400;500;600`).join("&")}&display=swap` : null
+}
+export type Studio = { vibe: Vibe; sections: Section[]; menu?: Menu; motion?: Motion; fonts?: Fonts }
 export const MENU_DEFAULT: Record<Vibe, Menu> = {
   editorial: { bg: "#F6F3EE", ink: "#22201D", frost: false, over: false },
   cinematic: { bg: "#141312", ink: "#F3EFE8", frost: true, over: true },
@@ -50,7 +59,7 @@ export function defaultStudio(name: string): Studio {
 export function readStudio(page: Record<string, string> | null | undefined, name: string): Studio {
   try {
     const s = JSON.parse(page?.studio ?? "") as Studio
-    if (s && Array.isArray(s.sections) && VIBES.some((v) => v.key === s.vibe)) return { vibe: s.vibe, ...(s.menu ? { menu: cleanMenu(s.menu) } : {}), ...(MOTIONS.some((m) => m.key === s.motion) ? { motion: s.motion } : {}), sections: s.sections.filter((x) => x && x.type in SECTIONS).map((x) => ({ ...x, f: { ...SECTIONS[x.type].start(name), ...(x.f ?? {}) } })) }
+    if (s && Array.isArray(s.sections) && VIBES.some((v) => v.key === s.vibe)) return { vibe: s.vibe, ...(s.menu ? { menu: cleanMenu(s.menu) } : {}), ...(MOTIONS.some((m) => m.key === s.motion) ? { motion: s.motion } : {}), ...(s.fonts ? { fonts: { head: fontName(s.fonts.head), body: fontName(s.fonts.body) } } : {}), sections: s.sections.filter((x) => x && x.type in SECTIONS).map((x) => ({ ...x, f: { ...SECTIONS[x.type].start(name), ...(x.f ?? {}) } })) }
   } catch {}
   return defaultStudio(name)
 }
@@ -67,7 +76,7 @@ export function cleanStudio(raw: unknown, name: string): Studio {
     }
     return { id: String(x.id ?? id()).slice(0, 20), type: x.type, ...(x.hidden ? { hidden: true } : {}), ...(x.c ? { c: { bg: hex(x.c.bg, "#F6F3EE"), ink: hex(x.c.ink, "#22201D") } } : {}), f }
   })
-  return { vibe, sections, ...(s.menu ? { menu: cleanMenu(s.menu) } : {}), ...(MOTIONS.some((m) => m.key === s.motion) ? { motion: s.motion } : {}) }
+  return { vibe, sections, ...(s.menu ? { menu: cleanMenu(s.menu) } : {}), ...(MOTIONS.some((m) => m.key === s.motion) ? { motion: s.motion } : {}), ...(s.fonts ? { fonts: { head: fontName(s.fonts.head), body: fontName(s.fonts.body) } } : {}) }
 }
 
 const hex = (v: unknown, d: string) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d)
