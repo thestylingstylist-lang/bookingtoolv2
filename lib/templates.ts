@@ -30,6 +30,13 @@ export const BUILT_IN: Template[] = [
     services: { kicker: "Sessions", title: "Ways to work together", view: "split" },
     closing: { title: "Let's begin.", button: "Book a session", link: "book" },
   }) },
+  { id: "m-gather", name: "The Gathering", kind: "ministry", studio: build("editorial", ["hero", "words", "split", "quote", "closing"], {
+    hero: { kicker: "Welcome", line: "A place to grow, together.", button: "Join us", link: "members" },
+    words: { kicker: "Who we are", title: "You belong here", body: "Share what your community is about, who it's for, and what members receive." },
+    split: { kicker: "Members", title: "Live sessions, resources and each other", body: "Tell people what happens inside: gatherings, teachings, encouragement.", button: "Become a member", link: "members" },
+    quote: { quote: "This community changed how I show up every week.", by: "A member" },
+    closing: { title: "Come as you are.", button: "Join us", link: "members" },
+  }) },
   { id: "s-shop", name: "The Boutique", kind: "shop", studio: build("editorial", ["hero", "products", "split", "quote", "closing"], {
     hero: { button: "Shop now", link: "shop" },
     closing: { title: "Find something you love.", button: "Visit the shop", link: "shop" },
@@ -54,6 +61,22 @@ export function toTemplate(studio: Studio, storeName: string): Studio {
   }
   return { ...s, sections: s.sections.map((x) => ({ ...x, f: Object.fromEntries(Object.entries(x.f).map(([k, v]) => keep(k, v)).filter((e): e is [string, string] => !!e)) })) }
 }
+
+// What a template needs on the account: services sections need Booking, product sections need Shop,
+// and buttons that go to a part need that part. When an owner upgrades, the templates for it appear on their own.
+const PART_OF: Record<string, string> = { book: "booking", shop: "shop", members: "community" }
+export function needs(t: Studio): string[] {
+  const n = new Set<string>()
+  for (const s of t.sections) {
+    if (s.type === "services") n.add("booking")
+    if (s.type === "products") n.add("shop")
+    const l = s.f.link ?? ""
+    if (PART_OF[l]) n.add(PART_OF[l])
+    if (/^(svc|cat):/.test(l)) n.add("booking")
+  }
+  return [...n]
+}
+export const fits = (t: Studio, parts: string[]) => needs(t).every((p) => parts.includes(p))
 
 // The template, filled in for this owner.
 export function forStore(t: Studio, name: string): Studio {
