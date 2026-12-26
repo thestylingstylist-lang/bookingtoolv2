@@ -98,9 +98,9 @@ export default function BookFlow({ slug, store, svc, days, team, stripeKey }: { 
         {step === "you" && (
           <form className="bk-rise" key="you" onSubmit={go}>
             <h1>Who's coming in?</h1>
-            <label className="f"><span>Your name</span><input required autoComplete="name" value={f.name} onChange={set("name")} /></label>
-            <label className="f"><span>Email</span><input required type="email" autoComplete="email" value={f.email} onChange={set("email")} onBlur={checkPrice} /></label>
-            <label className="f"><span>Phone</span><input type="tel" autoComplete="tel" value={f.phone} onChange={set("phone")} /></label>
+            <label className="f"><span>Your name <i className="req" aria-hidden>*</i></span><input required autoComplete="name" value={f.name} onChange={set("name")} /></label>
+            <label className="f"><span>Email <i className="req" aria-hidden>*</i></span><input required type="email" autoComplete="email" value={f.email} onChange={set("email")} onBlur={checkPrice} /></label>
+            <label className="f"><span>Phone <i className="req" aria-hidden>*</i></span><input required type="tel" autoComplete="tel" pattern="[0-9+()\-. ]{7,}" title="Please add a phone number we can reach you on." value={f.phone} onChange={set("phone")} /></label>
             {friend === null
               ? <button type="button" className="bk-link" onClick={() => setFriend({ name: "", email: "", phone: "" })}>+ I&rsquo;m booking this for someone else</button>
               : (

@@ -49,6 +49,8 @@ export async function book(slug: string, b: BookIn): Promise<{ ok: true; done: s
   if (!store) return { ok: false, error: "This store isn't taking bookings right now." }
   const name = b.name.trim().slice(0, 80), email = b.email.trim().toLowerCase().slice(0, 120), phone = b.phone.trim().slice(0, 40)
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "Please add your name and email." }
+  // She needs a way to reach them about the visit, so a phone number is required to book.
+  if (phone.replace(/\D/g, "").length < 7) return { ok: false, error: "Please add your phone number." }
   const tz = tzOf(store)
   const [menu, team] = await Promise.all([services(store.id), staff(store)])
   const service = menu.find((s) => s.id === b.serviceId)
