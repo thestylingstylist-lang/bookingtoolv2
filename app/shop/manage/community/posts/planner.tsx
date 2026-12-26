@@ -54,7 +54,7 @@ export default function Planner({ slug, name, circle, posts, events }: { slug: s
                   {p.hidden && <em className="rounded-full bg-[#ECE9E4] px-3 py-1 text-[11px] not-italic text-lxink">Hidden</em>}
                 </span>
               </button>
-              {p.media.length > 0 && p.caption && <p className="m-0 mt-2.5 line-clamp-2 text-[13.5px] text-lxink">{p.caption}</p>}
+              {p.media.length > 0 && p.caption && <p className="m-0 mt-2.5 line-clamp-2 whitespace-pre-line text-[13.5px] text-lxink">{p.caption}</p>}
               <p className="m-0 mt-1 text-[12px] text-lxsoft">{p.author} · {p.draft ? "Draft" : nice(p.at)}</p>
               <p className="m-0 mt-1.5 flex gap-3.5 text-[12px] text-lxsoft">
                 <button className="hover:text-lxink" onClick={() => act(() => flagPost(p.id, "pinned", !p.pinned))}>{p.pinned ? "Unpin" : "Pin"}</button>
@@ -201,12 +201,12 @@ function Editor({ slug, name, circle, post, close, saved }: { slug: string; name
                       {media.length > 1 && <div className="absolute inset-x-0 top-3 flex justify-center gap-1">{media.map((_, i) => <i key={i} className={"h-1.5 w-1.5 rounded-full " + (i === slide ? "bg-white" : "bg-white/45")} />)}</div>}
                       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-4 pb-4 pt-12 text-white">
                         <span className="flex items-center gap-2 text-[12.5px]"><span className="grid h-6 w-6 place-items-center rounded-full bg-white/90 font-lux text-[13px] text-lxink">{name[0]}</span>{name}<span className="text-[9px] tracking-[.2em] opacity-75">HOST</span></span>
-                        {caption && <p className="m-0 mt-2 line-clamp-3 font-lux text-[16px] leading-snug">{caption}</p>}
+                        {caption && <p className="m-0 mt-2 line-clamp-3 whitespace-pre-line font-lux text-[16px] leading-snug">{caption}</p>}
                       </div>
                     </>
                   ) : (
                     <>
-                      <p className="m-0 line-clamp-[9] font-lux text-[20px] italic leading-snug text-lxink">{caption || "Your words will appear here."}</p>
+                      <p className="m-0 line-clamp-[9] whitespace-pre-line font-lux text-[20px] italic leading-snug text-lxink">{caption || "Your words will appear here."}</p>
                       <span className="flex items-center gap-2 text-[12.5px] text-lxink"><span className="grid h-6 w-6 place-items-center rounded-full bg-lxink font-lux text-[13px] text-white">{name[0]}</span>{name}</span>
                     </>
                   )}
