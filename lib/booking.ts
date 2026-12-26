@@ -149,3 +149,12 @@ export function broughtIn(c: Pick<Client, "id">, all: Client[], appts: Appointme
   const theirs = all.filter((x) => x.referred_by === c.id)
   return { count: theirs.length, value: theirs.reduce((n, x) => n + statsFor(x, appts, store).spent, 0), people: theirs }
 }
+
+export type Supply = { id: string; store_id: string; name: string; category: string | null; count: number; low_at: number; cost_cents: number | null }
+export type SupplyBuy = { id: string; supply_id: string | null; name: string; qty: number; total_cents: number; bought_at: string }
+export async function supplyBuys(storeId: string): Promise<SupplyBuy[]> {
+  try { return ((await db().from("store_supply_buys").select("*").eq("store_id", storeId).order("bought_at", { ascending: false }).limit(2000)).data as SupplyBuy[] | null) ?? [] } catch { return [] }
+}
+export async function supplies(storeId: string): Promise<Supply[]> {
+  try { return ((await db().from("store_supplies").select("*").eq("store_id", storeId).order("name")).data as Supply[] | null) ?? [] } catch { return [] }
+}

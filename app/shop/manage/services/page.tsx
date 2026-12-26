@@ -4,9 +4,9 @@ import Link from "next/link"
 import { ownerStore } from "../owner"
 import Frame, { panel, hint, btn } from "../frame"
 import { bookingTabs } from "../tabs"
-import { services, plans, loyaltyOf, mins, CATEGORIES, type Service } from "@/lib/booking"
-import { storeProducts, usd, lowAt } from "@/lib/store"
-import { saveService, deleteService, savePlan, deletePlan, saveLoyalty } from "../booking/actions"
+import { services, plans, supplies, supplyBuys, loyaltyOf, mins, CATEGORIES, type Service } from "@/lib/booking"
+import { storeProducts, usd, lowAt, storeParts } from "@/lib/store"
+import { saveService, deleteService, savePlan, deletePlan, saveLoyalty, saveSupply, bumpSupply, deleteSupply, restock } from "../booking/actions"
 import SaveButton from "@/app/save-button"
 
 export const dynamic = "force-dynamic"
@@ -18,20 +18,24 @@ const EVERY: Record<string, string> = { week: "a week", month: "a month", "3mont
 export default async function Services({ searchParams }: { searchParams: Promise<{ c?: string; v?: string; edit?: string }> }) {
   const store = await ownerStore()
   const q = await searchParams
-  const [all, allPlans, products] = await Promise.all([services(store.id, true), plans(store.id, true), storeProducts(store.id, true)])
+  const shop = storeParts(store.page).includes("shop")
+  const [all, allPlans, products, kit] = await Promise.all([services(store.id, true), plans(store.id, true), shop ? storeProducts(store.id, true) : Promise.resolve([]), supplies(store.id)])
+  const buys = q.v === "supplies" ? await supplyBuys(store.id) : []
+  const monthAgo = Date.now() - 30 * 86400000
   const cats = [...new Set(all.map((s) => s.category))]
-  const view = q.v === "plans" ? "plans" : q.v === "vip" ? "vip" : "menu"
+  const view = q.v === "plans" ? "plans" : q.v === "vip" ? "vip" : q.v === "supplies" ? "supplies" : "menu"
   const cat = view === "menu" ? (q.c && cats.includes(q.c) ? q.c : cats[0]) : undefined
   const shown = all.filter((s) => s.category === cat)
   const editing = q.edit === "new" ? null : all.find((s) => s.id === q.edit) ?? allPlans.find((p) => p.id === q.edit)
-  const low = products.filter((p) => p.stock != null && p.stock <= lowAt(p))
+  const low = [...kit.filter((k) => k.count <= k.low_at).map((k) => ({ id: k.id, title: k.name, category: k.category ?? "Supplies", stock: k.count })), ...products.filter((p) => p.stock != null && p.stock <= lowAt(p)).map((p) => ({ id: p.id, title: p.title, category: p.category ?? "For sale", stock: p.stock as number }))]
   const L = loyaltyOf(store)
   const pills = [
     ...cats.map((c) => ({ href: `?c=${encodeURIComponent(c)}`, label: c, on: view === "menu" && c === cat, count: all.filter((s) => s.category === c && s.active).length })),
     { href: "?v=plans", label: "Plans", on: view === "plans" },
     { href: "?v=vip", label: "VIP & regulars", on: view === "vip" },
+    { href: "?v=supplies", label: "Inventory", on: view === "supplies", count: kit.filter((k) => k.count <= k.low_at).length || undefined, tone: "peach" as const },
   ]
-  const action = view === "plans"
+  const action = view === "supplies" ? <Link href="?v=supplies&edit=new" className={btn}>+ Add an item</Link> : view === "plans"
     ? <Link href="?v=plans&edit=new" className={btn}>+ New plan</Link>
     : <Link href={`?${cat ? `c=${encodeURIComponent(cat)}&` : ""}edit=new`} className={btn}>+ New service</Link>
 
@@ -147,6 +151,48 @@ export default async function Services({ searchParams }: { searchParams: Promise
             </>
           )}
 
+          {view === "supplies" && (
+            <>
+              {(q.edit === "new" || kit.some((k) => k.id === q.edit)) && (() => {
+                const k = kit.find((x) => x.id === q.edit)
+                return (
+                  <form action={saveSupply.bind(null, k?.id ?? null)} className={panel + " grid gap-4 py-6 sm:grid-cols-4"}>
+                    <label className={lab + " sm:col-span-2"}>What it is<input name="name" required defaultValue={k?.name ?? ""} placeholder="Lash glue" className={field} /></label>
+                    <label className={lab}>Kind<input name="category" defaultValue={k?.category ?? ""} placeholder="Lash supplies" className={field} /></label>
+                    <label className={lab}>How many you have<input name="count" type="number" min={0} defaultValue={k?.count ?? 0} className={field} /></label>
+                    <label className={lab}>Tell me when it's down to<input name="low_at" type="number" min={0} defaultValue={k?.low_at ?? 2} className={field} /></label>
+                    <label className={lab}>What one costs you<input name="cost" inputMode="decimal" defaultValue={k?.cost_cents != null ? (k.cost_cents / 100).toString() : ""} placeholder="$12" className={field} /></label>
+                    <div className="flex items-end gap-4 sm:col-span-2"><SaveButton className={btn}>{k ? "Save" : "Add"}</SaveButton><Link href="?v=supplies" className="text-[13px] text-lxsoft">Cancel</Link></div>
+                  </form>
+                )
+              })()}
+              <section className={panel + " py-2"}>
+                {kit.length === 0 && <div className="py-10 text-center"><p className="m-0 font-lux text-[24px] text-lxink">What you use on clients.</p><p className={hint + " mt-2"}>Glue, pads, towels, colour. Keep a count and what each one costs. You'll see what's running low before you run out, and what you spend adds up as your expenses. These aren't for sale.</p></div>}
+                {kit.map((k) => (
+                  <div key={k.id} className="flex flex-wrap items-center gap-4 border-b border-[#EEEBE6] py-4 last:border-0">
+                    <div className="min-w-0 flex-1"><p className="m-0 text-[15.5px] text-lxink">{k.name}</p><p className="m-0 text-[12.5px] text-lxsoft">{[k.category, k.cost_cents != null ? `${usd(k.cost_cents)} each` : null].filter(Boolean).join(" · ")}</p></div>
+                    <div className="flex items-center gap-2">
+                      <form action={bumpSupply.bind(null, k.id, -1)}><button aria-label="One less" className="grid h-8 w-8 place-items-center rounded-full border border-[#CFCAC2] text-lxink">−</button></form>
+                      <span className={"w-12 text-center font-lux text-[22px] " + (k.count <= k.low_at ? "text-[#B4553D]" : "text-lxink")}>{k.count}</span>
+                      <form action={bumpSupply.bind(null, k.id, 1)}><button aria-label="One more" className="grid h-8 w-8 place-items-center rounded-full border border-[#CFCAC2] text-lxink">+</button></form>
+                    </div>
+                    <form action={restock.bind(null, k.id)} className="flex items-center gap-2 text-[12.5px]">
+                      <input name="qty" type="number" min={1} defaultValue={1} aria-label="How many" className="w-14 rounded-[10px] border border-[#E3DFD9] px-2 py-1.5" />
+                      <input name="paid" inputMode="decimal" placeholder={k.cost_cents != null ? usd(k.cost_cents) : "Paid"} aria-label="What you paid in total" className="w-20 rounded-[10px] border border-[#E3DFD9] px-2 py-1.5" />
+                      <button className="rounded-full border border-lxink px-3 py-1.5 text-lxink">Restock</button>
+                    </form>
+                    <div className="flex gap-3 text-[12.5px]"><Link href={`?v=supplies&edit=${k.id}`} className="text-lxink underline-offset-4 hover:underline">Edit</Link><form action={deleteSupply.bind(null, k.id)}><button className="text-lxsoft hover:text-lxink">Delete</button></form></div>
+                  </div>
+                ))}
+              </section>
+              <section className={panel + " grid gap-6 py-6 sm:grid-cols-3"}>
+                <div><p className="m-0 font-lux text-[30px] leading-none text-lxink">{usd(buys.filter((b) => new Date(b.bought_at).getTime() >= monthAgo).reduce((n, b) => n + b.total_cents, 0))}</p><p className="m-0 mt-1 text-[12px] text-lxsoft">Spent on inventory, last 30 days</p></div>
+                <div><p className="m-0 font-lux text-[30px] leading-none text-lxink">{usd(kit.reduce((n, k) => n + (k.cost_cents ?? 0) * k.count, 0))}</p><p className="m-0 mt-1 text-[12px] text-lxsoft">Worth what's on your shelf</p></div>
+                <div className="grid content-start gap-1">{buys.slice(0, 4).map((b) => <p key={b.id} className="m-0 flex justify-between text-[12.5px] text-lxink"><span>{b.qty} × {b.name}</span><span>{usd(b.total_cents)}</span></p>)}{buys.length === 0 && <p className={hint}>Restocks show here.</p>}</div>
+              </section>
+            </>
+          )}
+
           {view === "vip" && (
             <form action={saveLoyalty} className={panel + " grid gap-5 py-7"}>
               <div>
@@ -175,14 +221,14 @@ export default async function Services({ searchParams }: { searchParams: Promise
           </div>
           <div className={panel + " py-6"}>
             <div className="flex items-center justify-between"><p className="m-0 font-lux text-[22px] text-lxink">Running low</p>{low.length > 0 && <span className="rounded-full bg-[#F8D2BE] px-2.5 py-0.5 text-[11.5px] text-lxink">{low.length}</span>}</div>
-            {low.length === 0 && <p className={hint + " mt-3"}>Nothing's running low. Products you keep count of show up here when they get close to out.</p>}
+            {low.length === 0 && <p className={hint + " mt-3"}>Nothing's running low. Supplies you keep count of show up here when they get close to out.</p>}
             {low.slice(0, 6).map((p) => (
               <div key={p.id} className="mt-4 flex items-center justify-between gap-3 border-t border-[#EEEBE6] pt-4">
                 <div className="min-w-0"><p className="m-0 truncate text-[14px] text-lxink">{p.title}</p>{p.category && <p className="m-0 text-[12px] text-lxsoft">{p.category}</p>}</div>
                 <span className="shrink-0 text-[12.5px] text-[#B4553D]">{p.stock} left</span>
               </div>
             ))}
-            <Link href="/shop/manage/products" className="mt-5 inline-block text-[12.5px] text-lxsoft underline-offset-4 hover:text-lxink hover:underline">Your products</Link>
+            <Link href="?v=supplies" className="mt-5 inline-block text-[12.5px] text-lxsoft underline-offset-4 hover:text-lxink hover:underline">Your inventory</Link>
           </div>
         </aside>
       </div>

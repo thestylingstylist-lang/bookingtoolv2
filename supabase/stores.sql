@@ -256,3 +256,26 @@ alter table store_clients add column if not exists tier text;
 alter table store_clients add column if not exists photo_url text;
 alter table store_clients add column if not exists referred_by uuid references store_clients(id) on delete set null;
 alter table store_appointments add column if not exists booked_by uuid references store_clients(id) on delete set null;
+-- Salon supplies she uses (not for sale), counted inside Booking.
+create table if not exists store_supplies (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references stores(id) on delete cascade,
+  name text not null,
+  category text,
+  count int not null default 0,
+  low_at int not null default 2,
+  created_at timestamptz not null default now()
+);
+alter table store_supplies enable row level security;
+alter table store_supplies add column if not exists cost_cents int;
+-- Each time she restocks: how many and what she paid, so her expenses add up on their own.
+create table if not exists store_supply_buys (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references stores(id) on delete cascade,
+  supply_id uuid references store_supplies(id) on delete set null,
+  name text not null,
+  qty int not null default 1,
+  total_cents int not null default 0,
+  bought_at timestamptz not null default now()
+);
+alter table store_supply_buys enable row level security;

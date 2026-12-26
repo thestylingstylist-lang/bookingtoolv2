@@ -195,3 +195,43 @@ export async function saveClientCard(clientId: string | null, form: FormData) {
   refresh()
   redirect(id ? `/shop/manage/clients?c=${id}` : "/shop/manage/clients")
 }
+
+// ── Supplies: what she uses on clients, counted so she reorders in time ──
+export async function saveSupply(id: string | null, form: FormData) {
+  const store = await ownerStore()
+  const row = { store_id: store.id, name: S(form, "name", 80), category: S(form, "category", 40) || null, count: Math.max(0, parseInt(S(form, "count")) || 0), low_at: Math.max(0, parseInt(S(form, "low_at")) || 2), cost_cents: maybeCents(S(form, "cost")) }
+  if (!row.name) return
+  const db = createAdminClient()
+  if (id) await db.from("store_supplies").update(row).eq("id", id).eq("store_id", store.id)
+  else await db.from("store_supplies").insert(row)
+  refresh()
+  redirect("/shop/manage/services?v=supplies")
+}
+export async function bumpSupply(id: string, by: number) {
+  const store = await ownerStore()
+  const db = createAdminClient()
+  const { data } = await db.from("store_supplies").select("count").eq("id", id).eq("store_id", store.id).maybeSingle()
+  if (data) await db.from("store_supplies").update({ count: Math.max(0, (data.count ?? 0) + by) }).eq("id", id).eq("store_id", store.id)
+  refresh()
+  redirect("/shop/manage/services?v=supplies")
+}
+export async function deleteSupply(id: string) {
+  const store = await ownerStore()
+  await createAdminClient().from("store_supplies").delete().eq("id", id).eq("store_id", store.id)
+  refresh()
+  redirect("/shop/manage/services?v=supplies")
+}
+
+// Restock: adds to the count and records what she paid, as an expense.
+export async function restock(id: string, form: FormData) {
+  const store = await ownerStore()
+  const db = createAdminClient()
+  const { data: k } = await db.from("store_supplies").select("*").eq("id", id).eq("store_id", store.id).maybeSingle()
+  if (!k) return
+  const qty = Math.max(1, Math.min(10000, parseInt(S(form, "qty")) || 1))
+  const total = S(form, "paid") ? cents(S(form, "paid")) : (k.cost_cents ?? 0) * qty
+  await db.from("store_supplies").update({ count: (k.count ?? 0) + qty, ...(total && qty ? { cost_cents: Math.round(total / qty) } : {}) }).eq("id", id)
+  await db.from("store_supply_buys").insert({ store_id: store.id, supply_id: id, name: k.name, qty, total_cents: total })
+  refresh()
+  redirect("/shop/manage/services?v=supplies")
+}

@@ -5,7 +5,7 @@ import { formatInTimeZone } from "date-fns-tz"
 import { ownerStore } from "../owner"
 import Frame, { panel, hint } from "../frame"
 import { bookingTabs } from "../tabs"
-import { staff, clients, allAppointments, statsFor, broughtIn, tzOf, initials, STAFF_TONES, type Appointment } from "@/lib/booking"
+import { staff, clients, allAppointments, statsFor, broughtIn, supplyBuys, tzOf, initials, STAFF_TONES, type Appointment } from "@/lib/booking"
 import { usd } from "@/lib/store"
 
 export const dynamic = "force-dynamic"
@@ -16,7 +16,7 @@ export default async function Insights({ searchParams }: { searchParams: Promise
   const store = await ownerStore()
   const tz = tzOf(store)
   const r = (await searchParams).r === "7" ? 7 : (await searchParams).r === "365" ? 365 : 30
-  const [team, people, appts] = await Promise.all([staff(store, true), clients(store.id), allAppointments(store.id)])
+  const [team, people, appts, buys] = await Promise.all([staff(store, true), clients(store.id), allAppointments(store.id), supplyBuys(store.id)])
   const now = Date.now()
   const DAY = 86400000
   const inRange = (a: Appointment, from: number, to: number) => { const t = new Date(a.starts_at).getTime(); return t >= from && t < to && a.status !== "cancelled" && a.status !== "pending" }
@@ -32,6 +32,7 @@ export default async function Insights({ searchParams }: { searchParams: Promise
     { k: "Appointments", v: String(cur.filter((a) => a.status !== "no_show").length), d: delta(cur.length, prev.length) },
     { k: "Average visit", v: usd(avg(cur)), d: delta(avg(cur), avg(prev)) },
   ]
+  const spent = buys.filter((b) => new Date(b.bought_at).getTime() >= now - r * DAY).reduce((n, b) => n + b.total_cents, 0)
   // Bars: by day for 7 and 30 days, by month for 12 months.
   const buckets = r === 365
     ? Array.from({ length: 12 }, (_, i) => { const d = new Date(now); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 11 + i); const k = formatInTimeZone(d, tz, "yyyy-MM"); return { k, label: formatInTimeZone(d, tz, "MMM"), v: sum(cur.filter((a) => formatInTimeZone(new Date(a.starts_at), tz, "yyyy-MM") === k)) } })
@@ -128,8 +129,8 @@ export default async function Insights({ searchParams }: { searchParams: Promise
         </section>
       </div>
 
-      <section className={panel + " grid gap-6 py-7 sm:grid-cols-5"}>
-        {[["New clients", newClients], ["Came back more than once", returning], ["VIPs", tiers.VIP], ["Regulars", tiers.Regular], ["No shows", cur.filter((a) => a.status === "no_show").length]].map(([k, v]) => (
+      <section className={panel + " grid gap-6 py-7 sm:grid-cols-4 xl:grid-cols-7"}>
+        {[["Spent on inventory", usd(spent)], ["Kept after inventory", usd(sum(cur) - spent)], ["New clients", newClients], ["Came back more than once", returning], ["VIPs", tiers.VIP], ["Regulars", tiers.Regular], ["No shows", cur.filter((a) => a.status === "no_show").length]].map(([k, v]) => (
           <div key={k as string}><p className="m-0 font-lux text-[32px] leading-none text-lxink">{v}</p><p className="m-0 mt-1 text-[12px] text-lxsoft">{k}</p></div>
         ))}
       </section>
