@@ -1,6 +1,6 @@
-// Marvberry home page (marvberry.com): v4, the approved hero and the storyboard frames. v3 is in ./home-v3.
+// Marvberry home page (marvberry.com): v5, the SaaS layout. v4 (the storyboard) is in ./home-v4.
 import type { Metadata } from "next"
-import HomeV4 from "./home-v4/home-v4"
+import HomeV5 from "./home-v5/home-v5"
 import SiteTracker from "./site-tracker"
 import Clarity from "./clarity"
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <>
-      <HomeV4 />
+      <HomeV5 />
       <SiteTracker />
       <Clarity />
     </>
