@@ -292,3 +292,6 @@ create table if not exists studio_templates (
   created_at timestamptz not null default now()
 );
 alter table studio_templates enable row level security;
+
+-- How a words-only community post is set: editorial, statement, ink, sand or frame.
+alter table store_posts add column if not exists look text;

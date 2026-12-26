@@ -8,7 +8,7 @@ import { memberCookie, readToken, OWNER_COOKIE, ownerFromCookie, ownedBy, storeM
 export type Who = { email: string; name: string; isOwner: boolean; role: string | null; tags: string[] }
 export type Post = {
   id: string; author: { email: string; name: string; isOwner: boolean; role: string | null; tags: string[] }
-  caption: string | null; media: { url: string; type: "image" | "video" }[]; created_at: string; pinned?: boolean
+  caption: string | null; look?: string | null; media: { url: string; type: "image" | "video" }[]; created_at: string; pinned?: boolean
   likes: number; liked: boolean; saved: boolean; comments: { id: string; name: string; body: string }[]; commentCount: number
 }
 
@@ -69,7 +69,7 @@ export async function feed(store: Store, who: Who, since?: string): Promise<Post
     const l = (likes.data ?? []).filter((x) => x.post_id === p.id)
     const c = (comments.data ?? []).filter((x) => x.post_id === p.id)
     return {
-      id: p.id, author: author(p.author_email), caption: p.caption, media: p.media ?? [], created_at: p.publish_at ?? p.created_at, pinned: !!p.pinned,
+      id: p.id, author: author(p.author_email), caption: p.caption, look: p.look ?? null, media: p.media ?? [], created_at: p.publish_at ?? p.created_at, pinned: !!p.pinned,
       likes: l.length, liked: l.some((x) => x.email === who.email), saved: (saves.data ?? []).some((x) => x.post_id === p.id),
       comments: c.slice(-3).map((x) => ({ id: x.id, name: author(x.email).name, body: x.body })), commentCount: c.length,
     }

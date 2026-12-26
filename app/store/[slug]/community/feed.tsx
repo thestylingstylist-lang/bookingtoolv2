@@ -1,4 +1,5 @@
 "use client"
+import WordsCard from "./words-card"
 import type React from "react"
 
 import { useRef, useState, useTransition } from "react"
@@ -160,8 +161,7 @@ function PostCard({ slug, p, me, comments = true }: { slug: string; p: Post; me:
           </>
         ) : (
           <>
-            <p className="serif fd-quote">{p.caption}</p>
-            {who}
+            <WordsCard text={p.caption ?? ""} foot={who} look={p.look} />
           </>
         )}
         {(me.isOwner || me.email === p.author.email) && <button className="fd-del" onClick={() => confirm("Delete this post?") && start(async () => { await deletePost(slug, p.id); router.refresh() })} aria-label="Delete post">&times;</button>}
@@ -194,7 +194,7 @@ const FD_CSS = String.raw`
 .cm-av{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#22201D;color:#FBFCF9;font:400 15px "Cormorant Garamond",Georgia,serif}
 .fd-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 22px;align-items:start}
 .fd-card{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:4/5;background:#1F1A14}
-.fd-card.words{background:#EFE7DD;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;padding:12%;text-align:center}
+.fd-card.words{background:#FBF9F5;border:1px solid #E3DFD9}
 .fd-quote{margin:0;font-style:italic;font-size:clamp(20px,1.8vw,26px);line-height:1.3;color:var(--ink);white-space:pre-line;display:-webkit-box;-webkit-line-clamp:9;-webkit-box-orient:vertical;overflow:hidden}
 .fd-track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .fd-track::-webkit-scrollbar{display:none}
