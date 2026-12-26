@@ -5,36 +5,37 @@ import "@fontsource/instrument-serif/400-italic.css"
 import { GeistSans } from "geist/font/sans"
 import MessagesDock from "./messages-dock"
 
+const TITLE = "Marvberry | Your website, booking, shop and community in one place"
 const DESCRIPTION =
-  "Clients book themselves, sign without the chase, and always know what's next. Made for solo real estate agents. 14-day trial, no card needed."
+  "Marvberry is an e-commerce platform for small business owners who want their website, booking, shop and community in one beautiful place."
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://marvberry.com"),
   title: {
-    default: "Marvberry · The Real Estate Agent\u2019s Client Experience Assistant",
+    default: TITLE,
     template: "%s · Marvberry",
   },
   description: DESCRIPTION,
   applicationName: "Marvberry",
   keywords: [
-    "real estate agent booking page",
-    "real estate agent client portal",
-    "real estate agent e-signature",
-    "real estate client management",
-    "real estate agent scheduling",
-    "buyer document checklist",
+    "website for small business",
+    "online booking for small business",
+    "online shop builder",
+    "membership community platform",
+    "website builder with booking",
+    "e-commerce platform for small business",
   ],
   openGraph: {
     type: "website",
     siteName: "Marvberry",
     url: "https://marvberry.com",
-    title: "Marvberry · The Real Estate Agent\u2019s Client Experience Assistant",
+    title: TITLE,
     description: DESCRIPTION,
     locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Marvberry · The Real Estate Agent\u2019s Client Experience Assistant",
+    title: TITLE,
     description: DESCRIPTION,
   },
   alternates: { canonical: "/" },

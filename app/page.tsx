@@ -5,8 +5,8 @@ import SiteTracker from "./site-tracker"
 import Clarity from "./clarity"
 
 export const metadata: Metadata = {
-  title: { absolute: "Marvberry — House of Marvberry" },
-  description: "Custom systems that run your luxury real estate business, so your mind stays with the client in front of you.",
+  title: { absolute: "Marvberry | Your website, booking, shop and community in one place" },
+  description: "Marvberry is an e-commerce platform for small business owners who want their website, booking, shop and community in one beautiful place.",
 }
 
 export default function Home() {
