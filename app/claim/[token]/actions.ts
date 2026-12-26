@@ -37,6 +37,6 @@ export async function claimGift(token: string, _prev: ClaimGiftState | null, for
 
   const supabase = await createClient()
   const { error: signInErr } = await supabase.auth.signInWithPassword({ email, password })
-  if (signInErr) redirect("/login")
+  if (signInErr) redirect("/agents")
   redirect("/my-card?new=1")
 }

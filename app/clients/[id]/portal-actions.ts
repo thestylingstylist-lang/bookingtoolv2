@@ -16,7 +16,7 @@ export async function sendPortalLink(formData: FormData): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const clientId = String(formData.get("clientId") ?? "")
   if (!clientId) redirect("/clients")

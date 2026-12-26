@@ -11,6 +11,6 @@ export const maxDuration = 300
 export default async function Page() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect("/login?next=/diana-check")
+  if (!user) redirect("/agents?next=/diana-check")
   return <Runner titles={SCENARIOS.map((s) => s.title)} />
 }

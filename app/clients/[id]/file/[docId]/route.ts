@@ -13,7 +13,7 @@ export async function GET(
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) return NextResponse.redirect(new URL("/login", request.url))
+  if (!user) return NextResponse.redirect(new URL("/agents", request.url))
 
   const { data: doc } = await supabase
     .from("collected_docs")

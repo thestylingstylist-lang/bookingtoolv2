@@ -136,6 +136,6 @@ export async function claimSignature(_prev: SignatureClaim | null, formData: For
 
   const supabase = await createClient()
   const { error: signInErr } = await supabase.auth.signInWithPassword({ email, password })
-  if (signInErr) redirect("/login")
+  if (signInErr) redirect("/agents")
   redirect("/my-card?new=1")
 }

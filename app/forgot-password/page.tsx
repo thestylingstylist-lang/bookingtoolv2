@@ -28,7 +28,7 @@ export default async function ForgotPasswordPage({
       <ForgotForm />
       <p className="mt-6 text-center text-sm text-lxink/60">
         Remembered it?{" "}
-        <Link href="/login" className="font-medium text-lxink hover:underline">
+        <Link href="/agents" className="font-medium text-lxink hover:underline">
           Sign in
         </Link>
       </p>

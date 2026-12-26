@@ -117,7 +117,7 @@ export async function signUp(
   const { error: signInErr } = await supabase.auth.signInWithPassword({ email, password })
   if (signInErr) {
     // Account exists; just send them to sign in manually.
-    redirect("/login")
+    redirect("/agents")
   }
 
   // Next: one offer to have it all set up for them, then the setup call.

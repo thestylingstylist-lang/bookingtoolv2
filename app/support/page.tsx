@@ -13,12 +13,12 @@ export default async function SupportPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
   if (isAdminEmail(user.email)) redirect("/admin/messages")
 
   const { data: agentData } = await supabase.from("agents").select(AGENT_SELECT).eq("id", user.id).maybeSingle()
   const agent = agentData as AgentRow | null
-  if (!agent) redirect("/login")
+  if (!agent) redirect("/agents")
 
   const admin = createAdminClient()
   const { data } = await admin

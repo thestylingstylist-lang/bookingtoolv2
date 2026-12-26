@@ -12,7 +12,7 @@ export async function addClient(formData: FormData): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const firstName = String(formData.get("firstName") ?? "").trim()
   const lastName = String(formData.get("lastName") ?? "").trim()
@@ -49,7 +49,7 @@ export async function addClientFromBooking(formData: FormData): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const bookingId = String(formData.get("bookingId") ?? "").trim()
   if (!bookingId) redirect("/bookings?error=add")
@@ -94,7 +94,7 @@ export async function updateClient(formData: FormData): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const id = String(formData.get("id") ?? "").trim()
   const returnTo = String(formData.get("returnTo") ?? "").trim()
@@ -142,7 +142,7 @@ export async function deleteClient(formData: FormData): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const id = String(formData.get("id") ?? "").trim()
   if (!id) redirect("/clients?error=delete")
@@ -184,7 +184,7 @@ export async function deleteBooking(formData: FormData): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const id = String(formData.get("id") ?? "").trim()
   if (!id) redirect("/bookings?error=delete")

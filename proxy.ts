@@ -74,7 +74,7 @@ export async function proxy(request: NextRequest) {
     path.startsWith("/admin") ||
     path.startsWith("/support")
   if (!user && guarded && path !== "/admin/google") {
-    return NextResponse.redirect(new URL(path.startsWith("/admin") ? "/team" : "/login", request.url))
+    return NextResponse.redirect(new URL(path.startsWith("/admin") ? "/team" : "/agents", request.url))
   }
 
   // Trial over and not paid: the app waits on the billing page.
@@ -119,7 +119,7 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(new URL("/billing", request.url))
     }
   }
-  if (user && (path === "/login" || path === "/signup" || path === "/team" || path === "/card")) {
+  if (user && (path === "/agents" || path === "/signup" || path === "/team" || path === "/card")) {
     return NextResponse.redirect(new URL(admin ? "/admin" : "/dashboard", request.url))
   }
 
@@ -140,7 +140,7 @@ export const config = {
     "/billing/:path*",
     "/admin/:path*",
     "/support/:path*",
-    "/login",
+    "/agents",
     "/signup",
     "/card",
     "/team",

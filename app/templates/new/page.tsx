@@ -13,7 +13,7 @@ export default async function NewTemplatePage() {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const { data: agentData } = await supabase
     .from("agents")
@@ -21,7 +21,7 @@ export default async function NewTemplatePage() {
     .eq("id", user.id)
     .maybeSingle()
   const agent = agentData as AgentRow | null
-  if (!agent) redirect("/login")
+  if (!agent) redirect("/agents")
 
   return (
     <AppShell agent={agent}>

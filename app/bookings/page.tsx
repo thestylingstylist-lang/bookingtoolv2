@@ -31,7 +31,7 @@ export default async function BookingsPage({
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const { data: agentData } = await supabase
     .from("agents")
@@ -39,7 +39,7 @@ export default async function BookingsPage({
     .eq("id", user.id)
     .maybeSingle()
   const agent = agentData as AgentRow | null
-  if (!agent) redirect("/login")
+  if (!agent) redirect("/agents")
 
   const { data, error } = await supabase
     .from("bookings")

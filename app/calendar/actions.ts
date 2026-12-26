@@ -13,7 +13,7 @@ export async function addEvent(formData: FormData): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const kind = toKind(formData.get("kind"))
   const date = String(formData.get("date") ?? "")
@@ -55,7 +55,7 @@ export async function holdTime(formData: FormData): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const from = new Date(String(formData.get("from") ?? ""))
   const until = new Date(String(formData.get("until") ?? ""))
@@ -82,7 +82,7 @@ export async function deleteEvent(formData: FormData): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const id = String(formData.get("id") ?? "").trim()
   if (id) await supabase.from("events").delete().eq("id", id).eq("agent_id", user.id)

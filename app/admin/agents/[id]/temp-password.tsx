@@ -11,7 +11,7 @@ export default function TempPassword({ agentId, email }: { agentId: string; emai
     <div className="mt-3 rounded-xl bg-[#16151a]/[0.04] px-3 py-2.5">
       <p className="text-sm font-medium text-[#16151a]">Temporary password</p>
       <p className="text-xs text-[#16151a]/50">
-        No email needed. Give it to them, they sign in at marvberry.com/login, then choose their own password.
+        No email needed. Give it to them, they sign in at marvberry.com/agents, then choose their own password.
       </p>
       {state?.password ? (
         <div className="mt-2 space-y-1.5">

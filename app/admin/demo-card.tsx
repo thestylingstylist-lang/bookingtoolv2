@@ -32,7 +32,7 @@ export default function DemoCard() {
           <p className="font-medium">{state.message}</p>
           {state.ok && (
             <div className="mt-2 grid gap-1">
-              <p>Log in at marvberry.com/login</p>
+              <p>Log in at marvberry.com/agents</p>
               <p>Email: <code className="select-all">demo@marvberry.com</code></p>
               <p>Password: <code className="select-all font-semibold">{state.password}</code> <span className="text-[#16151a]/50">(save it now, it won&rsquo;t show again)</span></p>
               <p>Booking page: <a className="underline" href={`/book/${state.slug}`} target="_blank" rel="noreferrer">marvberry.com/book/{state.slug}</a></p>

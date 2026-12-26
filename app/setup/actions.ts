@@ -19,7 +19,7 @@ export async function buySetup() {
     .select("id, full_name, business_name, stripe_customer_id")
     .eq("id", user.id)
     .maybeSingle()
-  if (!agent) redirect("/login")
+  if (!agent) redirect("/agents")
 
   const s = stripe()
   let customer = agent.stripe_customer_id as string | null
