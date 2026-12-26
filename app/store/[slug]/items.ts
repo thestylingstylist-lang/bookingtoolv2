@@ -17,6 +17,7 @@ export function toItem(p: StoreProduct): ShopItem {
     image: p.image_url, external_url: p.external_url, access: p.access ?? "paid",
     collection: p.collection ?? null,
     category: p.category ?? null,
+    ...(p.stock === 0 && !optionsOf(p).length ? { out: true } : {}),
     ...(optionsOf(p).length ? { options: optionsOf(p).map((o) => ({ ...o, price: usd(o.cents) })) } : {}),
   }
 }

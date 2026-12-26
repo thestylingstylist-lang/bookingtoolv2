@@ -1,5 +1,6 @@
 "use server"
 
+import { catchUpStock } from "@/lib/stock"
 import { headers } from "next/headers"
 import { stripe } from "@/lib/stripe"
 import { sendEmail } from "@/lib/email"
@@ -17,6 +18,8 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
   const store = await storeBySlug(slug)
   if (!store) return { ok: false, error: "This store isn't available." }
   if (!store.stripe_account_id) return { ok: false, error: "Checkout opens soon. Please check back shortly." }
+  // Count any recent sales first, so the stock below is current.
+  await catchUpStock(store)
   const listed = await storeProducts(store.id)
   // A picked size or colour comes in as "<product id>~<number>".
   const picks = new Map<string, number[]>()
@@ -32,6 +35,13 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
   const rec = membership.length ? BILLING[billingOf(membership[0])].rec : null
   // Only orders with something she mails ask for a shipping address. Downloads and memberships never do.
   const ship = items.some((p) => p.stock != null || (p.variants?.length ?? 0) > 0)
+  // Never sell what she doesn't have.
+  for (const p of items) {
+    if (ids.includes(p.id) && p.stock != null && p.stock <= 0 && !(p.variants?.length)) return { ok: false, error: `Sorry, ${p.title} just sold out.` }
+    for (const n of picks.get(p.id) ?? []) if (optionsOf(p)[n]?.out) return { ok: false, error: `Sorry, ${p.title} · ${optionsOf(p)[n].name} just sold out.` }
+  }
+  // What this order takes from stock, counted once it's paid.
+  const stockTake = items.flatMap((p) => [...(ids.includes(p.id) && p.stock != null ? [p.id] : []), ...(picks.get(p.id) ?? []).filter((n) => p.variants?.[n]?.stock != null).map((n) => `${p.id}~${n}`)]).join(",").slice(0, 490)
   try {
     const line_items: { price?: string; price_data?: { currency: string; unit_amount: number; recurring?: { interval: "week" | "month" | "year"; interval_count: number }; product_data: { name: string } }; quantity: number }[] = []
     const donated: string[] = []
@@ -91,7 +101,7 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
         line_items,
         ...(sub ? {} : { customer_creation: "always" as const }),
         return_url: back,
-        metadata: { store_id: store.id, donated: donated.join(",").slice(0, 480), ...(membership.length && !rec ? { member_once: membership[0].id } : {}) },
+        metadata: { store_id: store.id, donated: donated.join(",").slice(0, 480), ...(stockTake ? { stock: stockTake } : {}), ...(membership.length && !rec ? { member_once: membership[0].id } : {}) },
         // The membership and any monthly gift are remembered on the subscription, so she can see her gifters.
         ...(sub ? { subscription_data: { metadata: { membership: memberId, ...(gave ? { gift: String(gift) } : {}), ...(rec ? {} : { once: "1" }) } } } : {}),
       },
