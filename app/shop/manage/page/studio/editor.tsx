@@ -4,7 +4,7 @@
 // and use the bar on each section to move, hide or remove it.
 import { useEffect, useRef, useState } from "react"
 import StudioView, { type StudioProduct, type StudioService } from "@/app/studio/page-view"
-import { SECTIONS, VIBES, LINKS, MENU_DEFAULT, menuOf, newSection, type Studio, type SectionType, type Menu } from "@/lib/studio"
+import { SECTIONS, VIBES, LINKS, MOTIONS, MENU_DEFAULT, menuOf, newSection, type Studio, type SectionType, type Menu } from "@/lib/studio"
 import { saveStudio, uploadStudioPhoto } from "./actions"
 
 type Props = { initial: Studio; live: boolean; slug: string; name: string; logo: string | null; products: StudioProduct[]; services: StudioService[]; parts: string[] }
@@ -106,6 +106,9 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
             <button key={v.key} type="button" role="radio" aria-checked={studio.vibe === v.key} title={v.line} className={studio.vibe === v.key ? "on" : ""} onClick={() => change({ ...studio, vibe: v.key, menu: undefined })}>{v.label}</button>
           ))}
         </div>
+        <label className="sd-motion">Motion
+          <select value={studio.motion ?? "slide"} onChange={(e) => change({ ...studio, motion: e.target.value as Studio["motion"] })}>{MOTIONS.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select>
+        </label>
         <div className="sd-vibes" role="radiogroup" aria-label="Screen">
           <button type="button" role="radio" aria-checked={!phone} className={!phone ? "on" : ""} onClick={() => setPhone(false)}>Computer</button>
           <button type="button" role="radio" aria-checked={phone} className={phone ? "on" : ""} onClick={() => setPhone(true)}>Phone</button>
@@ -194,6 +197,7 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
 const CSS = `
 .sd{font-family:Jost,system-ui,sans-serif;color:#22201D}
 .sd-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:20px;flex-wrap:wrap;background:#FBFAF8;border-bottom:1px solid #E3DFD9;padding:14px 20px}
+.sd-motion{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#8B867E}.sd-motion select{border:1px solid #D9D4CC;background:#fff;border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;color:#22201D}
 .sd-back{font-size:13px;color:#8B867E;text-decoration:none}
 .sd-vibes{display:flex;gap:4px;background:#F0EDE8;border-radius:999px;padding:4px}
 .sd-vibes button{border:0;background:none;border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;color:#5D5953;cursor:pointer}
