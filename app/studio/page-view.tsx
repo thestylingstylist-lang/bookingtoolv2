@@ -189,6 +189,8 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
         </section>
       )
     }
+    case "gallery":
+      return <Gallery s={s} edit={edit} pic={pic} t={t} />
     case "quote":
       return <section className="ds-quote">{t("quote", "blockquote")}{t("by", "span", "ds-k")}</section>
     case "closing":
@@ -222,6 +224,38 @@ function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "
 }
 
 // Their photos, shown as they are. In the editor, tap to change.
+// A row of photos, edge to edge, that drifts along by itself. Arrows on each side to go back or forward.
+function Gallery({ s, edit, pic, t }: { s: Section; edit?: Edit; pic: (k: string, cls: string) => React.ReactNode; t: (k: string, tag?: "h1" | "h2" | "p" | "span" | "blockquote", cls?: string) => React.ReactNode }) {
+  const row = useRef<HTMLDivElement>(null)
+  const paused = useRef(false)
+  const keys = Array.from({ length: 8 }, (_, i) => `photo${i + 1}`)
+  const shown = edit ? keys : keys.filter((k) => s.f[k])
+  useEffect(() => {
+    if (edit) return
+    const id = setInterval(() => {
+      const el = row.current
+      if (!el || paused.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 4) el.scrollTo({ left: 0, behavior: "smooth" })
+      else el.scrollBy({ left: el.clientWidth * 0.5, behavior: "smooth" })
+    }, 4200)
+    return () => clearInterval(id)
+  }, [edit])
+  const go = (d: number) => row.current?.scrollBy({ left: d * (row.current.clientWidth * 0.6), behavior: "smooth" })
+  return (
+    <section className="ds-gallery">
+      {(s.f.title || s.f.kicker || edit) && <div className="ds-row ds-gal-h">{t("kicker", "span", "ds-k")}{t("title", "h2")}</div>}
+      <div className="ds-gal-rail" onPointerEnter={() => (paused.current = true)} onPointerLeave={() => (paused.current = false)}>
+        <button type="button" className="ds-arw prev" aria-label="Back" onClick={() => go(-1)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 5l-7 7 7 7" /></svg></button>
+        <div className="ds-gal" ref={row}>
+          {shown.map((k) => <div key={k} className={"ds-gal-i" + (s.f[k] ? "" : " empty")}>{pic(k, "ds-gal-ph")}</div>)}
+        </div>
+        <button type="button" className="ds-arw next" aria-label="Forward" onClick={() => go(1)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 5l7 7-7 7" /></svg></button>
+      </div>
+      {edit && <p className="ds-note" style={{ padding: "0 clamp(24px,5cqw,72px)" }}>Add up to eight photos. Empty spots don&rsquo;t show on your page. It moves by itself; the arrows go back and forward.</p>}
+    </section>
+  )
+}
+
 function Ico({ k }: { k: string }) {
   const p: Record<string, React.ReactNode> = {
     home: <path d="M3 10.5 12 3l9 7.5M5 9v11h14V9" />,
@@ -393,6 +427,18 @@ const CSS = `
 .ds-ph-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.92);color:#22201D;border:0;border-radius:999px;padding:11px 20px;font:500 12px Jost,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer;z-index:2}
 .ds-hidden{opacity:.35}
 .ds-tabs{display:none}
+.ds-gallery{padding:clamp(40px,5cqw,90px) 0}
+.ds-gal-h{padding:0 clamp(24px,5cqw,72px);margin-bottom:28px}
+.ds-gal-rail{position:relative}
+.ds-gal{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:0 12px}
+.ds-gal::-webkit-scrollbar{display:none}
+.ds-gal-i{flex:0 0 auto;height:clamp(300px,34cqw,560px);scroll-snap-align:start}
+.ds-gal-i:nth-child(3n+1){width:clamp(300px,42cqw,760px)}.ds-gal-i:nth-child(3n+2){width:clamp(240px,24cqw,420px)}.ds-gal-i:nth-child(3n){width:clamp(300px,36cqw,640px)}
+.ds-gal-ph{position:relative;width:100%;height:100%;overflow:hidden;border-radius:var(--img-r,0);background:color-mix(in srgb,var(--ink) 8%,var(--bg))}
+.ds-gal-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ds-arw{position:absolute;z-index:4;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:999px;border:0;display:grid;place-items:center;cursor:pointer;color:#fff;background:rgba(58,56,54,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:background .25s}
+.ds-arw:hover{background:rgba(40,38,36,.72)}.ds-arw.prev{left:22px}.ds-arw.next{right:22px}
+@container ds (max-width:699px){.ds-gal-i{height:72cqw}.ds-gal-i:nth-child(n){width:78cqw}.ds-arw{width:42px;height:42px}.ds-arw.prev{left:12px}.ds-arw.next{right:12px}}
 @container ds (max-width:699px){
   .ds-top nav{display:none}
   .ds-tabs{display:flex;position:sticky;bottom:0;z-index:20;justify-content:space-around;align-items:stretch;padding:8px 6px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--m-bg,var(--bg)) 82%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent);color:var(--m-ink,var(--ink))}
