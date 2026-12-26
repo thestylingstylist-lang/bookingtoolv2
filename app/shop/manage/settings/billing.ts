@@ -9,7 +9,9 @@ const PLAN_CENTS = 999
 
 async function customerFor(storeId: string, email: string, create: boolean) {
   const s = stripe()
-  const found = (await s.customers.list({ email, limit: 20 })).data.find((c) => c.metadata?.store_id === storeId)
+  let found = (await s.customers.list({ email, limit: 20 })).data.find((c) => c.metadata?.store_id === storeId)
+  // Paid from a payment link under another email (before the store was handed over): find it by the store.
+  if (!found) found = (await s.customers.search({ query: `metadata['store_id']:'${storeId.replace(/[^a-zA-Z0-9-]/g, "")}'`, limit: 5 }).catch(() => ({ data: [] as never[] }))).data.find((c) => c.metadata?.kind === "shop_owner")
   if (found || !create) return found ?? null
   return s.customers.create({ email, metadata: { store_id: storeId, kind: "shop_owner" } })
 }
@@ -34,10 +36,27 @@ export async function shopPlan(storeId: string, email: string): Promise<ShopPlan
 
 // Add a card and make the first payment, on Marvberry's own page. Stripe only supplies the card box.
 export async function startShopPlan(): Promise<{ ok: true; secret: string; email: string } | { ok: false; error: string }> {
+  const store = await ownerStore()
+  return startPlanFor(store.id, (store.owner_email ?? "").toLowerCase(), `${siteUrl()}/shop/manage/settings?billing=done`)
+}
+
+// A payment link the Marvberry team sends a new owner: pays for that store's plan, no sign-in needed.
+export async function startShopPlanByLink(token: string): Promise<{ ok: true; secret: string; email: string } | { ok: false; error: string }> {
+  const { readToken } = await import("@/lib/store")
+  const t = readToken<{ st: string; e: string; k: string; x: number }>(token)
+  if (!t || t.k !== "pay" || !t.e) return { ok: false, error: "This payment link has expired. Ask Marvberry for a new one." }
+  return startPlanFor(t.st, t.e.toLowerCase(), `${siteUrl()}/shop/pay/done`)
+}
+
+async function startPlanFor(storeId: string, email: string, returnUrl: string): Promise<{ ok: true; secret: string; email: string } | { ok: false; error: string }> {
   try {
-    const store = await ownerStore()
-    const email = (store.owner_email ?? "").toLowerCase()
-    const c = await customerFor(store.id, email, true)
+    const store = { id: storeId }
+    const existing = await customerFor(store.id, email, false)
+    if (existing) {
+      const live = (await stripe().subscriptions.list({ customer: existing.id, status: "all", limit: 5 })).data.find((x) => x.metadata?.store_id === store.id && ["active", "trialing", "past_due"].includes(x.status))
+      if (live) return { ok: false, error: "This store's plan is already paid. Thank you." }
+    }
+    const c = existing ?? (await customerFor(store.id, email, true))
     const session = await stripe().checkout.sessions.create({
       ui_mode: "elements" as never,
       mode: "subscription",
@@ -45,7 +64,7 @@ export async function startShopPlan(): Promise<{ ok: true; secret: string; email
       client_reference_id: store.id,
       line_items: [{ price_data: { currency: "usd", unit_amount: PLAN_CENTS, recurring: { interval: "month" }, product_data: { name: "Marvberry Shop" } }, quantity: 1 }],
       subscription_data: { metadata: { store_id: store.id, kind: "shop_owner" } },
-      return_url: `${siteUrl()}/shop/manage/settings?billing=done`,
+      return_url: returnUrl,
     } as never)
     return { ok: true, secret: (session as { client_secret: string }).client_secret, email }
   } catch (e) {

@@ -18,10 +18,10 @@ const appearance: Appearance = {
   },
 }
 
-export default function PlanCheckout({ store, stripeKey }: { store: string; stripeKey: string }) {
+export default function PlanCheckout({ store, stripeKey, start = startShopPlan }: { store: string; stripeKey: string; start?: () => Promise<{ ok: true; secret: string; email: string } | { ok: false; error: string }> }) {
   const [secret, setSecret] = useState<string | null>(null)
   const [err, setErr] = useState("")
-  useEffect(() => { startShopPlan().then((r) => (r.ok ? setSecret(r.secret) : setErr(r.error))) }, [])
+  useEffect(() => { start().then((r) => (r.ok ? setSecret(r.secret) : setErr(r.error))) }, [])
   const stripe = useMemo(() => (stripeKey ? loadStripe(stripeKey) : null), [stripeKey])
   const fallback = <Shell store={store} total="$9.99"><p className={err ? "err" : "mute"}>{err || "Getting your checkout ready…"}</p></Shell>
   if (!secret || !stripe) return fallback
