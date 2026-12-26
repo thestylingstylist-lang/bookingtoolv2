@@ -2,7 +2,7 @@
 
 // A Design Studio page: the same view customers see, and, with `edit`, the page owners build on directly.
 import { useEffect, useRef, useState } from "react"
-import { menuOf, type Studio, type Section } from "@/lib/studio"
+import { menuOf, googleFontsUrl, type Studio, type Section } from "@/lib/studio"
 
 export type StudioProduct = { id: string; title: string; image: string | null; price: string }
 export type StudioService = { id: string; name: string; category: string; time: string; price: string }
@@ -47,7 +47,8 @@ export default function StudioView({ studio, slug, name, logo, products, service
   const style = { "--m-bg": m.bg, "--m-ink": bar ? m.ink : "#FFFFFF" } as React.CSSProperties
   const open = (e: React.MouseEvent) => { if (!edit) return; e.preventDefault(); e.stopPropagation(); edit.menu((e.currentTarget as HTMLElement).getBoundingClientRect()) }
   return (
-    <div className="ds-wrap" ref={root}><div className={`ds v-${studio.vibe}${edit ? " editing" : ""} m-${motion}`}>
+    <div className="ds-wrap" ref={root}><div className={`ds v-${studio.vibe}${edit ? " editing" : ""} m-${motion}`} style={{ ...(studio.fonts?.head ? { "--head": `"${studio.fonts.head}",Georgia,serif` } : {}), ...(studio.fonts?.body ? { "--body": `"${studio.fonts.body}",system-ui,sans-serif` } : {}) } as React.CSSProperties}>
+      {googleFontsUrl(studio.fonts) && <link rel="stylesheet" href={googleFontsUrl(studio.fonts)!} />}
       <header ref={top} className={`ds-top${over ? " over" : ""}${bar ? " bar" : ""}${m.frost ? " frost" : ""}`} style={style} onClick={edit ? open : undefined} onContextMenu={edit ? open : undefined} title={edit ? "Click to change the menu" : undefined}>
         <a className="ds-mark" href={`/store/${slug}`} onClick={edit ? (e) => e.preventDefault() : undefined}>{logo ? <img src={logo} alt={name} /> : name}</a>
         <nav>

@@ -4,7 +4,7 @@
 // and use the bar on each section to move, hide or remove it.
 import { useEffect, useRef, useState } from "react"
 import StudioView, { type StudioProduct, type StudioService } from "@/app/studio/page-view"
-import { SECTIONS, VIBES, LINKS, MOTIONS, MENU_DEFAULT, menuOf, newSection, type Studio, type SectionType, type Menu } from "@/lib/studio"
+import { SECTIONS, VIBES, LINKS, MOTIONS, MENU_DEFAULT, HEAD_FONTS, BODY_FONTS, fontName, menuOf, newSection, type Studio, type SectionType, type Menu } from "@/lib/studio"
 import { saveStudio, uploadStudioPhoto } from "./actions"
 
 type Props = { initial: Studio; live: boolean; slug: string; name: string; logo: string | null; products: StudioProduct[]; services: StudioService[]; parts: string[] }
@@ -16,6 +16,10 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
   const [state, setState] = useState<"saved" | "changed" | "saving" | "error">("saved")
   const [msg, setMsg] = useState("")
   const [adding, setAdding] = useState(false)
+  const [fonts, setFonts] = useState(false)
+  // Load every font in the lists once, so each name shows in its own typeface.
+  const preview = `https://fonts.googleapis.com/css2?${[...HEAD_FONTS, ...BODY_FONTS].map((n) => `family=${n.replace(/ /g, "+")}`).join("&")}&display=swap`
+  const setFont = (k: "head" | "body", v: string | undefined) => change({ ...studio, fonts: { ...(studio.fonts ?? {}), [k]: v } })
   // See and edit the page as it looks on a computer or on a phone. It's one page; the phone view follows the computer one.
   const [phone, setPhone] = useState(false)
   const file = useRef<HTMLInputElement>(null)
@@ -106,6 +110,7 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
             <button key={v.key} type="button" role="radio" aria-checked={studio.vibe === v.key} title={v.line} className={studio.vibe === v.key ? "on" : ""} onClick={() => change({ ...studio, vibe: v.key, menu: undefined })}>{v.label}</button>
           ))}
         </div>
+        <button type="button" className="sd-ghost" onClick={() => setFonts((v) => !v)}>Fonts</button>
         <label className="sd-motion">Motion
           <select value={studio.motion ?? "slide"} onChange={(e) => change({ ...studio, motion: e.target.value as Studio["motion"] })}>{MOTIONS.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select>
         </label>
@@ -120,6 +125,28 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
           <button type="button" className="sd-save" onClick={() => save()} disabled={state === "saving" || state === "saved"}>{state === "saved" ? "Saved ✓" : "Save"}</button>
         </div>
       </div>
+      {fonts && (
+        <div className="sd-fonts">
+          <link rel="stylesheet" href={preview} />
+          {(["head", "body"] as const).map((k) => {
+            const list = k === "head" ? HEAD_FONTS : BODY_FONTS
+            const cur = studio.fonts?.[k]
+            return (
+              <div key={k}>
+                <p className="sd-pop-h">{k === "head" ? "Titles" : "Everything else"}</p>
+                <div className="sd-font-list">
+                  <button type="button" className={!cur ? "on" : ""} onClick={() => setFont(k, undefined)}>The vibe&rsquo;s own</button>
+                  {list.map((f) => <button key={f} type="button" className={cur === f ? "on" : ""} style={{ fontFamily: `"${f}"` }} onClick={() => setFont(k, f)}>{f}</button>)}
+                </div>
+                <form className="sd-font-any" onSubmit={(e) => { e.preventDefault(); const v = fontName(new FormData(e.currentTarget).get("f")); if (v) setFont(k, v) }}>
+                  <input name="f" placeholder="Any Google font, by name" defaultValue={cur && !list.includes(cur) ? cur : ""} /><button>Use it</button>
+                </form>
+              </div>
+            )
+          })}
+          <button type="button" className="sd-x" onClick={() => setFonts(false)}>Done</button>
+        </div>
+      )}
       <p className="sd-help">Click any words to change them. Tap a photo to swap it. Click the menu, or Colour on any section, to change colours. Use the bar beside each part to move, hide or remove it.</p>
 
       <div className={`sd-page${phone ? " phone" : ""}`} ref={frame} style={{ ["--ds-stick" as string]: `${stick}px` }} onClick={() => setPop(null)}>
@@ -198,6 +225,13 @@ const CSS = `
 .sd{font-family:Jost,system-ui,sans-serif;color:#22201D}
 .sd-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:20px;flex-wrap:wrap;background:#FBFAF8;border-bottom:1px solid #E3DFD9;padding:14px 20px}
 .sd-motion{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#8B867E}.sd-motion select{border:1px solid #D9D4CC;background:#fff;border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;color:#22201D}
+.sd-fonts{display:grid;grid-template-columns:1fr 1fr auto;gap:28px;align-items:start;margin:0 20px;padding:18px 20px;border:1px solid #E3DFD9;background:#FBFAF8}
+.sd-font-list{display:flex;flex-wrap:wrap;gap:6px}
+.sd-font-list button{border:1px solid #D9D4CC;background:#fff;border-radius:999px;padding:8px 14px;font-size:15px;cursor:pointer;color:#22201D}
+.sd-font-list button.on{background:#22201D;color:#fff;border-color:#22201D}
+.sd-font-any{display:flex;gap:6px;margin-top:10px}.sd-font-any input{flex:1;border:0;border-bottom:1px solid #CFCAC2;background:transparent;padding:6px 0;font:inherit;font-size:13px;outline:none}.sd-font-any button{border:0;background:none;font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}
+.sd-x{border:0;background:none;color:#8B867E;font:inherit;font-size:13px;cursor:pointer}
+@media (max-width:900px){.sd-fonts{grid-template-columns:1fr}}
 .sd-back{font-size:13px;color:#8B867E;text-decoration:none}
 .sd-vibes{display:flex;gap:4px;background:#F0EDE8;border-radius:999px;padding:4px}
 .sd-vibes button{border:0;background:none;border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;color:#5D5953;cursor:pointer}
