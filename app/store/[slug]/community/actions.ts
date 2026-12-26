@@ -26,12 +26,16 @@ export async function mediaUploadUrl(slug: string, filename: string, type: strin
   return { path, token: data.token, url: data.signedUrl, publicUrl: db().storage.from("store-images").getPublicUrl(path).data.publicUrl }
 }
 
-export async function createPost(slug: string, caption: string, media: { url: string; type: "image" | "video" }[]) {
+export async function createPost(slug: string, caption: string, media: { url: string; type: "image" | "video" }[], look = "luxe") {
   const { store, who } = await ctx(slug)
   if (!canPost(store, who)) return { ok: false }
   const clean = media.filter((m) => typeof m.url === "string" && m.url.includes("/store-images/")).slice(0, 10)
   if (!clean.length && !caption.trim()) return { ok: false }
-  await db().from("store_posts").insert({ store_id: store.id, author_email: who.email, caption: caption.trim().slice(0, 2200) || null, media: clean })
+  const row = { store_id: store.id, author_email: who.email, caption: caption.trim().slice(0, 2200) || null, media: clean }
+  // Members pick one of the same looks; the owner's brand colours stay hers.
+  const lk = /^(moments|statement|luxe|silence|magazine)$/.test(look) ? look : "luxe"
+  const { error } = await db().from("store_posts").insert({ ...row, look: lk })
+  if (error) await db().from("store_posts").insert(row)
   revalidatePath(`/store/${slug}/community`)
   return { ok: true }
 }
