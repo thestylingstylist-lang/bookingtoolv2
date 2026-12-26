@@ -1,8 +1,8 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { formatInTimeZone } from "date-fns-tz"
-import { storeById, storeProducts, storeSessions, signToken, usd, perWords } from "@/lib/store"
-import { saveStore, saveProduct, deleteProduct, saveSession, deleteSession, savePage } from "../actions"
+import { storeById, storeProducts, storeSessions, signToken, usd, perWords, PARTS, storeParts } from "@/lib/store"
+import { saveStore, saveProduct, deleteProduct, saveSession, deleteSession, savePage, saveParts } from "../actions"
 import { DORRAINE_FIELDS, DORRAINE_DEFAULTS, pageText } from "@/lib/page-content"
 import FileField from "./file-field"
 import SaveButton from "@/app/save-button"
@@ -29,6 +29,19 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
           <Link href={`/store/${store.slug}`} className="text-sm underline" target="_blank">Open the store</Link>
         </div>
       </div>}
+
+{!owner && (
+      <section className={card}>
+        <h2 className="text-lg font-semibold">Type of account</h2>
+        <p className="mt-1 text-sm text-neutral-500">What this store uses. Her back office only shows these.</p>
+        <form action={saveParts.bind(null, id)} className="mt-4 flex flex-wrap items-center gap-6">
+          {PARTS.map(([k, l]) => (
+            <label key={k} className="flex items-center gap-2 text-sm"><input type="checkbox" name={k} defaultChecked={storeParts(store.page).includes(k)} className="h-4 w-4 accent-neutral-900" />{l}</label>
+          ))}
+          <SaveButton className="rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white">Save</SaveButton>
+        </form>
+      </section>
+)}
 
 {show("settings") && (
       <section className={card}>
