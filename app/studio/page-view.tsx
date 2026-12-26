@@ -6,7 +6,7 @@ import { menuOf, googleFontsUrl, BTN_R, IMG_R, type Studio, type Section } from 
 
 export type StudioProduct = { id: string; title: string; image: string | null; price: string }
 export type StudioService = { id: string; name: string; category: string; time: string; price: string }
-type Edit = { set: (id: string, key: string, value: string) => void; photo: (id: string, key: string) => void; menu: (at: DOMRect) => void; link: (id: string, at: DOMRect) => void; colours: (id: string, x: number, y: number) => void; size: (id: string, h: number | undefined) => void; foot: (at: DOMRect) => void; phone?: boolean }
+type Edit = { set: (id: string, key: string, value: string) => void; photo: (id: string, key: string) => void; menu: (at: DOMRect) => void; link: (id: string, at: DOMRect) => void; colours: (id: string, x: number, y: number) => void; size: (id: string, h: number | undefined) => void; foot: (at: DOMRect) => void; ink: (id: string, key: string, x: number, y: number) => void; phone?: boolean }
 type Props = { studio: Studio; slug: string; name: string; logo: string | null; products: StudioProduct[]; services?: StudioService[]; parts?: string[]; edit?: Edit }
 
 export default function StudioView({ studio, slug, name, logo, products, services = [], parts = ["shop", "community", "booking"], edit }: Props) {
@@ -162,11 +162,16 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
 // Words they click and type into. Empty words disappear from the live page.
 function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "h2" | "p" | "span" | "blockquote"; cls: string; edit?: Edit }) {
   const v = s.f[k] ?? ""
-  if (!edit) return v ? <Tag className={cls || undefined}>{v}</Tag> : null
+  const ink = s.f[`${k}_ink`]
+  const style = ink ? { color: ink } : undefined
+  if (!edit) return v ? <Tag className={cls || undefined} style={style}>{v}</Tag> : null
   return (
     <Tag
       key={`${s.id}-${k}-${v}`}
       className={`${cls} ds-edit`}
+      style={style}
+      title="Right-click (or press and hold) to change its colour"
+      onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); edit.ink(s.id, k, e.clientX, e.clientY) }}
       contentEditable
       suppressContentEditableWarning
       data-empty={v ? undefined : "1"}
