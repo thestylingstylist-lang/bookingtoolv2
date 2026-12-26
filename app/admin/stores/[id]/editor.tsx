@@ -117,7 +117,8 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
               <option value="OTHER">Somewhere else</option>
             </select>
           </label>
-          <label className={label}>{owner ? "Your sign-in email" : "Owner\u2019s sign-in email"}<input name="owner_email" type="email" defaultValue={store.owner_email ?? ""} className={input} /></label>
+          {/* Owners change their sign-in email in Settings, with the password; the team changes it here. */}
+          {!owner && <label className={label}>Owner\u2019s sign-in email<input name="owner_email" type="email" defaultValue={store.owner_email ?? ""} className={input} /></label>}
           {owner ? (
             <>
               <label className={label}>Your logo<span className="flex items-center gap-3">{store.logo_url && <img src={store.logo_url} alt="" className="h-10 w-10 rounded object-contain" />}<input type="file" name="logo_file" accept="image/*" /></span><input type="hidden" name="logo_url" value={store.logo_url ?? ""} /></label>
