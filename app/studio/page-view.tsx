@@ -161,7 +161,17 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
       return (
         <section className={`ds-services v-${view}`}>
           <div className="ds-row">{t("kicker", "span", "ds-k")}{t("title", "h2")}{view === "split" && t("body", "p", "ds-body")}</div>
-          {view === "accordion" ? (
+          {view === "stack" ? (
+            // Stacked: the heading holds under the menu while each service slides up and settles over the one before.
+            <div className="ds-stk">
+              {list.slice(0, 12).map((v) => (
+                <a key={v.id} className="ds-stk-i" href={to(v)} onClick={stop}>
+                  <div><span className="ds-stk-n">{v.name}</span><span className="ds-stk-m">{v.time} · {v.price}</span></div>
+                  <div className="ds-stk-r">{v.desc && <p>{v.desc}</p>}<span className="ds-svc-b">Book</span></div>
+                </a>
+              ))}
+            </div>
+          ) : view === "accordion" ? (
             <div className="ds-acc">
               {list.slice(0, 12).map((v, i) => (
                 <details key={v.id} className="ds-acc-i" open={i === 0}>
@@ -360,6 +370,17 @@ const CSS = `
 .ds-services.v-split{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(32px,6cqw,110px);align-items:start}
 .ds-services.v-split .ds-row{display:block;position:sticky;top:110px}
 .ds-services.v-split>.ds-btn-wrap{grid-column:2}
+.ds-services.v-stack{padding-top:clamp(40px,5cqw,80px)}
+.ds-services.v-stack .ds-row{position:sticky;top:calc(var(--ds-stick,0px) + 84px);z-index:6;background:var(--bg);display:flex;align-items:baseline;gap:18px;padding:18px 0;margin:0}
+.ds-services.v-stack .ds-row .ds-k{margin:0}
+.ds-services.v-stack .ds-row h2{font-size:clamp(16px,1.3cqw,19px);font-family:var(--body);letter-spacing:0;text-transform:none}
+.ds-stk-i{position:sticky;top:calc(var(--ds-stick,0px) + 84px + 62px);display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,30%);gap:40px;min-height:min(62vh,640px);padding:clamp(20px,2cqw,30px) 0 60px;background:var(--bg);border-top:1px solid var(--ink)}
+
+.ds-stk-n{display:block;font:var(--hw) clamp(36px,4.4cqw,72px)/1.05 var(--head);text-transform:var(--case);letter-spacing:var(--track)}
+.ds-stk-m{display:block;margin-top:14px;font:400 13px/1.6 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.ds-stk-r p{margin:0 0 22px;font-size:clamp(15px,1.15cqw,18px);line-height:1.6}
+.ds-services.v-stack>.ds-btn-wrap{margin-top:30px}
+@container ds (max-width:699px){.ds-stk-i{grid-template-columns:1fr;gap:18px;min-height:56vh}.ds-services.v-stack .ds-row{flex-wrap:wrap;gap:4px 12px}}
 .ds-acc{border-top:1px solid var(--line)}
 .ds-acc-i{border-bottom:1px solid var(--line)}
 .ds-acc-i summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:24px;align-items:center;padding:clamp(22px,2.4cqw,34px) 0;cursor:pointer}

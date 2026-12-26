@@ -35,7 +35,7 @@ export const BTN_R = { square: "0px", soft: "10px", pill: "999px" } as const
 export const IMG_R = { square: "0px", soft: "14px", round: "28px" } as const
 // Layouts: each kind of section can be shown more than one way, whatever the page's vibe.
 export const VIEWS: Partial<Record<SectionType, [string, string][]>> = {
-  services: [["list", "A clean list"], ["split", "Side by side"], ["accordion", "Open one at a time"]],
+  services: [["list", "A clean list"], ["split", "Side by side"], ["accordion", "Open one at a time"], ["stack", "Stacked as you scroll"]],
   split: [["left", "Photo on the left"], ["right", "Photo on the right"]],
   words: [["left", "Lined up on the left"], ["center", "Centred"]],
   products: [["grid", "Four across"], ["wide", "Two large"]],
