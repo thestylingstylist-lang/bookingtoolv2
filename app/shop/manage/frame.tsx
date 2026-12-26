@@ -37,7 +37,7 @@ export default function Frame({ kicker, title, tabs = [], pills = [], action, ch
             <span aria-hidden className="absolute bottom-0 right-[-28px] hidden h-7 w-7 sm:block" style={{ background: "radial-gradient(circle at 100% 0, transparent 27px, #E6E3DE 28px)" }} />
           </div>
           {tabs.length > 0 && (
-            <nav className="order-first flex gap-2 overflow-x-auto px-3 pt-3 sm:order-none sm:px-1.5 sm:pt-1.5" aria-label={title}>
+            <nav className="order-first hidden gap-2 overflow-x-auto px-3 pt-3 sm:order-none sm:flex sm:px-1.5 sm:pt-1.5" aria-label={title}>
               {tabs.map((t) => (
                 <Link key={t.href} href={t.href} className={"flex shrink-0 items-center gap-2 rounded-full px-5 py-[11px] text-[13.5px] no-underline transition-colors " + (t.on ? "bg-[#F8F7F5] text-lxink" : "bg-[#55524D] text-[#E6E3DE] hover:bg-[#65625C]")}>
                   {t.icon && <Ico k={t.icon} />}{t.label}{badge(t)}
@@ -62,6 +62,20 @@ export default function Frame({ kicker, title, tabs = [], pills = [], action, ch
           {children}
         </div>
       </div>
+      {/* On a phone the section tabs sit in an app-style bar stuck to the bottom, in reach of her thumb. */}
+      {tabs.length > 0 && (
+        <nav className="fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto border-t border-[#E3DFD9] bg-[#FBFAF8]/95 px-1 pb-[calc(6px+env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-xl [scrollbar-width:none] sm:hidden" aria-label={title}>
+          {tabs.map((t) => (
+            <Link key={t.href} href={t.href} className={"relative flex min-w-[64px] flex-1 shrink-0 flex-col items-center gap-1 rounded-xl px-1.5 py-1.5 text-[10.5px] tracking-[.04em] no-underline " + (t.on ? "text-lxink" : "text-[#8a857d]")}>
+              {t.icon ? <Ico k={t.icon} s={20} /> : <span className="h-5" />}
+              <span className="whitespace-nowrap">{t.label}</span>
+              {t.on && <i className="absolute top-0 h-[2px] w-6 rounded-full bg-lxink" />}
+              {t.count ? <em className={"absolute right-2 top-0.5 rounded-[7px] px-[5px] text-[10px] not-italic text-lxink " + (t.tone === "peach" ? "bg-[#F8D2BE]" : "bg-[#DDF5B5]")}>{t.count}</em> : null}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {tabs.length > 0 && <div className="h-20 sm:hidden" aria-hidden />}
     </div>
   )
 }

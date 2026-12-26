@@ -143,6 +143,8 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
     <div className="sd">
       <div className="sd-bar" ref={head}>
         <a href="/shop/manage/page" className="sd-back">&larr; Design</a>
+        {/* On a phone these tools sit in a bar stuck to the bottom of the screen, under her thumb. */}
+        <div className="sd-tools">
         <div className="sd-vibes" role="radiogroup" aria-label="Your vibe">
           {VIBES.map((v) => (
             <button key={v.key} type="button" role="radio" aria-checked={studio.vibe === v.key} title={v.line} className={studio.vibe === v.key ? "on" : ""} onClick={() => change({ ...studio, vibe: v.key, menu: undefined })}>{v.label}</button>
@@ -157,10 +159,13 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
           <button type="button" role="radio" aria-checked={!phone} className={!phone ? "on" : ""} onClick={() => setPhone(false)}>Computer</button>
           <button type="button" role="radio" aria-checked={phone} className={phone ? "on" : ""} onClick={() => setPhone(true)}>Phone</button>
         </div>
+        <a className="sd-ghost sd-only-m" href={`/store/${slug}`} target="_blank" rel="noreferrer">See my store</a>
+        <button type="button" className="sd-ghost sd-only-m" onClick={() => save(!live)} disabled={state === "saving"}>{live ? "Take it off my store" : "Make it my store's page"}</button>
+        </div>
         <div className="sd-acts">
           <span className="sd-state">{msg || (state === "saving" ? "Saving…" : state === "changed" ? "Not saved yet" : state === "error" ? "Didn't save" : live ? "Saved · Live on your store" : "Saved · Not live yet")}</span>
-          <a className="sd-ghost" href={`/store/${slug}`} target="_blank" rel="noreferrer">See my store</a>
-          <button type="button" className="sd-ghost" onClick={() => save(!live)} disabled={state === "saving"}>{live ? "Take it off my store" : "Make it my store's page"}</button>
+          <a className="sd-ghost sd-no-m" href={`/store/${slug}`} target="_blank" rel="noreferrer">See my store</a>
+          <button type="button" className="sd-ghost sd-no-m" onClick={() => save(!live)} disabled={state === "saving"}>{live ? "Take it off my store" : "Make it my store's page"}</button>
           <button type="button" className="sd-save" onClick={() => save()} disabled={state === "saving" || state === "saved"}>{state === "saved" ? "Saved ✓" : "Save"}</button>
         </div>
       </div>
@@ -377,6 +382,21 @@ const CSS = `
 .sd-save{border:0;background:#22201D;color:#fff;border-radius:999px;padding:10px 22px;font:inherit;font-size:13px;cursor:pointer}
 .sd-save:disabled{background:#CFCAC2;cursor:default}
 .sd-help{font-size:13px;color:#8B867E;margin:14px 20px}
+.sd-tools{display:contents}.sd-only-m{display:none!important}
+@media (max-width:700px){
+  .sd{--dock:64px;padding-bottom:calc(var(--dock) + env(safe-area-inset-bottom))}
+  .sd-bar{flex-wrap:nowrap;gap:10px;padding:10px 14px}
+  .sd-acts{gap:8px;flex-wrap:nowrap}.sd-no-m{display:none!important}
+  .sd-state{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
+  .sd-tools{position:fixed;left:0;right:0;bottom:0;z-index:45;display:flex;align-items:center;gap:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(251,250,248,.96);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid #E3DFD9}
+  .sd-tools::-webkit-scrollbar{display:none}
+  .sd-tools>*{flex-shrink:0}.sd-tools .sd-vibes button{padding:7px 12px;white-space:nowrap}.sd-tools .sd-ghost{white-space:nowrap}
+  .sd-only-m{display:inline-flex!important}
+  .sd-help{display:none}
+  .sd .ds-tabs{position:relative;bottom:auto}
+  .sd-sec{right:8px;max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none;padding-left:8px}
+  .sd-sec span{display:none}.sd-sec button{white-space:nowrap;flex-shrink:0}
+}
 .sd-page{position:relative;margin:0 20px;border:1px solid #E3DFD9;overflow:clip;transition:max-width .3s}
 .sd-pop{position:absolute;z-index:40;width:320px;background:#FBFAF8;border:1px solid #E3DFD9;box-shadow:0 14px 40px rgba(0,0,0,.14);padding:16px 18px;color:#22201D;font:400 13px Jost,system-ui,sans-serif}
 .sd-pop-h{margin:0 0 10px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#8B867E}
