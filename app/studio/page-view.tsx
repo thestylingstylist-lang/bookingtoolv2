@@ -6,7 +6,7 @@ import { menuOf, type Studio, type Section } from "@/lib/studio"
 
 export type StudioProduct = { id: string; title: string; image: string | null; price: string }
 export type StudioService = { id: string; name: string; category: string; time: string; price: string }
-type Edit = { set: (id: string, key: string, value: string) => void; photo: (id: string, key: string) => void; menu: (at: DOMRect) => void; link: (id: string, at: DOMRect) => void }
+type Edit = { set: (id: string, key: string, value: string) => void; photo: (id: string, key: string) => void; menu: (at: DOMRect) => void; link: (id: string, at: DOMRect) => void; colours: (id: string, x: number, y: number) => void }
 type Props = { studio: Studio; slug: string; name: string; logo: string | null; products: StudioProduct[]; services?: StudioService[]; parts?: string[]; edit?: Edit }
 
 export default function StudioView({ studio, slug, name, logo, products, services = [], parts = ["shop", "community", "booking"], edit }: Props) {
@@ -46,7 +46,7 @@ export default function StudioView({ studio, slug, name, logo, products, service
         </nav>
       </header>
       {studio.sections.filter((s) => edit || !s.hidden).map((s) => (
-        <div key={s.id} data-section={s.id} className={s.hidden ? "ds-hidden" : undefined}>
+        <div key={s.id} data-section={s.id} className={s.hidden ? "ds-hidden" : undefined} style={s.c ? ({ "--bg": s.c.bg, "--ink": s.c.ink, "--accent": s.c.ink, "--btn-ink": s.c.bg, "--mute": `color-mix(in srgb, ${s.c.ink} 60%, ${s.c.bg})`, "--line": `color-mix(in srgb, ${s.c.ink} 14%, ${s.c.bg})`, background: s.c.bg, color: s.c.ink } as React.CSSProperties) : undefined} onContextMenu={edit ? (e) => { if ((e.target as HTMLElement).closest(".ds-btn,.ds-top")) return; e.preventDefault(); edit.colours(s.id, e.clientX, e.clientY) } : undefined}>
           <Block s={s} edit={edit} go={go} shop={href.shop} book={href.book} products={products} services={services} />
         </div>
       ))}

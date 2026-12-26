@@ -23,16 +23,18 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
   const frame = useRef<HTMLDivElement>(null)
   const [bars, setBars] = useState<{ id: string; top: number }[]>([])
   // The small floating bar that opens beside what she clicks: the menu's colours, or where a button goes.
-  const [pop, setPop] = useState<{ kind: "menu" | "link" | "add"; id?: string; top: number; left: number } | null>(null)
+  const [pop, setPop] = useState<{ kind: "menu" | "link" | "add" | "colour"; id?: string; top: number; left: number } | null>(null)
   const head = useRef<HTMLDivElement>(null)
   const [stick, setStick] = useState(0)
   useEffect(() => { const h = () => setStick(head.current?.offsetHeight ?? 0); h(); addEventListener("resize", h); return () => removeEventListener("resize", h) }, [])
   useEffect(() => { const close = (e: KeyboardEvent) => e.key === "Escape" && setPop(null); addEventListener("keydown", close); return () => removeEventListener("keydown", close) }, [])
-  const place = (kind: "menu" | "link" | "add", at: DOMRect, id?: string) => {
+  const place = (kind: "menu" | "link" | "add" | "colour", at: DOMRect, id?: string) => {
     const box = frame.current!.getBoundingClientRect()
     setPop({ kind, id, top: at.bottom - box.top + 10, left: Math.max(10, Math.min(at.left - box.left, box.width - 330)) })
   }
   const menu = menuOf(studio)
+  const sec = (id?: string) => studio.sections.find((x) => x.id === id)
+  const setColour = (id: string, patch: Partial<{ bg: string; ink: string }> | null) => change({ ...studio, sections: studio.sections.map((x) => (x.id === id ? (patch ? { ...x, c: { bg: x.c?.bg ?? menu.bg, ink: x.c?.ink ?? menu.ink, ...patch } } : { ...x, c: undefined }) : x)) })
   const setMenu = (patch: Partial<Menu>) => change({ ...studio, menu: { ...menu, ...patch } })
 
   const change = (next: Studio) => { setStudio(next); setState("changed") }
@@ -115,13 +117,25 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
           <button type="button" className="sd-save" onClick={() => save()} disabled={state === "saving" || state === "saved"}>{state === "saved" ? "Saved ✓" : "Save"}</button>
         </div>
       </div>
-      <p className="sd-help">Click any words to change them. Tap a photo to swap it. Click the menu to change its colours. Use the bar beside each part to move, hide or remove it.</p>
+      <p className="sd-help">Click any words to change them. Tap a photo to swap it. Click the menu, or Colour on any section, to change colours. Use the bar beside each part to move, hide or remove it.</p>
 
       <div className={`sd-page${phone ? " phone" : ""}`} ref={frame} style={{ ["--ds-stick" as string]: `${stick}px` }} onClick={() => setPop(null)}>
-        <StudioView studio={studio} slug={slug} name={name} logo={logo} products={products} services={services} parts={parts} edit={{ set, photo: (id, key) => { want.current = { id, key }; file.current?.click() }, menu: (at) => place("menu", at), link: (id, at) => place("link", at, id) }} />
+        <StudioView studio={studio} slug={slug} name={name} logo={logo} products={products} services={services} parts={parts} edit={{ set, photo: (id, key) => { want.current = { id, key }; file.current?.click() }, menu: (at) => place("menu", at), link: (id, at) => place("link", at, id), colours: (id, x, y) => place("colour", new DOMRect(x, y, 0, 0), id) }} />
         {pop && (
           <div className="sd-pop" style={{ top: pop.top, left: pop.left }} onClick={(e) => e.stopPropagation()}>
-            {pop.kind === "add" ? (
+            {pop.kind === "colour" ? (() => {
+              const c = sec(pop.id)?.c
+              return (
+                <>
+                  <p className="sd-pop-h">This section</p>
+                  <p className="sd-pop-l">Background</p>
+                  <div className="sd-sw">{SWATCH.map((v) => <button key={v} type="button" aria-label={v} className={c?.bg.toLowerCase() === v.toLowerCase() ? "on" : ""} style={{ background: v }} onClick={() => setColour(pop.id!, { bg: v })} />)}<label className="sd-sw-any" title="Any colour"><input type="color" value={c?.bg ?? menu.bg} onChange={(e) => setColour(pop.id!, { bg: e.target.value })} />+</label></div>
+                  <p className="sd-pop-l">Words</p>
+                  <div className="sd-sw">{["#FFFFFF", "#F3EFE8", "#8B867E", "#8E6A58", "#22201D", "#141312"].map((v) => <button key={v} type="button" aria-label={v} className={c?.ink.toLowerCase() === v.toLowerCase() ? "on" : ""} style={{ background: v }} onClick={() => setColour(pop.id!, { ink: v })} />)}<label className="sd-sw-any" title="Any colour"><input type="color" value={c?.ink ?? menu.ink} onChange={(e) => setColour(pop.id!, { ink: e.target.value })} />+</label></div>
+                  {c && <button type="button" className="sd-opt" style={{ marginTop: 12 }} onClick={() => setColour(pop.id!, null)}>Back to the vibe&rsquo;s colours</button>}
+                </>
+              )
+            })() : pop.kind === "add" ? (
               <>
                 <p className="sd-pop-h">Add below this</p>
                 {(Object.keys(SECTIONS) as SectionType[]).filter((t) => t !== "services" || parts.includes("booking")).filter((t) => t !== "products" || parts.includes("shop")).map((t) => <button key={t} type="button" className="sd-opt" onClick={() => addAfter(pop.id!, t)}>{label(t)}</button>)}
@@ -156,6 +170,7 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
               <button type="button" onClick={() => move(b.id, -1)} disabled={i === 0} aria-label="Move up">↑</button>
               <button type="button" onClick={() => move(b.id, 1)} disabled={i === bars.length - 1} aria-label="Move down">↓</button>
               <button type="button" onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); place("add", r, b.id); setPop((p) => p && { ...p, left: Math.max(10, p.left - 200) }) }} className="sd-plus">+ Add</button>
+              <button type="button" onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); place("colour", r, b.id); setPop((p) => p && { ...p, left: Math.max(10, p.left - 220) }) }} className="sd-plus" aria-label="Colours">Colour</button>
               <button type="button" onClick={() => toggle(b.id)}>{s.hidden ? "Show" : "Hide"}</button>
               <button type="button" onClick={() => remove(b.id)} aria-label="Remove">✕</button>
             </div>

@@ -3,7 +3,8 @@
 
 export type Vibe = "editorial" | "cinematic" | "minimalist"
 export type SectionType = "hero" | "words" | "split" | "products" | "services" | "quote" | "closing"
-export type Section = { id: string; type: SectionType; hidden?: boolean; f: Record<string, string> }
+// c: her own colours for this section (background and words); none means the vibe's.
+export type Section = { id: string; type: SectionType; hidden?: boolean; f: Record<string, string>; c?: { bg: string; ink: string } }
 // The menu across the top: its colours, a frosted-glass look, and whether it floats over the opening photo
 // until she scrolls past it, then stays at the top as a bar.
 export type Menu = { bg: string; ink: string; frost: boolean; over: boolean }
@@ -61,7 +62,7 @@ export function cleanStudio(raw: unknown, name: string): Studio {
       const v = (x.f ?? {})[k]
       if (typeof v === "string") f[k] = k === "photo" ? (/^https:\/\//.test(v) || v.startsWith("/") ? v.slice(0, 600) : "") : k === "link" ? (["book", "shop", "members"].includes(v) ? v : "") : v.slice(0, 1500)
     }
-    return { id: String(x.id ?? id()).slice(0, 20), type: x.type, ...(x.hidden ? { hidden: true } : {}), f }
+    return { id: String(x.id ?? id()).slice(0, 20), type: x.type, ...(x.hidden ? { hidden: true } : {}), ...(x.c ? { c: { bg: hex(x.c.bg, "#F6F3EE"), ink: hex(x.c.ink, "#22201D") } } : {}), f }
   })
   return { vibe, sections, ...(s.menu ? { menu: cleanMenu(s.menu) } : {}) }
 }
