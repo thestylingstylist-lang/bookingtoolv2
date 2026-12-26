@@ -105,6 +105,7 @@ export function cleanStudio(raw: unknown, name: string): Studio {
       // Where the photo sits in its frame, on a computer and on a phone, kept apart.
       for (const p of [`${k}_pos`, `${k}_mpos`]) if (/^photo\d?$/.test(k) && typeof x.f?.[p] === "string" && /^\d{1,3}% \d{1,3}%$/.test(x.f[p])) f[p] = x.f[p]
       if (/^photo\d?$/.test(k) && ["zoom", "drift", "water"].includes(x.f?.[`${k}_fx`])) f[`${k}_fx`] = x.f[`${k}_fx`]
+      if (x.type === "split" && k === "photo" && x.f?.morder === "words") f.morder = "words"
       if (x.type === "services" && k === Object.keys(SECTIONS[x.type].start(name))[0] && typeof x.f?.hide_groups === "string") f.hide_groups = x.f.hide_groups.slice(0, 600)
       if (k === Object.keys(SECTIONS[x.type].start(name))[0] && typeof x.f?.view === "string" && VIEWS[x.type as SectionType]?.some(([v]) => v === x.f.view)) f.view = x.f.view
       // Where she dragged these words to, as a nudge from their place, in shares of the page's width.
