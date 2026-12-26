@@ -23,7 +23,7 @@ export default async function Page() {
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {templates.filter((t) => t.kind === k).map((t) => (
                 <div key={t.id} className="group relative overflow-hidden rounded-[20px] border border-[#DDD8D1] bg-white">
-                  <a href={`/shop/manage/page/studio?t=${t.id}`} className="absolute inset-0 z-10" aria-label={`Use ${t.name}`} />
+                  <a href={`/shop/manage/page/preview/${t.id}`} className="absolute inset-0 z-10" aria-label={`Preview ${t.name}`} />
                   <div className="relative h-[230px] overflow-hidden border-b border-[#ECE8E2] bg-[#F3EFE8]" aria-hidden>
                     <div style={{ width: 1280, transform: "scale(.28)", transformOrigin: "top left", pointerEvents: "none" }}>
                       <StudioView studio={{ ...forStore(t.studio, store.name), motion: "none" }} slug={store.slug} name={store.name} logo={store.logo_url} products={[]} services={svcs} parts={storeParts(store.page)} />
@@ -31,7 +31,10 @@ export default async function Page() {
                   </div>
                   <div className="flex items-center justify-between gap-3 px-5 py-4">
                     <span><b className="block font-lux text-[22px] font-normal text-lxink">{t.name}</b><span className="text-[12.5px] text-lxsoft">{t.studio.vibe[0].toUpperCase() + t.studio.vibe.slice(1)} · {t.studio.sections.length} sections</span></span>
-                    <span className="rounded-full border border-lxink px-4 py-2 text-[12.5px] text-lxink transition group-hover:bg-lxink group-hover:text-white">Use this</span>
+                    <span className="relative z-20 flex gap-2">
+                      <a href={`/shop/manage/page/preview/${t.id}`} className="rounded-full border border-[#D9D4CC] px-4 py-2 text-[12.5px] text-lxink no-underline">Preview</a>
+                      <a href={`/shop/manage/page/studio?t=${t.id}`} className="rounded-full bg-lxink px-4 py-2 text-[12.5px] text-white no-underline">Use this</a>
+                    </span>
                   </div>
                 </div>
               ))}
