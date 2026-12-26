@@ -63,7 +63,7 @@ export default function StudioView({ studio, slug, name, logo, products, service
         </nav>
       </header>
       {studio.sections.filter((s) => edit || !s.hidden).map((s) => (
-        <div key={s.id} data-section={s.id} data-motion={s.m ?? motion} className={[s.hidden && "ds-hidden", s.mhidden && "ds-mhide", s.h && "ds-hset", s.mh && "ds-mhset"].filter(Boolean).join(" ") || undefined} style={s.c || s.h || s.mh ? ({ ...(s.h ? { "--h": `${s.h}cqw` } : {}), ...(s.mh ? { "--mh": `${s.mh}cqw` } : {}), ...(s.c ? { "--bg": s.c.bg, "--ink": s.c.ink, "--accent": s.c.ink, "--btn-ink": s.c.bg, "--mute": `color-mix(in srgb, ${s.c.ink} 60%, ${s.c.bg})`, "--line": `color-mix(in srgb, ${s.c.ink} 14%, ${s.c.bg})`, background: s.c.bg, color: s.c.ink } : {}) } as React.CSSProperties) : undefined} onContextMenu={edit ? (e) => { if ((e.target as HTMLElement).closest(".ds-btn,.ds-top")) return; e.preventDefault(); edit.colours(s.id, e.clientX, e.clientY) } : undefined}>
+        <div key={s.id} data-section={s.id} data-motion={s.type === "services" && ["stack", "accordion"].includes(s.f.view ?? "") ? "none" : s.m ?? motion} className={[s.hidden && "ds-hidden", s.mhidden && "ds-mhide", s.h && "ds-hset", s.mh && "ds-mhset"].filter(Boolean).join(" ") || undefined} style={s.c || s.h || s.mh ? ({ ...(s.h ? { "--h": `${s.h}cqw` } : {}), ...(s.mh ? { "--mh": `${s.mh}cqw` } : {}), ...(s.c ? { "--bg": s.c.bg, "--ink": s.c.ink, "--accent": s.c.ink, "--btn-ink": s.c.bg, "--mute": `color-mix(in srgb, ${s.c.ink} 60%, ${s.c.bg})`, "--line": `color-mix(in srgb, ${s.c.ink} 14%, ${s.c.bg})`, background: s.c.bg, color: s.c.ink } : {}) } as React.CSSProperties) : undefined} onContextMenu={edit ? (e) => { if ((e.target as HTMLElement).closest(".ds-btn,.ds-top")) return; e.preventDefault(); edit.colours(s.id, e.clientX, e.clientY) } : undefined}>
           <Block s={s} edit={edit} go={go} shop={href.shop} book={href.book} products={products} services={services} />
           {edit && <Resize id={s.id} has={!!(edit.phone ? s.mh : s.h)} size={edit.size} />}
         </div>
@@ -160,6 +160,11 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
       const mine = services.filter((v) => !off.includes(v.category))
       const list = mine.length ? mine : services.length ? [] : [1, 2, 3].map((n) => ({ id: `s${n}`, name: "Your service", category: "Services", time: "1h", price: "$0", desc: null as string | null, photo: null as string | null }))
       const view = s.f.view ?? "list"
+      // More than one group: each group gets its name, which holds under the menu while its services pass beneath.
+      const shown = list.slice(0, 12)
+      const cats = [...new Set(shown.map((v) => v.category))]
+      const groups: [string | null, typeof shown][] = services.length && cats.length > 1 ? cats.map((c) => [c, shown.filter((v) => v.category === c)]) : [[null, shown]]
+      const grp = (render: (v: (typeof shown)[number], i: number) => React.ReactNode) => groups.map(([c, vs]) => <div key={c ?? "all"} className={c ? "ds-grp ds-grp-on" : "ds-grp"}>{c && <p className="ds-grp-n">{c}</p>}{vs.map((v) => render(v, shown.indexOf(v)))}</div>)
       const to = (v: StudioService) => (services.length ? `${book}/${v.id}` : book)
       const stop = edit ? (e: React.MouseEvent) => e.preventDefault() : undefined
       return (
@@ -168,7 +173,7 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
           {view === "stack" ? (
             // Stacked: the heading holds under the menu while each service slides up and settles over the one before.
             <div className="ds-stk">
-              {list.slice(0, 12).map((v) => (
+              {grp((v) => (
                 <a key={v.id} className="ds-stk-i" href={to(v)} onClick={stop}>
                   <div><span className="ds-stk-n">{v.name}</span><span className="ds-stk-m">{v.time} · {v.price}</span></div>
                   {v.photo && <div className="ds-stk-ph"><img src={v.photo} alt="" loading="lazy" /></div>}
@@ -178,7 +183,7 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
             </div>
           ) : view === "accordion" ? (
             <div className="ds-acc">
-              {list.slice(0, 12).map((v, i) => (
+              {grp((v, i) => (
                 <details key={v.id} className="ds-acc-i" open={i === 0}>
                   <summary><span className="ds-svc-n">{v.name}</span><span className="ds-svc-p">{v.price}</span><span className="ds-acc-x" aria-hidden /></summary>
                   <div className={"ds-acc-b" + (v.photo ? " has-ph" : "")}>
@@ -191,7 +196,7 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
             </div>
           ) : (
             <div className="ds-svc-list">
-              {list.slice(0, 12).map((v) => (
+              {grp((v) => (
                 <a key={v.id} className="ds-svc" href={to(v)} onClick={stop}>
                   <span className="ds-svc-n">{v.name}<small>{v.time}{view === "split" && v.desc ? ` · ${v.desc}` : ""}</small></span>
                   <span className="ds-svc-p">{v.price}</span>
@@ -317,6 +322,44 @@ function Resize({ id, has, size }: { id: string; has: boolean; size: Edit["size"
   )
 }
 
+// Water: the photo drawn again on top in thin rows, each nudged sideways by slow waves, like light moving on the surface.
+// Drawn row by row on a canvas so it is smooth and even all the way down, with no seams.
+function Water({ src }: { src: string }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const c = ref.current
+    if (!c || matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const img = new Image()
+    img.src = src
+    const g = c.getContext("2d")
+    let raf = 0, seen = false
+    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && !raf) raf = requestAnimationFrame(draw) })
+    io.observe(c)
+    function draw(t: number) {
+      raf = 0
+      if (!seen || !g || !img.complete || !img.naturalWidth) { if (seen) raf = requestAnimationFrame(draw); return }
+      const box = c!.parentElement!.getBoundingClientRect()
+      const d = Math.min(devicePixelRatio || 1, 2)
+      const W = Math.round(box.width * d), H = Math.round(box.height * d)
+      if (c!.width !== W || c!.height !== H) { c!.width = W; c!.height = H }
+      // The same crop the photo uses (cover, at her chosen point), read from the photo itself so phones get their own point.
+      const pos = (getComputedStyle(c!.previousElementSibling as Element).objectPosition || "50% 50%").split(" ").map((x) => parseFloat(x) / 100)
+      const k = Math.max(W / img.naturalWidth, H / img.naturalHeight)
+      const sw = W / k, sh = H / k
+      const sx = (img.naturalWidth - sw) * (pos[0] ?? 0.5), sy = (img.naturalHeight - sh) * (pos[1] ?? 0.5)
+      const amp = 2.6 * d, s = t / 1000, step = 2 * d
+      g.clearRect(0, 0, W, H)
+      for (let y = 0; y < H; y += step) {
+        const dx = amp * (Math.sin(y / (38 * d) + s * 1.1) * 0.65 + Math.sin(y / (17 * d) - s * 1.7) * 0.35)
+        g.drawImage(img, sx, sy + y / k, sw, step / k, dx - amp, y, W + amp * 2, step)
+      }
+      raf = requestAnimationFrame(draw)
+    }
+    return () => { io.disconnect(); cancelAnimationFrame(raf) }
+  }, [src])
+  return <canvas ref={ref} className="ds-water" aria-hidden />
+}
+
 // A photo fills its frame. She can move it so the right part shows, once for computers and once for phones.
 function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?: Edit }) {
   const v = s.f[k]
@@ -334,18 +377,8 @@ function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?:
   }
   return (
     <div className={cls + (moving ? " ds-moving" : "") + (fx ? ` fx-${fx}` : "")} style={{ "--pos": pos, "--mpos": mpos } as React.CSSProperties}>
-      {v ? <img src={v} alt="" style={fx === "water" ? { filter: `url(#ds-water-${s.id})` } : undefined} /> : <span className="ds-ph-empty" />}
-      {v && fx === "water" && (
-        // Water: a slow ripple, like light moving on the surface.
-        <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden>
-          <filter id={`ds-water-${s.id}`} x="0" y="0" width="100%" height="100%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.008 0.03" numOctaves="2" seed="3" result="n">
-              <animate attributeName="baseFrequency" dur="14s" values="0.008 0.03;0.011 0.036;0.008 0.03" repeatCount="indefinite" />
-            </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G" />
-          </filter>
-        </svg>
-      )}
+      {v ? <img src={v} alt="" /> : <span className="ds-ph-empty" />}
+      {v && fx === "water" && <Water src={v} />}
       {edit && moving && v && (
         <div className="ds-mover" onPointerDown={(e) => { down.current = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); at(e) }} onPointerMove={(e) => down.current && at(e)} onPointerUp={() => { down.current = false }}>
           <span>Drag to the part that should show{edit.phone ? " on phones" : " on computers"}</span>
@@ -413,6 +446,10 @@ const CSS = `
 @container ds (max-width:699px){.ds-acc-b{grid-template-columns:1fr;min-height:0;gap:18px}.ds-acc-b>span:empty{display:none}.ds-stk-i,.ds-stk-i:has(.ds-stk-ph){grid-template-columns:1fr;gap:18px;min-height:56vh}.ds-stk-ph{aspect-ratio:4/3}.ds-services.v-stack .ds-row{flex-wrap:wrap;gap:4px 12px}}
 .ds-services.v-accordion .ds-row{position:sticky;top:calc(var(--ds-stick,0px) + 84px);z-index:6;background:var(--bg);padding:20px 0 18px;margin:0}
 .ds-acc{border-top:1px solid var(--line)}
+.ds-grp-n{margin:0;padding:16px 0 14px;font:400 11px/1.4 var(--body);letter-spacing:.24em;text-transform:uppercase;color:var(--mute);background:var(--bg)}
+.ds-grp+.ds-grp .ds-grp-n{margin-top:clamp(24px,3cqw,48px)}
+.v-stack .ds-grp-n,.v-accordion .ds-grp-n{position:sticky;top:calc(var(--ds-stick,0px) + 84px + 62px);z-index:5;margin-top:0!important}
+.v-stack .ds-grp-on .ds-stk-i{top:calc(var(--ds-stick,0px) + 84px + 62px + 46px)}
 .ds-acc-i{border-bottom:1px solid var(--line)}
 .ds-acc-i summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:24px;align-items:center;padding:clamp(30px,3.4cqw,52px) 0;cursor:pointer}
 .ds-acc-i summary::-webkit-details-marker{display:none}
@@ -523,8 +560,8 @@ const CSS = `
 .fx-drift img{animation:ds-drift 26s ease-in-out infinite alternate;scale:1.08}
 @keyframes ds-zoom{from{transform:scale(1)}to{transform:scale(1.12)}}
 @keyframes ds-drift{from{transform:translate3d(-2.5%,0,0)}to{transform:translate3d(2.5%,-1.5%,0)}}
-.fx-water img{scale:1.03}
-@media (prefers-reduced-motion:reduce){.fx-zoom img,.fx-drift img{animation:none}.fx-water img{filter:none!important}}
+.ds-water{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border-radius:inherit}
+@media (prefers-reduced-motion:reduce){.fx-zoom img,.fx-drift img{animation:none}.ds-water{display:none}}
 .ds-ph-fx{appearance:none;-webkit-appearance:none;padding-right:20px!important}
 .ds-ph-btns{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:8px;z-index:3}
 .ds-ph-btns .ds-ph-btn{position:static;transform:none}
