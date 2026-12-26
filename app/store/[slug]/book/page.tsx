@@ -39,7 +39,7 @@ export default async function Book({ params, searchParams }: { params: Promise<{
               {menu.filter((s) => s.category === c).map((s) => (
                 <div key={s.id} className="svc">
                   <div className="t"><b>{s.name}</b><span>{[mins(s.minutes), s.description].filter(Boolean).join(" · ")}</span></div>
-                  <div className="p"><b>{usd(s.price_cents)}</b>{s.deposit_cents > 0 && <small>{usd(s.deposit_cents)} to book</small>}</div>
+                  <div className="p"><b>{usd(s.price_cents)}</b>{s.deposit_cents > 0 && <small>{usd(s.deposit_cents)} non-refundable deposit to book</small>}</div>
                   <a className="btn" href={`/store/${slug}/book/${s.id}`}>Book</a>
                 </div>
               ))}

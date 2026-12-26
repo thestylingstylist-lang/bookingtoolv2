@@ -59,7 +59,7 @@ export default function BookFlow({ slug, store, svc, days, team, stripeKey }: { 
       {who && <div className="bk-line"><span>With</span><span>{team.find((t) => t.id === who)?.name}</span></div>}
       <div className="bk-line"><span>Price</span><span>{price.tier === "VIP" && price.price !== svc.price ? <><s className="mute">{money(svc.price)}</s> {money(price.price)}</> : money(price.price)}</span></div>
       {price.tier === "VIP" && <p className="bk-vip">Your VIP price</p>}
-      <div className="bk-tot"><span>{price.deposit ? "Deposit today" : "Today"}</span><b>{price.deposit ? money(price.deposit) : "$0"}</b></div>
+      <div className="bk-tot"><span>{price.deposit ? "Non-refundable deposit today" : "Today"}</span><b>{price.deposit ? money(price.deposit) : "$0"}</b></div>
       <p className="mute small">{price.deposit ? `The rest, ${money(Math.max(0, price.price - price.deposit))}, at your visit.` : "Pay at your visit."}</p>
     </aside>
   )
@@ -130,7 +130,7 @@ function Deposit({ secret, account, stripeKey, amount, store }: { secret: string
   return (
     <section className="bk-rise" key="pay">
       <h1>Hold your time</h1>
-      <p className="mute">A {amount} deposit holds it. Your card goes straight to {store}&rsquo;s secure payment processor.</p>
+      <p className="mute">A {amount} non-refundable deposit holds your time. Your booking is confirmed once it&rsquo;s paid. Your card goes straight to {store}&rsquo;s secure payment processor.</p>
       <CheckoutElementsProvider stripe={stripe} options={{ clientSecret: secret, elementsOptions: { appearance } }}>
         <PayNow amount={amount} />
       </CheckoutElementsProvider>
