@@ -4,7 +4,7 @@
 export type Vibe = "editorial" | "cinematic" | "minimalist"
 export type SectionType = "hero" | "words" | "split" | "products" | "services" | "quote" | "closing"
 // c: her own colours for this section (background and words); none means the vibe's.
-export type Section = { id: string; type: SectionType; hidden?: boolean; f: Record<string, string>; c?: { bg: string; ink: string } }
+export type Section = { id: string; type: SectionType; hidden?: boolean; f: Record<string, string>; c?: { bg: string; ink: string }; m?: Motion; h?: number } // h: her chosen height, as a share of the page's width, so it scales on every screen
 // The menu across the top: its colours, a frosted-glass look, and whether it floats over the opening photo
 // until she scrolls past it, then stays at the top as a bar.
 export type Menu = { bg: string; ink: string; frost: boolean; over: boolean }
@@ -20,7 +20,27 @@ export const googleFontsUrl = (f?: Fonts) => {
   const fam = [...new Set([f?.head, f?.body].filter(Boolean) as string[])]
   return fam.length ? `https://fonts.googleapis.com/css2?${fam.map((n) => `family=${n.replace(/ /g, "+")}:wght@300;400;500;600`).join("&")}&display=swap` : null
 }
-export type Studio = { vibe: Vibe; sections: Section[]; menu?: Menu; motion?: Motion; fonts?: Fonts }
+// The footer: a line, how to reach her, and its own colours if she wants.
+export type Foot = { line?: string; ig?: string; email?: string; phone?: string; bg?: string; ink?: string }
+// Where a button goes: book, shop, members, one service (svc:<id>), or any web address (url:https://...).
+export function cleanLink(v: string) {
+  if (["book", "shop", "members"].includes(v)) return v
+  if (/^svc:[0-9a-f-]{8,40}$/i.test(v)) return v
+  if (/^url:https?:\/\/[^\s"<>]{3,500}$/i.test(v)) return v
+  return ""
+}
+// Shapes: how round her buttons and photo corners are.
+export type Shape = { btn?: "square" | "soft" | "pill"; img?: "square" | "soft" | "round" }
+export const BTN_R = { square: "0px", soft: "10px", pill: "999px" } as const
+export const IMG_R = { square: "0px", soft: "14px", round: "28px" } as const
+export type Studio = { vibe: Vibe; sections: Section[]; menu?: Menu; motion?: Motion; fonts?: Fonts; foot?: Foot; shape?: Shape }
+const cleanShape = (x: Partial<Shape> | undefined): Shape | undefined => (x && typeof x === "object" ? { ...(x.btn && x.btn in BTN_R ? { btn: x.btn } : {}), ...(x.img && x.img in IMG_R ? { img: x.img } : {}) } : undefined)
+export function cleanFoot(f: Partial<Foot> | undefined): Foot | undefined {
+  if (!f || typeof f !== "object") return undefined
+  const t = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : undefined)
+  const c = (v: unknown) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : undefined)
+  return { line: t(f.line, 300), ig: t(f.ig, 60)?.replace(/^@/, ""), email: t(f.email, 120), phone: t(f.phone, 40), bg: c(f.bg), ink: c(f.ink) }
+}
 export const MENU_DEFAULT: Record<Vibe, Menu> = {
   editorial: { bg: "#F6F3EE", ink: "#22201D", frost: false, over: false },
   cinematic: { bg: "#141312", ink: "#F3EFE8", frost: true, over: true },
@@ -59,7 +79,7 @@ export function defaultStudio(name: string): Studio {
 export function readStudio(page: Record<string, string> | null | undefined, name: string): Studio {
   try {
     const s = JSON.parse(page?.studio ?? "") as Studio
-    if (s && Array.isArray(s.sections) && VIBES.some((v) => v.key === s.vibe)) return { vibe: s.vibe, ...(s.menu ? { menu: cleanMenu(s.menu) } : {}), ...(MOTIONS.some((m) => m.key === s.motion) ? { motion: s.motion } : {}), ...(s.fonts ? { fonts: { head: fontName(s.fonts.head), body: fontName(s.fonts.body) } } : {}), sections: s.sections.filter((x) => x && x.type in SECTIONS).map((x) => ({ ...x, f: { ...SECTIONS[x.type].start(name), ...(x.f ?? {}) } })) }
+    if (s && Array.isArray(s.sections) && VIBES.some((v) => v.key === s.vibe)) return { vibe: s.vibe, ...(s.menu ? { menu: cleanMenu(s.menu) } : {}), ...(MOTIONS.some((m) => m.key === s.motion) ? { motion: s.motion } : {}), ...(s.fonts ? { fonts: { head: fontName(s.fonts.head), body: fontName(s.fonts.body) } } : {}), ...(s.foot ? { foot: cleanFoot(s.foot) } : {}), ...(s.shape ? { shape: cleanShape(s.shape) } : {}), sections: s.sections.filter((x) => x && x.type in SECTIONS).map((x) => ({ ...x, f: { ...SECTIONS[x.type].start(name), ...(x.f ?? {}) } })) }
   } catch {}
   return defaultStudio(name)
 }
@@ -72,11 +92,13 @@ export function cleanStudio(raw: unknown, name: string): Studio {
     const f: Record<string, string> = {}
     for (const k of Object.keys(SECTIONS[x.type].start(name))) {
       const v = (x.f ?? {})[k]
-      if (typeof v === "string") f[k] = k === "photo" ? (/^https:\/\//.test(v) || v.startsWith("/") ? v.slice(0, 600) : "") : k === "link" ? (["book", "shop", "members"].includes(v) ? v : "") : v.slice(0, 1500)
+      if (typeof v === "string") f[k] = k === "photo" ? (/^https:\/\//.test(v) || v.startsWith("/") ? v.slice(0, 600) : "") : k === "link" ? cleanLink(v) : v.slice(0, 1500)
+      // Where the photo sits in its frame, on a computer and on a phone, kept apart.
+      for (const p of [`${k}_pos`, `${k}_mpos`]) if (k === "photo" && typeof x.f?.[p] === "string" && /^\d{1,3}% \d{1,3}%$/.test(x.f[p])) f[p] = x.f[p]
     }
-    return { id: String(x.id ?? id()).slice(0, 20), type: x.type, ...(x.hidden ? { hidden: true } : {}), ...(x.c ? { c: { bg: hex(x.c.bg, "#F6F3EE"), ink: hex(x.c.ink, "#22201D") } } : {}), f }
+    return { id: String(x.id ?? id()).slice(0, 20), type: x.type, ...(x.hidden ? { hidden: true } : {}), ...(x.c ? { c: { bg: hex(x.c.bg, "#F6F3EE"), ink: hex(x.c.ink, "#22201D") } } : {}), ...((["none", "slide", "rise", "fade"] as unknown[]).includes(x.m) ? { m: x.m as Motion } : {}), ...(typeof x.h === "number" && x.h >= 8 && x.h <= 300 ? { h: Math.round(x.h * 10) / 10 } : {}), f }
   })
-  return { vibe, sections, ...(s.menu ? { menu: cleanMenu(s.menu) } : {}), ...(MOTIONS.some((m) => m.key === s.motion) ? { motion: s.motion } : {}), ...(s.fonts ? { fonts: { head: fontName(s.fonts.head), body: fontName(s.fonts.body) } } : {}) }
+  return { vibe, sections, ...(s.menu ? { menu: cleanMenu(s.menu) } : {}), ...(MOTIONS.some((m) => m.key === s.motion) ? { motion: s.motion } : {}), ...(s.fonts ? { fonts: { head: fontName(s.fonts.head), body: fontName(s.fonts.body) } } : {}), ...(s.foot ? { foot: cleanFoot(s.foot) } : {}), ...(s.shape ? { shape: cleanShape(s.shape) } : {}) }
 }
 
 const hex = (v: unknown, d: string) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d)

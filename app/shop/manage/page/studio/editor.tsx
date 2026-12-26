@@ -4,7 +4,7 @@
 // and use the bar on each section to move, hide or remove it.
 import { useEffect, useRef, useState } from "react"
 import StudioView, { type StudioProduct, type StudioService } from "@/app/studio/page-view"
-import { SECTIONS, VIBES, LINKS, MOTIONS, MENU_DEFAULT, HEAD_FONTS, BODY_FONTS, fontName, menuOf, newSection, type Studio, type SectionType, type Menu } from "@/lib/studio"
+import { SECTIONS, VIBES, LINKS, MOTIONS, cleanLink, cleanFoot, MENU_DEFAULT, HEAD_FONTS, BODY_FONTS, fontName, menuOf, newSection, type Studio, type SectionType, type Menu } from "@/lib/studio"
 import { saveStudio, uploadStudioPhoto } from "./actions"
 
 type Props = { initial: Studio; live: boolean; slug: string; name: string; logo: string | null; products: StudioProduct[]; services: StudioService[]; parts: string[] }
@@ -27,12 +27,12 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
   const frame = useRef<HTMLDivElement>(null)
   const [bars, setBars] = useState<{ id: string; top: number }[]>([])
   // The small floating bar that opens beside what she clicks: the menu's colours, or where a button goes.
-  const [pop, setPop] = useState<{ kind: "menu" | "link" | "add" | "colour"; id?: string; top: number; left: number } | null>(null)
+  const [pop, setPop] = useState<{ kind: "menu" | "link" | "add" | "colour" | "motion" | "foot"; id?: string; top: number; left: number } | null>(null)
   const head = useRef<HTMLDivElement>(null)
   const [stick, setStick] = useState(0)
   useEffect(() => { const h = () => setStick(head.current?.offsetHeight ?? 0); h(); addEventListener("resize", h); return () => removeEventListener("resize", h) }, [])
   useEffect(() => { const close = (e: KeyboardEvent) => e.key === "Escape" && setPop(null); addEventListener("keydown", close); return () => removeEventListener("keydown", close) }, [])
-  const place = (kind: "menu" | "link" | "add" | "colour", at: DOMRect, id?: string) => {
+  const place = (kind: "menu" | "link" | "add" | "colour" | "motion" | "foot", at: DOMRect, id?: string) => {
     const box = frame.current!.getBoundingClientRect()
     setPop({ kind, id, top: at.bottom - box.top + 10, left: Math.max(10, Math.min(at.left - box.left, box.width - 330)) })
   }
@@ -49,6 +49,37 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
     const next = [...studio.sections];[next[i], next[j]] = [next[j], next[i]]
     change({ ...studio, sections: next })
   }
+  // Drag a section by its handle to a new place on the page.
+  const [drag, setDrag] = useState<{ id: string; y: number; to: number } | null>(null)
+  const dropAt = (y: number) => {
+    const els = [...(frame.current?.querySelectorAll<HTMLElement>("[data-section]") ?? [])]
+    let to = els.length
+    for (let i = 0; i < els.length; i++) { const r = els[i].getBoundingClientRect(); if (y < r.top + r.height / 2) { to = i; break } }
+    return to
+  }
+  const dropLine = (to: number) => {
+    const els = [...(frame.current?.querySelectorAll<HTMLElement>("[data-section]") ?? [])]
+    const box = frame.current!.getBoundingClientRect()
+    const el = els[Math.min(to, els.length - 1)]
+    if (!el) return 0
+    const r = el.getBoundingClientRect()
+    return (to >= els.length ? r.bottom : r.top) - box.top
+  }
+  const finishDrag = () => {
+    if (!drag) return
+    const from = studio.sections.findIndex((x) => x.id === drag.id)
+    let to = drag.to
+    if (from >= 0 && to !== from && to !== from + 1) {
+      const next = [...studio.sections]
+      const [m] = next.splice(from, 1)
+      if (to > from) to--
+      next.splice(to, 0, m)
+      change({ ...studio, sections: next })
+    }
+    setDrag(null)
+  }
+  const foot = studio.foot ?? {}
+  const setFoot = (patch: Partial<NonNullable<Studio["foot"]>>) => change({ ...studio, foot: cleanFoot({ ...foot, ...patch }) })
   const toggle = (id: string) => change({ ...studio, sections: studio.sections.map((s) => (s.id === id ? { ...s, hidden: !s.hidden } : s)) })
   const remove = (id: string) => { if (confirm("Remove this section?")) change({ ...studio, sections: studio.sections.filter((s) => s.id !== id) }) }
   const add = (type: SectionType) => { change({ ...studio, sections: [...studio.sections, newSection(type, name)] }); setAdding(false) }
@@ -110,7 +141,7 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
             <button key={v.key} type="button" role="radio" aria-checked={studio.vibe === v.key} title={v.line} className={studio.vibe === v.key ? "on" : ""} onClick={() => change({ ...studio, vibe: v.key, menu: undefined })}>{v.label}</button>
           ))}
         </div>
-        <button type="button" className="sd-ghost" onClick={() => setFonts((v) => !v)}>Fonts</button>
+        <button type="button" className="sd-ghost" onClick={() => setFonts((v) => !v)}>Fonts &amp; shapes</button>
         <label className="sd-motion">Motion
           <select value={studio.motion ?? "slide"} onChange={(e) => change({ ...studio, motion: e.target.value as Studio["motion"] })}>{MOTIONS.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select>
         </label>
@@ -144,16 +175,42 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
               </div>
             )
           })}
+          <div>
+            <p className="sd-pop-h">Buttons</p>
+            <div className="sd-font-list">{([["square", "Square"], ["soft", "Soft corners"], ["pill", "Round"]] as const).map(([k, l]) => <button key={k} type="button" className={(studio.shape?.btn ?? "square") === k ? "on" : ""} style={{ borderRadius: k === "square" ? 0 : k === "soft" ? 8 : 999 }} onClick={() => change({ ...studio, shape: { ...(studio.shape ?? {}), btn: k } })}>{l}</button>)}</div>
+            <p className="sd-pop-h" style={{ marginTop: 16 }}>Photo corners</p>
+            <div className="sd-font-list">{([["square", "Square"], ["soft", "Slightly curved"], ["round", "Rounder"]] as const).map(([k, l]) => <button key={k} type="button" className={(studio.shape?.img ?? "square") === k ? "on" : ""} style={{ borderRadius: k === "square" ? 0 : k === "soft" ? 8 : 16 }} onClick={() => change({ ...studio, shape: { ...(studio.shape ?? {}), img: k } })}>{l}</button>)}</div>
+          </div>
           <button type="button" className="sd-x" onClick={() => setFonts(false)}>Done</button>
         </div>
       )}
       <p className="sd-help">Click any words to change them. Tap a photo to swap it. Click the menu, or Colour on any section, to change colours. Use the bar beside each part to move, hide or remove it.</p>
 
       <div className={`sd-page${phone ? " phone" : ""}`} ref={frame} style={{ ["--ds-stick" as string]: `${stick}px` }} onClick={() => setPop(null)}>
-        <StudioView studio={studio} slug={slug} name={name} logo={logo} products={products} services={services} parts={parts} edit={{ set, photo: (id, key) => { want.current = { id, key }; file.current?.click() }, menu: (at) => place("menu", at), link: (id, at) => place("link", at, id), colours: (id, x, y) => place("colour", new DOMRect(x, y, 0, 0), id) }} />
+        <StudioView studio={studio} slug={slug} name={name} logo={logo} products={products} services={services} parts={parts} edit={{ set, photo: (id, key) => { want.current = { id, key }; file.current?.click() }, menu: (at) => place("menu", at), link: (id, at) => place("link", at, id), colours: (id, x, y) => place("colour", new DOMRect(x, y, 0, 0), id), foot: (at) => place("foot", new DOMRect(at.left + 20, at.top - 300, 0, 0)), size: (id, h) => change({ ...studio, sections: studio.sections.map((x) => (x.id === id ? { ...x, h } : x)) }), phone }} />
+        {drag && <><div className="sd-drop" style={{ top: dropLine(drag.to) }} /><style>{`body{user-select:none;-webkit-user-select:none;cursor:grabbing}`}</style></>}
         {pop && (
           <div className="sd-pop" style={{ top: pop.top, left: pop.left }} onClick={(e) => e.stopPropagation()}>
-            {pop.kind === "colour" ? (() => {
+            {pop.kind === "foot" ? (
+              <>
+                <p className="sd-pop-h">Footer</p>
+                <label className="sd-fl"><span>A line</span><input defaultValue={foot.line ?? ""} placeholder="Open Tuesday to Saturday, by appointment" onBlur={(e) => setFoot({ line: e.target.value })} /></label>
+                <label className="sd-fl"><span>Instagram</span><input defaultValue={foot.ig ?? ""} placeholder="@yourname" onBlur={(e) => setFoot({ ig: e.target.value })} /></label>
+                <label className="sd-fl"><span>Email</span><input type="email" defaultValue={foot.email ?? ""} onBlur={(e) => setFoot({ email: e.target.value })} /></label>
+                <label className="sd-fl"><span>Phone</span><input defaultValue={foot.phone ?? ""} onBlur={(e) => setFoot({ phone: e.target.value })} /></label>
+                <p className="sd-pop-l">Background</p>
+                <div className="sd-sw">{SWATCH.map((v) => <button key={v} type="button" aria-label={v} className={foot.bg === v ? "on" : ""} style={{ background: v }} onClick={() => setFoot({ bg: v })} />)}<label className="sd-sw-any"><input type="color" value={foot.bg ?? "#F6F3EE"} onChange={(e) => setFoot({ bg: e.target.value })} />+</label></div>
+                <p className="sd-pop-l">Words</p>
+                <div className="sd-sw">{["#FFFFFF", "#F3EFE8", "#8B867E", "#22201D", "#141312"].map((v) => <button key={v} type="button" aria-label={v} className={foot.ink === v ? "on" : ""} style={{ background: v }} onClick={() => setFoot({ ink: v })} />)}<label className="sd-sw-any"><input type="color" value={foot.ink ?? "#22201D"} onChange={(e) => setFoot({ ink: e.target.value })} />+</label></div>
+              </>
+            ) : pop.kind === "motion" ? (
+              <>
+                <p className="sd-pop-h">How this section comes in</p>
+                {[{ key: "", label: `Same as the page (${MOTIONS.find((m) => m.key === (studio.motion ?? "slide"))?.label})` }, ...MOTIONS].map((m) => (
+                  <button key={m.key} type="button" className={"sd-opt" + ((sec(pop.id)?.m ?? "") === m.key ? " on" : "")} onClick={() => { change({ ...studio, sections: studio.sections.map((x) => (x.id === pop.id ? { ...x, m: (m.key || undefined) as Studio["motion"] } : x)) }); setPop(null) }}>{m.label}</button>
+                ))}
+              </>
+            ) : pop.kind === "colour" ? (() => {
               const c = sec(pop.id)?.c
               return (
                 <>
@@ -183,10 +240,26 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
             ) : (
               <>
                 <p className="sd-pop-h">This button goes to</p>
-                {LINKS.filter(([k]) => !k || (k === "book" ? parts.includes("booking") : k === "shop" ? parts.includes("shop") : parts.includes("community"))).map(([k, l]) => {
+                {(() => {
                   const cur = studio.sections.find((s) => s.id === pop.id)?.f.link ?? ""
-                  return <button key={k} type="button" className={"sd-opt" + (cur === k ? " on" : "")} onClick={() => { set(pop.id!, "link", k); setPop(null) }}>{l}</button>
-                })}
+                  return (
+                    <>
+                      {LINKS.filter(([k]) => !k || (k === "book" ? parts.includes("booking") : k === "shop" ? parts.includes("shop") : parts.includes("community"))).map(([k, l]) => (
+                        <button key={k} type="button" className={"sd-opt" + (cur === k ? " on" : "")} onClick={() => { set(pop.id!, "link", k); setPop(null) }}>{k === "book" ? "All my services, to book" : l}</button>
+                      ))}
+                      {parts.includes("booking") && services.length > 0 && (
+                        <>
+                          <p className="sd-pop-l">One service, straight to booking it</p>
+                          {services.map((v) => <button key={v.id} type="button" className={"sd-opt" + (cur === `svc:${v.id}` ? " on" : "")} onClick={() => { set(pop.id!, "link", `svc:${v.id}`); setPop(null) }}>{v.name}</button>)}
+                        </>
+                      )}
+                      <p className="sd-pop-l">A web address</p>
+                      <form className="sd-font-any" onSubmit={(e) => { e.preventDefault(); const raw = String(new FormData(e.currentTarget).get("u") ?? "").trim(); const v = cleanLink(`url:${/^https?:\/\//i.test(raw) ? raw : `https://${raw}`}`); if (v) { set(pop.id!, "link", v); setPop(null) } }}>
+                        <input name="u" placeholder="instagram.com/yourpage" defaultValue={cur.startsWith("url:") ? cur.slice(4) : ""} /><button>Use it</button>
+                      </form>
+                    </>
+                  )
+                })()}
               </>
             )}
           </div>
@@ -196,11 +269,16 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
           if (!s) return null
           return (
             <div key={b.id} className="sd-sec" style={{ top: i === 0 ? Math.max(b.top + 12, 96) : b.top + 12 }}>
+              <button type="button" className="sd-grip" aria-label="Drag to move" title="Drag to move"
+                onPointerDown={(e) => { e.stopPropagation(); (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); setDrag({ id: b.id, y: e.clientY, to: dropAt(e.clientY) }) }}
+                onPointerMove={(e) => drag && setDrag({ ...drag, y: e.clientY, to: dropAt(e.clientY) })}
+                onPointerUp={finishDrag}>⠿</button>
               <span>{label(s.type)}{s.hidden ? " · hidden" : ""}</span>
               <button type="button" onClick={() => move(b.id, -1)} disabled={i === 0} aria-label="Move up">↑</button>
               <button type="button" onClick={() => move(b.id, 1)} disabled={i === bars.length - 1} aria-label="Move down">↓</button>
               <button type="button" onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); place("add", r, b.id); setPop((p) => p && { ...p, left: Math.max(10, p.left - 200) }) }} className="sd-plus">+ Add</button>
               <button type="button" onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); place("colour", r, b.id); setPop((p) => p && { ...p, left: Math.max(10, p.left - 220) }) }} className="sd-plus" aria-label="Colours">Colour</button>
+              <button type="button" onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); place("motion", r, b.id); setPop((p) => p && { ...p, left: Math.max(10, p.left - 220) }) }} className="sd-plus">Motion</button>
               <button type="button" onClick={() => toggle(b.id)}>{s.hidden ? "Show" : "Hide"}</button>
               <button type="button" onClick={() => remove(b.id)} aria-label="Remove">✕</button>
             </div>
@@ -225,13 +303,16 @@ const CSS = `
 .sd{font-family:Jost,system-ui,sans-serif;color:#22201D}
 .sd-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:20px;flex-wrap:wrap;background:#FBFAF8;border-bottom:1px solid #E3DFD9;padding:14px 20px}
 .sd-motion{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#8B867E}.sd-motion select{border:1px solid #D9D4CC;background:#fff;border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;color:#22201D}
-.sd-fonts{display:grid;grid-template-columns:1fr 1fr auto;gap:28px;align-items:start;margin:0 20px;padding:18px 20px;border:1px solid #E3DFD9;background:#FBFAF8}
+.sd-fonts{display:grid;grid-template-columns:1fr 1fr minmax(220px,.8fr) auto;gap:28px;align-items:start;margin:0 20px;padding:18px 20px;border:1px solid #E3DFD9;background:#FBFAF8}
 .sd-font-list{display:flex;flex-wrap:wrap;gap:6px}
 .sd-font-list button{border:1px solid #D9D4CC;background:#fff;border-radius:999px;padding:8px 14px;font-size:15px;cursor:pointer;color:#22201D}
 .sd-font-list button.on{background:#22201D;color:#fff;border-color:#22201D}
 .sd-font-any{display:flex;gap:6px;margin-top:10px}.sd-font-any input{flex:1;border:0;border-bottom:1px solid #CFCAC2;background:transparent;padding:6px 0;font:inherit;font-size:13px;outline:none}.sd-font-any button{border:0;background:none;font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}
 .sd-x{border:0;background:none;color:#8B867E;font:inherit;font-size:13px;cursor:pointer}
 @media (max-width:900px){.sd-fonts{grid-template-columns:1fr}}
+.sd-grip{cursor:grab;touch-action:none;font-size:15px!important;letter-spacing:-1px}.sd-grip:active{cursor:grabbing}
+.sd-drop{position:absolute;left:0;right:0;height:0;border-top:2px solid #22201D;z-index:30;pointer-events:none}
+.sd-fl{display:grid;gap:2px;margin-top:10px}.sd-fl span{font-size:11px;color:#8B867E}.sd-fl input{border:0;border-bottom:1px solid #CFCAC2;background:transparent;padding:5px 0;font:inherit;font-size:13px;outline:none}
 .sd-back{font-size:13px;color:#8B867E;text-decoration:none}
 .sd-vibes{display:flex;gap:4px;background:#F0EDE8;border-radius:999px;padding:4px}
 .sd-vibes button{border:0;background:none;border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;color:#5D5953;cursor:pointer}
