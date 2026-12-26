@@ -2,7 +2,7 @@
 // Saved on the store's page settings as JSON under "studio", so no new table is needed.
 
 export type Vibe = "editorial" | "cinematic" | "minimalist"
-export type SectionType = "hero" | "words" | "split" | "products" | "services" | "quote" | "closing"
+export type SectionType = "hero" | "words" | "split" | "products" | "services" | "gallery" | "quote" | "closing"
 // c: her own colours for this section (background and words); none means the vibe's.
 export type Section = { id: string; type: SectionType; hidden?: boolean; f: Record<string, string>; c?: { bg: string; ink: string }; m?: Motion; h?: number } // h: her chosen height, as a share of the page's width, so it scales on every screen
 // The menu across the top: its colours, a frosted-glass look, and whether it floats over the opening photo
@@ -68,6 +68,7 @@ export const SECTIONS: Record<SectionType, { label: string; start: (name: string
   words: { label: "A few words", start: () => ({ kicker: "About", title: "Why we do this", body: "Tell people your story in a few sentences. What you make, why it matters, and who it's for." }) },
   split: { label: "Photo and words", start: () => ({ kicker: "", title: "Something worth knowing", body: "Use this space to share a product, a service or a moment.", button: "Learn more", link: "", photo: "" }) },
   products: { label: "Your products", start: () => ({ kicker: "Shop", title: "Our favourites" }) },
+  gallery: { label: "Photo slider", start: () => ({ kicker: "", title: "", photo1: "", photo2: "", photo3: "", photo4: "", photo5: "", photo6: "", photo7: "", photo8: "" }) },
   services: { label: "Your services", start: () => ({ kicker: "Book", title: "Services", body: "Every service, what it includes and how long it takes. Pick one to see open times.", button: "See all and book" }) },
   quote: { label: "A quote", start: () => ({ quote: "A kind word from a customer, or a line you live by.", by: "Their name" }) },
   closing: { label: "Closing", start: () => ({ title: "Come in, take a look.", button: "Visit the shop", link: "" }) },
@@ -99,10 +100,10 @@ export function cleanStudio(raw: unknown, name: string): Studio {
     const f: Record<string, string> = {}
     for (const k of Object.keys(SECTIONS[x.type].start(name))) {
       const v = (x.f ?? {})[k]
-      if (typeof v === "string") f[k] = k === "photo" ? (/^https:\/\//.test(v) || v.startsWith("/") ? v.slice(0, 600) : "") : k === "link" ? cleanLink(v) : v.slice(0, 1500)
+      if (typeof v === "string") f[k] = /^photo\d?$/.test(k) ? (/^https:\/\//.test(v) || v.startsWith("/") ? v.slice(0, 600) : "") : k === "link" ? cleanLink(v) : v.slice(0, 1500)
       // Where the photo sits in its frame, on a computer and on a phone, kept apart.
-      for (const p of [`${k}_pos`, `${k}_mpos`]) if (k === "photo" && typeof x.f?.[p] === "string" && /^\d{1,3}% \d{1,3}%$/.test(x.f[p])) f[p] = x.f[p]
-      if (k === "photo" && ["zoom", "drift", "water"].includes(x.f?.photo_fx)) f.photo_fx = x.f.photo_fx
+      for (const p of [`${k}_pos`, `${k}_mpos`]) if (/^photo\d?$/.test(k) && typeof x.f?.[p] === "string" && /^\d{1,3}% \d{1,3}%$/.test(x.f[p])) f[p] = x.f[p]
+      if (/^photo\d?$/.test(k) && ["zoom", "drift", "water"].includes(x.f?.[`${k}_fx`])) f[`${k}_fx`] = x.f[`${k}_fx`]
       if (k === Object.keys(SECTIONS[x.type].start(name))[0] && typeof x.f?.view === "string" && VIEWS[x.type as SectionType]?.some(([v]) => v === x.f.view)) f.view = x.f.view
       // Its own colour, for one line of words.
       if (typeof x.f?.[`${k}_ink`] === "string" && /^#[0-9a-fA-F]{6}$/.test(x.f[`${k}_ink`])) f[`${k}_ink`] = x.f[`${k}_ink`]
