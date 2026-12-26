@@ -2,9 +2,19 @@
 // Saved on the store's page settings as JSON under "studio", so no new table is needed.
 
 export type Vibe = "editorial" | "cinematic" | "minimalist"
-export type SectionType = "hero" | "words" | "split" | "products" | "quote" | "closing"
+export type SectionType = "hero" | "words" | "split" | "products" | "services" | "quote" | "closing"
 export type Section = { id: string; type: SectionType; hidden?: boolean; f: Record<string, string> }
-export type Studio = { vibe: Vibe; sections: Section[] }
+// The menu across the top: its colours, a frosted-glass look, and whether it floats over the opening photo
+// until she scrolls past it, then stays at the top as a bar.
+export type Menu = { bg: string; ink: string; frost: boolean; over: boolean }
+export type Studio = { vibe: Vibe; sections: Section[]; menu?: Menu }
+export const MENU_DEFAULT: Record<Vibe, Menu> = {
+  editorial: { bg: "#F6F3EE", ink: "#22201D", frost: false, over: false },
+  cinematic: { bg: "#141312", ink: "#F3EFE8", frost: true, over: true },
+  minimalist: { bg: "#FFFFFF", ink: "#1A1A1A", frost: false, over: false },
+}
+export const menuOf = (s: Studio): Menu => ({ ...MENU_DEFAULT[s.vibe], ...(s.menu ?? {}) })
+export const LINKS = [["", "Where it fits best"], ["book", "Book"], ["shop", "Shop"], ["members", "Members"]] as const
 
 export const VIBES: { key: Vibe; label: string; line: string }[] = [
   { key: "editorial", label: "Editorial", line: "Like a magazine: soft colours, elegant type, lots of air." },
@@ -14,12 +24,13 @@ export const VIBES: { key: Vibe; label: string; line: string }[] = [
 
 // Every kind of section an owner can add, with its starting words.
 export const SECTIONS: Record<SectionType, { label: string; start: (name: string) => Record<string, string> }> = {
-  hero: { label: "Opening", start: (name) => ({ kicker: "Welcome", title: name, line: "A short line about what you offer and who it's for.", button: "Shop now", photo: "" }) },
+  hero: { label: "Opening", start: (name) => ({ kicker: "Welcome", title: name, line: "A short line about what you offer and who it's for.", button: "Shop now", link: "", photo: "" }) },
   words: { label: "A few words", start: () => ({ kicker: "About", title: "Why we do this", body: "Tell people your story in a few sentences. What you make, why it matters, and who it's for." }) },
-  split: { label: "Photo and words", start: () => ({ kicker: "", title: "Something worth knowing", body: "Use this space to share a product, a service or a moment.", button: "Learn more", photo: "" }) },
+  split: { label: "Photo and words", start: () => ({ kicker: "", title: "Something worth knowing", body: "Use this space to share a product, a service or a moment.", button: "Learn more", link: "", photo: "" }) },
   products: { label: "Your products", start: () => ({ kicker: "Shop", title: "Our favourites" }) },
+  services: { label: "Your services", start: () => ({ kicker: "Book", title: "Services", button: "See all and book" }) },
   quote: { label: "A quote", start: () => ({ quote: "A kind word from a customer, or a line you live by.", by: "Their name" }) },
-  closing: { label: "Closing", start: () => ({ title: "Come in, take a look.", button: "Visit the shop" }) },
+  closing: { label: "Closing", start: () => ({ title: "Come in, take a look.", button: "Visit the shop", link: "" }) },
 }
 
 // The words an owner sees on each editable field.
@@ -35,7 +46,7 @@ export function defaultStudio(name: string): Studio {
 export function readStudio(page: Record<string, string> | null | undefined, name: string): Studio {
   try {
     const s = JSON.parse(page?.studio ?? "") as Studio
-    if (s && Array.isArray(s.sections) && VIBES.some((v) => v.key === s.vibe)) return { vibe: s.vibe, sections: s.sections.filter((x) => x && x.type in SECTIONS).map((x) => ({ ...x, f: { ...SECTIONS[x.type].start(name), ...(x.f ?? {}) } })) }
+    if (s && Array.isArray(s.sections) && VIBES.some((v) => v.key === s.vibe)) return { vibe: s.vibe, ...(s.menu ? { menu: cleanMenu(s.menu) } : {}), sections: s.sections.filter((x) => x && x.type in SECTIONS).map((x) => ({ ...x, f: { ...SECTIONS[x.type].start(name), ...(x.f ?? {}) } })) }
   } catch {}
   return defaultStudio(name)
 }
@@ -48,9 +59,14 @@ export function cleanStudio(raw: unknown, name: string): Studio {
     const f: Record<string, string> = {}
     for (const k of Object.keys(SECTIONS[x.type].start(name))) {
       const v = (x.f ?? {})[k]
-      if (typeof v === "string") f[k] = k === "photo" ? (/^https:\/\//.test(v) || v.startsWith("/") ? v.slice(0, 600) : "") : v.slice(0, 1500)
+      if (typeof v === "string") f[k] = k === "photo" ? (/^https:\/\//.test(v) || v.startsWith("/") ? v.slice(0, 600) : "") : k === "link" ? (["book", "shop", "members"].includes(v) ? v : "") : v.slice(0, 1500)
     }
     return { id: String(x.id ?? id()).slice(0, 20), type: x.type, ...(x.hidden ? { hidden: true } : {}), f }
   })
-  return { vibe, sections }
+  return { vibe, sections, ...(s.menu ? { menu: cleanMenu(s.menu) } : {}) }
+}
+
+const hex = (v: unknown, d: string) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d)
+function cleanMenu(m: Partial<Menu>): Menu {
+  return { bg: hex(m.bg, "#F6F3EE"), ink: hex(m.ink, "#22201D"), frost: !!m.frost, over: !!m.over }
 }

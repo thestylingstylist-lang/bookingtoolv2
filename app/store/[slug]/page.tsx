@@ -46,7 +46,10 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
   // Built in Design Studio and switched on by the owner: that page is the store's front page.
   if (store.page?.template === "studio") {
     const shown = products.filter((p) => p.active && p.kind !== "membership").map((p) => ({ id: p.id, title: p.title, image: p.image_url, price: toItem(p).price }))
-    return <StudioView studio={readStudio(store.page, store.name)} slug={store.slug} name={store.name} logo={store.logo_url} products={shown} />
+    const { services: bookable, mins } = await import("@/lib/booking")
+    const { storeParts } = await import("@/lib/store")
+    const svcs = (await bookable(store.id)).map((v) => ({ id: v.id, name: v.name, category: v.category, time: mins(v.minutes), price: usd(v.price_cents) }))
+    return <StudioView studio={readStudio(store.page, store.name)} slug={store.slug} name={store.name} logo={store.logo_url} products={shown} services={svcs} parts={storeParts(store.page)} />
   }
   return (
     <div className="st">
