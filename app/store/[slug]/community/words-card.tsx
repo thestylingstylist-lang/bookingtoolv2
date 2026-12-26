@@ -10,8 +10,11 @@ import "@fontsource/instrument-serif/400-italic.css"
 import "@fontsource/playfair-display/400.css"
 import "@fontsource/playfair-display/400-italic.css"
 import "@fontsource/mrs-saint-delafield/400.css"
+import "@fontsource/caveat/400.css"
+import "@fontsource/courier-prime/400.css"
+import "@fontsource/cormorant-garamond/400.css"
 
-export const LOOKS: [string, string][] = [["moments", "Moments"], ["statement", "Statement"], ["luxe", "Luxe"], ["silence", "Quiet"], ["magazine", "Magazine"]]
+export const LOOKS: [string, string][] = [["moments", "Moments"], ["statement", "Statement"], ["luxe", "Luxe"], ["silence", "Quiet"], ["magazine", "Magazine"], ["notebook", "Notebook"]]
 const KEYS = LOOKS.map(([k]) => k)
 export const parseLook = (v: unknown): { k: string; bg: string | null } => {
   const [k, bg] = typeof v === "string" ? v.split(":") : []
@@ -57,7 +60,24 @@ function Head({ k, t }: { k: string; t: string }) {
   return <>{t}</>
 }
 
-const BIG: Record<string, number> = { moments: 24, statement: 22, luxe: 20, silence: 14, magazine: 26 }
+const BIG: Record<string, number> = { moments: 24, statement: 22, luxe: 20, silence: 14, magazine: 26, notebook: 9 }
+
+// Notebook: a page in a binder. Title in capitals with a handwritten line under it; lines that start with a dash are handwritten.
+function Notebook({ text }: { text: string }) {
+  const parts = text.replace(/\r/g, "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+  const [title = "", ...rest] = parts
+  const [t1, ...t2] = title.split("\n")
+  const n = rest.join(" ").length
+  const fs = n < 160 ? 4.6 : n < 320 ? 3.8 : 3.2
+  return (
+    <div className="nb-page">
+      <span className="nb-num">[01]</span>
+      <p className="nb-title" style={{ fontSize: `${Math.min(7.2, 140 / Math.max(10, t1.length))}cqw` }}>{t1}</p>
+      {t2.length > 0 && <p className="nb-hand nb-tag">{t2.join("\n")}</p>}
+      {rest.map((p, i) => <div key={i} className="nb-para" style={{ fontSize: `${fs}cqw` }}>{p.split("\n").map((l, j) => /^[-–—•]/.test(l.trim()) ? <p key={j} className="nb-hand nb-li">{"— " + l.trim().replace(/^[-–—•]\s*/, "")}</p> : <p key={j}>{l}</p>)}</div>)}
+    </div>
+  )
+}
 
 export default function WordsCard({ text, foot, look, className = "" }: { text: string; foot?: ReactNode; look?: string | null; className?: string }) {
   const { k, bg } = parseLook(look)
@@ -65,6 +85,14 @@ export default function WordsCard({ text, foot, look, className = "" }: { text: 
   const [on, setOn] = useState(0)
   const slides = 1 + more.length
   const style = bg ? ({ background: bg, color: dark(bg) ? "#F6F2EB" : "#1C1B1A" } as const) : undefined
+  if (k === "notebook") return (
+    <div className={`wc wc-notebook ${className}`} style={style}>
+      <style>{CSS}</style>
+      <i className="nb-spine" /><i className="nb-ring" style={{ top: "9%" }} /><i className="nb-ring" style={{ top: "47%" }} /><i className="nb-ring" style={{ top: "86%" }} />
+      <Notebook text={text} />
+      {foot && <div className="wc-foot">{foot}</div>}
+    </div>
+  )
   return (
     <div className={`wc wc-${k} ${className}`} style={style}>
       <style>{CSS}</style>
@@ -131,5 +159,16 @@ const CSS = `
 .wc-magazine .m-mid{line-height:.82;white-space:nowrap}
 .wc-magazine .m-top,.wc-magazine .m-end{white-space:nowrap}.wc-magazine .m-end{font-style:italic;text-transform:uppercase;line-height:.9;margin-top:.02em;align-self:flex-end;margin-right:4%}
 .wc-magazine .wc-sub{margin-top:4cqw;font:italic 400 4.2cqw/1.25 "Playfair Display",Georgia,serif}
+.wc-notebook{background:#F7F6F3}.wc-notebook .wc-foot{left:18%}
+.nb-spine{position:absolute;left:12.5%;top:0;bottom:0;width:1.2px;background:#3A3835;opacity:.8}
+.nb-ring{position:absolute;left:5%;width:15%;height:5.2cqw;border:.85cqw solid #BDB8B0;border-top-color:#E4E1DC;border-radius:999px;transform:translateY(-50%);box-shadow:0 .4cqw .6cqw rgba(0,0,0,.18)}
+.nb-ring::before{content:"";position:absolute;left:-2.6cqw;top:50%;width:2.2cqw;height:2.2cqw;border-radius:50%;background:#2B2A28;transform:translateY(-50%)}
+.nb-page{position:absolute;left:18%;right:5%;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12cqw 3cqw 16cqw}
+.nb-num{position:absolute;top:7cqw;font:400 2.6cqw/1 "Courier Prime",ui-monospace,monospace;letter-spacing:.08em}
+.nb-title{font:400 7cqw/1 "Cormorant Garamond",Georgia,serif;text-transform:uppercase;letter-spacing:.01em}
+.nb-hand{font-family:Caveat,cursive}
+.nb-tag{font-size:6.2cqw;line-height:1;margin-top:.4cqw}
+.nb-para{margin-top:5.5cqw;font-family:"Cormorant Garamond",Georgia,serif;line-height:1.3}
+.nb-li{font-size:1.45em;line-height:1.25}
 .wc-magazine .wc-body{margin-top:5cqw;max-width:80%;font:400 3.2cqw/1.5 Inter,system-ui,sans-serif}
 `

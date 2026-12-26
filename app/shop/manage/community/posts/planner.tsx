@@ -7,7 +7,7 @@ import { planPost, movePost, swapPosts, flagPost, removePost } from "../actions"
 import { mediaUploadUrl } from "@/app/store/[slug]/community/actions"
 
 // What each look shows in the picker.
-const SAMPLE: Record<string, string> = { moments: "moments we've been\nloving\n\nthis week", statement: "Look at you.\n\nDoing what you said you would.", luxe: "Less is luxurious.\n\nA little goes a long way.", silence: "The Quiet of Style", magazine: "YOUR\nbest life\nis here" }
+const SAMPLE: Record<string, string> = { moments: "moments we've been\nloving\n\nthis week", statement: "Look at you.\n\nDoing what you said you would.", luxe: "Less is luxurious.\n\nA little goes a long way.", silence: "The Quiet of Style", magazine: "YOUR\nbest life\nis here", notebook: "THE PLAN\nis the glue.\n\nThat means:\n— know who you serve\n— show up every week" }
 export type PlanPost = { id: string; caption: string | null; look?: string | null; media: { url: string; type: "image" | "video" }[]; at: string; draft: boolean; hidden: boolean; pinned: boolean; mine: boolean; author: string }
 type Ev = { id: string; title: string; day: string; time: string }
 
@@ -191,7 +191,7 @@ function Editor({ slug, name, circle, brand, post, close, saved }: { slug: strin
             </div>
             {!media.length && <div>
               <span className="text-[11px] uppercase tracking-[.2em] text-[#8a857d]">Look</span>
-              <div className="mt-2 grid grid-cols-5 gap-2.5">{LOOKS.map(([k, l]) => (
+              <div className="mt-2 grid grid-cols-3 gap-2.5 sm:grid-cols-6">{LOOKS.map(([k, l]) => (
                 <button key={k} type="button" onClick={() => setLook(lbg ? `${k}:${lbg}` : k)} className={"text-left " + (lk === k ? "" : "opacity-70 hover:opacity-100")}>
                   <span className={"block aspect-[4/5] overflow-hidden rounded-[12px] " + (lk === k ? "ring-2 ring-lxink ring-offset-2" : "ring-1 ring-[#E3DFD9]")}><WordsCard look={lbg ? `${k}:${lbg}` : k} text={SAMPLE[k]} /></span>
                   <span className="mt-1.5 block text-[12.5px] text-lxink">{l}</span>

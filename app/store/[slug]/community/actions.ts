@@ -33,7 +33,7 @@ export async function createPost(slug: string, caption: string, media: { url: st
   if (!clean.length && !caption.trim()) return { ok: false }
   const row = { store_id: store.id, author_email: who.email, caption: caption.trim().slice(0, 2200) || null, media: clean }
   // Members pick one of the same looks; the owner's brand colours stay hers.
-  const lk = /^(moments|statement|luxe|silence|magazine)$/.test(look) ? look : "luxe"
+  const lk = /^(moments|statement|luxe|silence|magazine|notebook)$/.test(look) ? look : "luxe"
   const { error } = await db().from("store_posts").insert({ ...row, look: lk })
   if (error) await db().from("store_posts").insert(row)
   revalidatePath(`/store/${slug}/community`)
