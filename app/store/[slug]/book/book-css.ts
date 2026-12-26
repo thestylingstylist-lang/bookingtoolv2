@@ -42,7 +42,7 @@ html,body{margin:0;background:#FBFAF8}
 .bk-dark{display:block;width:100%;max-width:420px;margin-top:10px;padding:16px;background:#22201D;color:#fff;border:0;font:inherit;font-size:14px;letter-spacing:.04em;cursor:pointer}.bk-dark:disabled{opacity:.4;cursor:default}
 .bk-back,.bk-link{background:none;border:0;padding:0;margin-top:16px;font:inherit;font-size:13px;color:#8B867E;cursor:pointer;text-align:left}
 .bk-link{color:#22201D;text-decoration:underline;text-underline-offset:4px;margin:6px 0 18px}
-.bk .f{display:grid;gap:4px;max-width:520px;margin:0 0 18px}.bk .f span{font-size:11px;color:#8B867E}
+.bk .f{display:grid;gap:4px;max-width:520px;margin:0 0 18px}.bk .f span{font-size:11px;color:#8B867E}.bk .f .req{font-style:normal;color:#A4453A;margin-left:1px}
 .bk .f input,.bk .f textarea{border:0;border-bottom:1px solid #CFCBC3;background:transparent;padding:9px 0;font:inherit;color:#22201D;outline:none;resize:vertical}.bk .f input:focus,.bk .f textarea:focus{border-bottom-color:#22201D}
 .bk-friend{border:0;border-left:1px solid #22201D;padding:4px 0 4px 18px;margin:4px 0 20px;max-width:540px}.bk-friend legend{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#8B867E;padding:0;margin-bottom:12px}
 .bk-card{max-width:520px;margin:22px 0 10px}
