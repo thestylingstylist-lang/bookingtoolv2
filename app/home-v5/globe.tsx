@@ -3,16 +3,16 @@
 import { useEffect, useRef } from "react"
 
 const N = 12
-const ROWS = [-26, 0, 26]
-const PER = 9
-const R = 640
+const ROWS = [0]
+const PER = 8
+const R = 1160
 
 export default function Globe() {
   const wrap = useRef<HTMLDivElement>(null)
   const ball = useRef<HTMLDivElement>(null)
   const tiles = useRef<(HTMLDivElement | null)[]>([])
 
-  const spots = ROWS.flatMap((lat, r) => Array.from({ length: PER }, (_, i) => ({ lat, lon: (360 / PER) * i + (r % 2 ? 360 / PER / 2 : 0), img: ((r * PER + i * 5) % N) + 1 })))
+  const spots = ROWS.flatMap((lat, r) => Array.from({ length: PER }, (_, i) => ({ lat, lon: (360 / PER) * i + (r % 2 ? 360 / PER / 2 : 0), img: ((r * PER + i * 3) % N) + 1 })))
 
   useEffect(() => {
     const el = wrap.current, b = ball.current
@@ -28,7 +28,7 @@ export default function Globe() {
       const box = el.getBoundingClientRect()
       const p = Math.min(1, Math.max(0, -box.top / Math.max(1, box.height - window.innerHeight)))
       const spin = -p * 220 - (still ? 0 : ((now - t0) / 1000) * 2.5)
-      const tilt = -2 - p * 12
+      const tilt = -3 - p * 5
       b.style.transform = `translateZ(${-R}px) rotateX(${tilt}deg) rotateY(${spin}deg)`
       const T = (tilt * Math.PI) / 180
       spots.forEach((s, i) => {
@@ -73,11 +73,11 @@ const GLOBE_CSS = `
 .h5-globe-pin{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;flex-direction:column;align-items:center}
 .h5-globe-copy{position:relative;z-index:2;text-align:center;padding:clamp(72px,10vh,120px) 20px 0;max-width:760px}
 .h5-globe-copy h2{margin:0 auto}.h5-globe-copy .h5-lead{max-width:600px;margin-left:auto;margin-right:auto}
-.h5-globe-stage{position:absolute;inset:0;top:30vh;z-index:0;perspective:1500px;perspective-origin:50% 40%;display:flex;align-items:center;justify-content:center}
-.h5-globe-ball{position:relative;width:0;height:0;scale:.78;transform-style:preserve-3d;will-change:transform}
-.h5-globe-tile{position:absolute;left:-210px;top:-131px;width:420px;height:262px;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:10px;overflow:hidden;box-shadow:0 18px 40px -18px rgba(28,27,26,.35);background:#EEEAE4}
+.h5-globe-stage{position:absolute;inset:0;top:26vh;z-index:0;perspective:2000px;perspective-origin:50% 45%;display:flex;align-items:center;justify-content:center}
+.h5-globe-ball{position:relative;width:0;height:0;scale:.74;transform-style:preserve-3d;will-change:transform}
+.h5-globe-tile{position:absolute;left:-430px;top:-269px;width:860px;height:538px;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:10px;overflow:hidden;box-shadow:0 18px 40px -18px rgba(28,27,26,.35);background:#EEEAE4}
 .h5 .h5-globe-tile img{display:block;width:100%;height:100%;object-fit:cover}
 .h5-globe::after{content:"";position:absolute;left:0;right:0;bottom:0;height:18vh;background:linear-gradient(rgba(251,250,248,0),var(--bg));pointer-events:none}
-@media (max-width:1000px){.h5-globe-ball{scale:.66}}
-@media (max-width:640px){.h5-globe{height:260vh}.h5-globe-ball{scale:.46}.h5-globe-stage{top:24vh}}
+@media (max-width:1000px){.h5-globe-ball{scale:.56}}
+@media (max-width:640px){.h5-globe{height:260vh}.h5-globe-ball{scale:.36}.h5-globe-stage{top:24vh}}
 `
