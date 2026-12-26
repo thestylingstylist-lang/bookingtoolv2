@@ -4,7 +4,7 @@
 // and use the bar on each section to move, hide or remove it.
 import { useEffect, useRef, useState } from "react"
 import StudioView, { type StudioProduct, type StudioService } from "@/app/studio/page-view"
-import { SECTIONS, VIBES, LINKS, MOTIONS, cleanLink, cleanFoot, MENU_DEFAULT, HEAD_FONTS, BODY_FONTS, fontName, menuOf, newSection, type Studio, type SectionType, type Menu } from "@/lib/studio"
+import { SECTIONS, VIBES, LINKS, MOTIONS, VIEWS, cleanLink, cleanFoot, MENU_DEFAULT, HEAD_FONTS, BODY_FONTS, fontName, menuOf, newSection, type Studio, type SectionType, type Menu } from "@/lib/studio"
 import { saveStudio, uploadStudioPhoto } from "./actions"
 
 type Props = { initial: Studio; live: boolean; slug: string; name: string; logo: string | null; products: StudioProduct[]; services: StudioService[]; parts: string[] }
@@ -27,12 +27,12 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
   const frame = useRef<HTMLDivElement>(null)
   const [bars, setBars] = useState<{ id: string; top: number }[]>([])
   // The small floating bar that opens beside what she clicks: the menu's colours, or where a button goes.
-  const [pop, setPop] = useState<{ kind: "menu" | "link" | "add" | "colour" | "motion" | "foot" | "ink"; id?: string; key?: string; top: number; left: number } | null>(null)
+  const [pop, setPop] = useState<{ kind: "menu" | "link" | "add" | "colour" | "motion" | "foot" | "ink" | "view"; id?: string; key?: string; top: number; left: number } | null>(null)
   const head = useRef<HTMLDivElement>(null)
   const [stick, setStick] = useState(0)
   useEffect(() => { const h = () => setStick(head.current?.offsetHeight ?? 0); h(); addEventListener("resize", h); return () => removeEventListener("resize", h) }, [])
   useEffect(() => { const close = (e: KeyboardEvent) => e.key === "Escape" && setPop(null); addEventListener("keydown", close); return () => removeEventListener("keydown", close) }, [])
-  const place = (kind: "menu" | "link" | "add" | "colour" | "motion" | "foot" | "ink", at: DOMRect, id?: string, key?: string) => {
+  const place = (kind: "menu" | "link" | "add" | "colour" | "motion" | "foot" | "ink" | "view", at: DOMRect, id?: string, key?: string) => {
     const box = frame.current!.getBoundingClientRect()
     setPop({ kind, id, key, top: at.bottom - box.top + 10, left: Math.max(10, Math.min(at.left - box.left, box.width - 330)) })
   }
@@ -191,7 +191,17 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
         {drag && <><div className="sd-drop" style={{ top: dropLine(drag.to) }} /><style>{`body{user-select:none;-webkit-user-select:none;cursor:grabbing}`}</style></>}
         {pop && (
           <div className="sd-pop" style={{ top: pop.top, left: pop.left }} onClick={(e) => e.stopPropagation()}>
-            {pop.kind === "ink" ? (() => {
+            {pop.kind === "view" ? (() => {
+              const x = sec(pop.id)
+              const opts = x ? VIEWS[x.type] ?? [] : []
+              const cur = x?.f.view ?? opts[0]?.[0]
+              return (
+                <>
+                  <p className="sd-pop-h">Layout</p>
+                  {opts.map(([k, l]) => <button key={k} type="button" className={"sd-opt" + (cur === k ? " on" : "")} onClick={() => { set(pop.id!, "view", k); setPop(null) }}>{l}</button>)}
+                </>
+              )
+            })() : pop.kind === "ink" ? (() => {
               const cur = sec(pop.id)?.f[`${pop.key}_ink`]
               return (
                 <>
@@ -287,6 +297,7 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
               <button type="button" onClick={() => move(b.id, 1)} disabled={i === bars.length - 1} aria-label="Move down">↓</button>
               <button type="button" onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); place("add", r, b.id); setPop((p) => p && { ...p, left: Math.max(10, p.left - 200) }) }} className="sd-plus">+ Add</button>
               <button type="button" onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); place("colour", r, b.id); setPop((p) => p && { ...p, left: Math.max(10, p.left - 220) }) }} className="sd-plus" aria-label="Colours">Colour</button>
+              {VIEWS[s.type] && <button type="button" onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); place("view", r, b.id); setPop((p) => p && { ...p, left: Math.max(10, p.left - 220) }) }} className="sd-plus">Layout</button>}
               <button type="button" onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); place("motion", r, b.id); setPop((p) => p && { ...p, left: Math.max(10, p.left - 220) }) }} className="sd-plus">Motion</button>
               <button type="button" onClick={() => toggle(b.id)}>{s.hidden ? "Show" : "Hide"}</button>
               <button type="button" onClick={() => remove(b.id)} aria-label="Remove">✕</button>

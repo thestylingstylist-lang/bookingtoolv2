@@ -33,6 +33,13 @@ export function cleanLink(v: string) {
 export type Shape = { btn?: "square" | "soft" | "pill"; img?: "square" | "soft" | "round" }
 export const BTN_R = { square: "0px", soft: "10px", pill: "999px" } as const
 export const IMG_R = { square: "0px", soft: "14px", round: "28px" } as const
+// Layouts: each kind of section can be shown more than one way, whatever the page's vibe.
+export const VIEWS: Partial<Record<SectionType, [string, string][]>> = {
+  services: [["list", "A clean list"], ["split", "Side by side"], ["accordion", "Open one at a time"]],
+  split: [["left", "Photo on the left"], ["right", "Photo on the right"]],
+  words: [["left", "Lined up on the left"], ["center", "Centred"]],
+  products: [["grid", "Four across"], ["wide", "Two large"]],
+}
 export type Studio = { vibe: Vibe; sections: Section[]; menu?: Menu; motion?: Motion; fonts?: Fonts; foot?: Foot; shape?: Shape }
 const cleanShape = (x: Partial<Shape> | undefined): Shape | undefined => (x && typeof x === "object" ? { ...(x.btn && x.btn in BTN_R ? { btn: x.btn } : {}), ...(x.img && x.img in IMG_R ? { img: x.img } : {}) } : undefined)
 export function cleanFoot(f: Partial<Foot> | undefined): Foot | undefined {
@@ -61,7 +68,7 @@ export const SECTIONS: Record<SectionType, { label: string; start: (name: string
   words: { label: "A few words", start: () => ({ kicker: "About", title: "Why we do this", body: "Tell people your story in a few sentences. What you make, why it matters, and who it's for." }) },
   split: { label: "Photo and words", start: () => ({ kicker: "", title: "Something worth knowing", body: "Use this space to share a product, a service or a moment.", button: "Learn more", link: "", photo: "" }) },
   products: { label: "Your products", start: () => ({ kicker: "Shop", title: "Our favourites" }) },
-  services: { label: "Your services", start: () => ({ kicker: "Book", title: "Services", button: "See all and book" }) },
+  services: { label: "Your services", start: () => ({ kicker: "Book", title: "Services", body: "Every service, what it includes and how long it takes. Pick one to see open times.", button: "See all and book" }) },
   quote: { label: "A quote", start: () => ({ quote: "A kind word from a customer, or a line you live by.", by: "Their name" }) },
   closing: { label: "Closing", start: () => ({ title: "Come in, take a look.", button: "Visit the shop", link: "" }) },
 }
@@ -96,6 +103,7 @@ export function cleanStudio(raw: unknown, name: string): Studio {
       // Where the photo sits in its frame, on a computer and on a phone, kept apart.
       for (const p of [`${k}_pos`, `${k}_mpos`]) if (k === "photo" && typeof x.f?.[p] === "string" && /^\d{1,3}% \d{1,3}%$/.test(x.f[p])) f[p] = x.f[p]
       if (k === "photo" && ["zoom", "drift", "water"].includes(x.f?.photo_fx)) f.photo_fx = x.f.photo_fx
+      if (k === Object.keys(SECTIONS[x.type].start(name))[0] && typeof x.f?.view === "string" && VIEWS[x.type as SectionType]?.some(([v]) => v === x.f.view)) f.view = x.f.view
       // Its own colour, for one line of words.
       if (typeof x.f?.[`${k}_ink`] === "string" && /^#[0-9a-fA-F]{6}$/.test(x.f[`${k}_ink`])) f[`${k}_ink`] = x.f[`${k}_ink`]
     }
