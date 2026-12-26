@@ -25,6 +25,7 @@ const BOOK = ["/calendar", "/sessions", "/clients"].map((x) => P + x)
 export default function ShopShell({ name, slug, logo, parts = ["shop", "community", "booking"], children }: { name: string; slug: string; logo: string | null; parts?: string[]; children: React.ReactNode }) {
   const path = usePathname()
   const [open, setOpen] = useState(false)
+  const [help, setHelp] = useState(false)
   // The menu on a laptop or desktop can be folded down to icons; it remembers her choice.
   const [mini, setMini] = useState(false)
   useEffect(() => setOpen(false), [path])
@@ -33,7 +34,9 @@ export default function ShopShell({ name, slug, logo, parts = ["shop", "communit
   const under = (list: string[]) => list.some((h) => path === h || path.startsWith(h + "/"))
   const menuFor = (small: boolean, foldable: boolean) => {
   const row = (href: string, label: string, k: string, on: boolean) => (
-    <Link href={href} title={small ? label : undefined} aria-label={label} className={"flex items-center gap-3 rounded-[12px] py-[10px] text-[13.5px] no-underline transition-colors " + (small ? "justify-center px-0" : "px-3") + " " + (on ? "bg-lxink text-white" : "text-lxsoft hover:bg-white/70 hover:text-lxink")}>
+    <Link href={href} title={small ? label : undefined} aria-label={label} className={small
+      ? "flex h-10 w-10 items-center justify-center rounded-lg no-underline transition-colors " + (on ? "bg-lxink text-white shadow-sm" : "text-lxink/60 hover:bg-white/70 hover:text-lxink")
+      : "relative flex items-center gap-3 rounded-[2px] px-3 py-2 text-[13.5px] no-underline transition-colors " + (on ? "bg-white text-lxink before:absolute before:inset-y-1.5 before:left-0 before:w-px before:bg-lxgold" : "text-lxink/60 hover:bg-white/60 hover:text-lxink")}>
       <Icon k={k} />{!small && label}
     </Link>
   )
@@ -41,11 +44,11 @@ export default function ShopShell({ name, slug, logo, parts = ["shop", "communit
     <>
       <div className={"flex items-start " + (small ? "flex-col items-center gap-4" : "justify-between px-2")}>
         {small
-          ? <a href={P} className="font-lux text-[24px] leading-none text-[#B08F56] no-underline" aria-label="marvberry">m</a>
-          : <div><a href={P} className="block font-lux text-[23px] leading-none tracking-[.04em] text-[#B08F56] no-underline">marvberry</a><p className="m-0 mt-1.5 text-[9.5px] font-medium uppercase tracking-[.3em] text-[#8a857d]">Shop</p></div>}
+          ? <a href={P} className="font-lux text-[22px] italic leading-none text-lxgold no-underline" aria-label="marvberry">mb</a>
+          : <div className="min-w-0"><a href={P} className="block font-lux text-[26px] leading-none tracking-[.04em] text-lxgold no-underline">marvberry</a><div className="mt-5 border-t border-[rgba(194,164,107,.45)] pt-4"><p className="m-0 truncate font-lux text-[17px] font-medium leading-tight text-lxink">{name}</p></div></div>}
         {foldable && <button onClick={fold} aria-label={small ? "Open the menu" : "Fold the menu"} title={small ? "Open the menu" : "Fold the menu"} className="grid h-8 w-8 place-items-center rounded-lg text-lxsoft hover:bg-white/70 hover:text-lxink"><Icon k="fold" /></button>}
       </div>
-      <nav className={"flex flex-1 flex-col gap-1 " + (small ? "mt-6" : "mt-8")}>
+      <nav className={"flex flex-1 flex-col " + (small ? "mt-8 items-center gap-3" : "mt-8 gap-1")}>
         {row(P, "Today", "home", path === P)}
         {parts.includes("shop") && row(`${P}/orders`, "Shop", "shop", under(SHOP) || path.startsWith(`${P}/discounts`))}
         {/* Discounts belongs to the shop: the curved line says so without words. */}
@@ -59,18 +62,21 @@ export default function ShopShell({ name, slug, logo, parts = ["shop", "communit
         {parts.includes("booking") && row(`${P}/calendar`, "Booking", "booking", under(BOOK))}
         {row(`${P}/page`, "Design", "design", path.startsWith(`${P}/page`))}
       </nav>
-      {/* Settings belongs to her account, so it sits down here with it, away from the shop. */}
-      <div className="mb-2">{row(`${P}/settings`, "Settings", "settings", path.startsWith(`${P}/settings`))}</div>
       {small ? (
         <div className="flex flex-col items-center gap-3">
-          <a href={`/store/${slug}`} target="_blank" title="View your store">{logo ? <img src={logo} alt="" className="h-9 w-9 rounded-[10px] object-cover" /> : <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-lxink font-lux text-sm text-white">{name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("")}</span>}</a>
-          <form action="/shop/manage/signout" method="post"><button title="Sign out" aria-label="Sign out" className="grid h-8 w-8 place-items-center text-lxsoft hover:text-lxink"><Icon k="out" /></button></form>
+          {row(`${P}/settings`, "Settings", "settings", path.startsWith(`${P}/settings`))}
+          <button type="button" onClick={() => setHelp(true)} title="Need help?" aria-label="Need help?"><img src="/support-avatar.jpg" alt="" className="h-9 w-9 rounded-full object-cover" /></button>
+          <form action="/shop/manage/signout" method="post"><button title="Sign out" aria-label="Sign out" className="grid h-8 w-8 place-items-center text-lxink/45 hover:text-lxink"><Icon k="out" /></button></form>
         </div>
       ) : (
-      // Flat and quiet: just her store's name and sign out, on a thin line. Her store is one tap away under Shop.
-      <div className="flex items-center justify-between gap-3 border-t border-[#E3DFD9] px-3 pt-4">
-        <p className="m-0 min-w-0 truncate font-lux text-[15px] text-lxink">{name}</p>
-        <form action="/shop/manage/signout" method="post"><button title="Sign out" aria-label="Sign out" className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[12px] text-lxsoft hover:text-lxink"><Icon k="out" />Sign out</button></form>
+      // Same as the realtor menu: settings, then "Need help?" to reach us, then sign out.
+      <div>
+        <div className="mb-5">{row(`${P}/settings`, "Settings", "settings", path.startsWith(`${P}/settings`))}</div>
+        <button type="button" onClick={() => setHelp(true)} className="mb-5 flex w-full items-center gap-3 rounded-full border border-[rgba(194,164,107,.45)] bg-white/60 p-1.5 pr-5 text-left transition-colors hover:bg-white">
+          <img src="/support-avatar.jpg" alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+          <span className="font-lux text-[17px] text-lxink">Need help?</span>
+        </button>
+        <form action="/shop/manage/signout" method="post" className="px-3"><button className="whitespace-nowrap text-xs text-lxink/45 underline underline-offset-2 hover:text-lxink">Sign out</button></form>
       </div>
       )}
     </>
@@ -88,13 +94,12 @@ export default function ShopShell({ name, slug, logo, parts = ["shop", "communit
       </header>
       <div className={"fixed inset-0 z-50 sm:hidden " + (open ? "pointer-events-auto" : "pointer-events-none")} aria-hidden={!open}>
         <div onClick={() => setOpen(false)} className={"absolute inset-0 bg-black/40 transition-opacity " + (open ? "opacity-100" : "opacity-0")} />
-        <aside className={"absolute left-0 top-0 flex h-full w-72 max-w-[85vw] flex-col bg-[#F8F7F5] px-4 py-6 shadow-2xl transition-transform " + (open ? "translate-x-0" : "-translate-x-full")}>{menuFor(false, false)}</aside>
+        <aside className={"absolute left-0 top-0 flex h-full w-72 max-w-[85vw] flex-col bg-lxbg px-4 py-6 shadow-2xl transition-transform " + (open ? "translate-x-0" : "-translate-x-full")}>{menuFor(false, false)}</aside>
       </div>
-      <div className={"sticky top-0 hidden h-screen shrink-0 p-3 transition-[width] duration-200 sm:block " + (mini ? "w-[84px]" : "w-[216px]")}>
-        <aside className={"flex h-full flex-col rounded-[20px] bg-[#F8F7F5] py-6 " + (mini ? "px-2.5" : "px-3")}>{menuFor(mini, true)}</aside>
-      </div>
+      {/* Same rail as the realtor menu: full height, the page's own colour, a thin gold edge. */}
+      <aside className={"sticky top-0 z-40 hidden h-screen shrink-0 flex-col border-r border-[rgba(194,164,107,.45)] bg-lxbg py-6 text-lxink transition-[width] duration-200 sm:flex " + (mini ? "w-16 items-center px-2" : "w-56 px-4")}>{menuFor(mini, true)}</aside>
       <main className="min-w-0 flex-1">{children}</main>
-      <Help />
+      <Help open={help} setOpen={setHelp} />
     </div>
   )
 }
