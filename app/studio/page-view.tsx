@@ -224,8 +224,9 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
 function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "h2" | "p" | "span" | "blockquote"; cls: string; edit?: Edit }) {
   // The phone keeps its own words, place and colour once she changes them there; until then it follows the computer.
   const ph = !!edit?.phone
-  const dv = s.f[k] ?? ""
-  const mv = s.f[`${k}_m`]
+  // The move handle (⠿) once got saved into the words; never show it.
+  const dv = (s.f[k] ?? "").replace(/⠿\s*/g, "")
+  const mv = s.f[`${k}_m`]?.replace(/⠿\s*/g, "")
   const v = ph ? (mv ?? dv) : dv
   const ink = s.f[`${k}_ink`], mink = s.f[`${k}_mink`]
   const xy = (p: string) => (s.f[p] ? s.f[p].split(",").map(Number) : null)
@@ -258,7 +259,7 @@ function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "
       suppressContentEditableWarning
       data-empty={v ? undefined : "1"}
       data-placeholder={`Add ${k === "kicker" ? "a small word" : k}`}
-      onBlur={(e) => { const nv = (e.currentTarget as HTMLElement).innerText.replace(/\n{3,}/g, "\n\n").trim(); if (nv !== v) edit.set(s.id, k, nv) }}
+      onBlur={(e) => { const nv = (e.currentTarget as HTMLElement).innerText.replace(/⠿\s*/g, "").replace(/\n{3,}/g, "\n\n").trim(); if (nv !== v) edit.set(s.id, k, nv) }}
       onKeyDown={(e) => { if (e.key === "Enter" && Tag !== "p" && Tag !== "blockquote") { e.preventDefault(); (e.currentTarget as HTMLElement).blur() } }}
     >
       {grip}{v}
