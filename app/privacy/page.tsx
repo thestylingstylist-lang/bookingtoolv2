@@ -398,6 +398,7 @@ const PROVIDERS: [string, string][] = [
   ["Video meeting provider", "Video meeting links, if an agent connects one"],
   ["Google", "Sign-in, if you choose it"],
   ["Analytics provider", "Home page analytics"],
+  ["Google Fonts", "Showing the fonts a store owner picks for their store page. Your browser loads them from Google, which sees your IP address."],
 ]
 
 const CSS = `
