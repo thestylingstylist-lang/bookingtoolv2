@@ -2,11 +2,11 @@
 
 // A Design Studio page: the same view customers see, and, with `edit`, the page owners build on directly.
 import { useEffect, useRef, useState } from "react"
-import { menuOf, googleFontsUrl, type Studio, type Section } from "@/lib/studio"
+import { menuOf, googleFontsUrl, BTN_R, IMG_R, type Studio, type Section } from "@/lib/studio"
 
 export type StudioProduct = { id: string; title: string; image: string | null; price: string }
 export type StudioService = { id: string; name: string; category: string; time: string; price: string }
-type Edit = { set: (id: string, key: string, value: string) => void; photo: (id: string, key: string) => void; menu: (at: DOMRect) => void; link: (id: string, at: DOMRect) => void; colours: (id: string, x: number, y: number) => void }
+type Edit = { set: (id: string, key: string, value: string) => void; photo: (id: string, key: string) => void; menu: (at: DOMRect) => void; link: (id: string, at: DOMRect) => void; colours: (id: string, x: number, y: number) => void; size: (id: string, h: number | undefined) => void; foot: (at: DOMRect) => void; phone?: boolean }
 type Props = { studio: Studio; slug: string; name: string; logo: string | null; products: StudioProduct[]; services?: StudioService[]; parts?: string[]; edit?: Edit }
 
 export default function StudioView({ studio, slug, name, logo, products, services = [], parts = ["shop", "community", "booking"], edit }: Props) {
@@ -33,21 +33,25 @@ export default function StudioView({ studio, slug, name, logo, products, service
   const motion = studio.motion ?? "slide"
   useEffect(() => {
     const el = root.current
-    if (!el || motion === "none") return
-    const items = [...el.querySelectorAll<HTMLElement>("[data-section]")].slice(1)
+    if (!el) return
+    const items = [...el.querySelectorAll<HTMLElement>("[data-section]")].slice(1).filter((x) => x.dataset.motion !== "none")
     items.forEach((x) => x.classList.remove("ds-in"))
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("ds-in"); io.unobserve(e.target) } }), { threshold: 0.12, rootMargin: "0px 0px -6% 0px" })
     items.forEach((x) => io.observe(x))
     return () => io.disconnect()
-  }, [motion, studio.sections.length])
+  }, [motion, studio.sections.map((x) => x.id + (x.m ?? "")).join()])
   const href = { shop: `/store/${slug}/shop`, book: `/store/${slug}/book`, members: `/store/${slug}/members` }
   const best = parts.includes("booking") && (!parts.includes("shop") || services.length) ? "book" : parts.includes("shop") ? "shop" : "members"
-  const go = (link: string | undefined) => href[(link && link in href ? link : best) as keyof typeof href]
+  const go = (link: string | undefined) => {
+    if (link?.startsWith("svc:")) return `${href.book}/${link.slice(4)}`
+    if (link?.startsWith("url:")) return link.slice(4)
+    return href[(link && link in href ? link : best) as keyof typeof href]
+  }
   const bar = !over || stuck
   const style = { "--m-bg": m.bg, "--m-ink": bar ? m.ink : "#FFFFFF" } as React.CSSProperties
   const open = (e: React.MouseEvent) => { if (!edit) return; e.preventDefault(); e.stopPropagation(); edit.menu((e.currentTarget as HTMLElement).getBoundingClientRect()) }
   return (
-    <div className="ds-wrap" ref={root}><div className={`ds v-${studio.vibe}${edit ? " editing" : ""} m-${motion}`} style={{ ...(studio.fonts?.head ? { "--head": `"${studio.fonts.head}",Georgia,serif` } : {}), ...(studio.fonts?.body ? { "--body": `"${studio.fonts.body}",system-ui,sans-serif` } : {}) } as React.CSSProperties}>
+    <div className="ds-wrap" ref={root}><div className={`ds v-${studio.vibe}${edit ? " editing" : ""} m-${motion}`} style={{ "--btn-r": BTN_R[studio.shape?.btn ?? "square"], "--img-r": IMG_R[studio.shape?.img ?? "square"], ...(studio.fonts?.head ? { "--head": `"${studio.fonts.head}",Georgia,serif` } : {}), ...(studio.fonts?.body ? { "--body": `"${studio.fonts.body}",system-ui,sans-serif` } : {}) } as React.CSSProperties}>
       {googleFontsUrl(studio.fonts) && <link rel="stylesheet" href={googleFontsUrl(studio.fonts)!} />}
       <header ref={top} className={`ds-top${over ? " over" : ""}${bar ? " bar" : ""}${m.frost ? " frost" : ""}`} style={style} onClick={edit ? open : undefined} onContextMenu={edit ? open : undefined} title={edit ? "Click to change the menu" : undefined}>
         <a className="ds-mark" href={`/store/${slug}`} onClick={edit ? (e) => e.preventDefault() : undefined}>{logo ? <img src={logo} alt={name} /> : name}</a>
@@ -58,11 +62,29 @@ export default function StudioView({ studio, slug, name, logo, products, service
         </nav>
       </header>
       {studio.sections.filter((s) => edit || !s.hidden).map((s) => (
-        <div key={s.id} data-section={s.id} className={s.hidden ? "ds-hidden" : undefined} style={s.c ? ({ "--bg": s.c.bg, "--ink": s.c.ink, "--accent": s.c.ink, "--btn-ink": s.c.bg, "--mute": `color-mix(in srgb, ${s.c.ink} 60%, ${s.c.bg})`, "--line": `color-mix(in srgb, ${s.c.ink} 14%, ${s.c.bg})`, background: s.c.bg, color: s.c.ink } as React.CSSProperties) : undefined} onContextMenu={edit ? (e) => { if ((e.target as HTMLElement).closest(".ds-btn,.ds-top")) return; e.preventDefault(); edit.colours(s.id, e.clientX, e.clientY) } : undefined}>
+        <div key={s.id} data-section={s.id} data-motion={s.m ?? motion} className={s.hidden ? "ds-hidden" : undefined} style={s.c || s.h ? ({ ...(s.h ? { "--h": `${s.h}cqw` } : {}), ...(s.c ? { "--bg": s.c.bg, "--ink": s.c.ink, "--accent": s.c.ink, "--btn-ink": s.c.bg, "--mute": `color-mix(in srgb, ${s.c.ink} 60%, ${s.c.bg})`, "--line": `color-mix(in srgb, ${s.c.ink} 14%, ${s.c.bg})`, background: s.c.bg, color: s.c.ink } : {}) } as React.CSSProperties) : undefined} onContextMenu={edit ? (e) => { if ((e.target as HTMLElement).closest(".ds-btn,.ds-top")) return; e.preventDefault(); edit.colours(s.id, e.clientX, e.clientY) } : undefined}>
           <Block s={s} edit={edit} go={go} shop={href.shop} book={href.book} products={products} services={services} />
+          {edit && <Resize id={s.id} has={!!s.h} size={edit.size} />}
         </div>
       ))}
-      <footer className="ds-foot"><span>{name}</span><span className="ds-mute">Made with Marvberry</span></footer>
+      {(() => {
+        const f = studio.foot ?? {}
+        const openFoot = (e: React.MouseEvent) => { if (!edit) return; e.preventDefault(); e.stopPropagation(); edit.foot((e.currentTarget as HTMLElement).getBoundingClientRect()) }
+        return (
+          <footer className="ds-foot" style={{ ...(f.bg ? { background: f.bg } : {}), ...(f.ink ? { color: f.ink } : {}) }} onClick={edit ? openFoot : undefined} onContextMenu={edit ? openFoot : undefined} title={edit ? "Click to change the footer" : undefined}>
+            <div className="ds-foot-l">
+              <span className="ds-foot-n">{name}</span>
+              {(f.line || edit) && <span className="ds-foot-line">{f.line || "A line about you, your hours or where to find you"}</span>}
+            </div>
+            <div className="ds-foot-r">
+              {f.ig && <a href={`https://instagram.com/${f.ig}`} target="_blank" rel="noreferrer" onClick={edit ? (e) => e.preventDefault() : undefined}>Instagram</a>}
+              {f.email && <a href={`mailto:${f.email}`} onClick={edit ? (e) => e.preventDefault() : undefined}>{f.email}</a>}
+              {f.phone && <a href={`tel:${f.phone.replace(/[^\d+]/g, "")}`} onClick={edit ? (e) => e.preventDefault() : undefined}>{f.phone}</a>}
+              <span className="ds-mute">Made with Marvberry</span>
+            </div>
+          </footer>
+        )
+      })()}
       <style>{CSS}</style>
     </div></div>
   )
@@ -75,7 +97,7 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
   const btn = (key: string) => (s.f[key] || edit ? (
     <span className="ds-btn-wrap">
       <a className="ds-btn" href={s.type === "services" ? book : go(s.f.link)} onClick={edit ? (e) => e.preventDefault() : undefined} onContextMenu={edit && s.type !== "services" ? pick : undefined}>{t(key, "span")}</a>
-      {edit && s.type !== "services" && <button type="button" className="ds-link" onClick={pick} aria-label="Where this button goes">{({ book: "Book", shop: "Shop", members: "Members" } as Record<string, string>)[s.f.link ?? ""] ?? "Goes to"} ▾</button>}
+      {edit && s.type !== "services" && <button type="button" className="ds-link" onClick={pick} aria-label="Where this button goes">{s.f.link?.startsWith("svc:") ? "A service" : s.f.link?.startsWith("url:") ? "A web address" : ({ book: "Book", shop: "Shop", members: "Members" } as Record<string, string>)[s.f.link ?? ""] ?? "Goes to"} ▾</button>}
     </span>
   ) : null)
   const pic = (key: string, cls: string) => <Photo s={s} k={key} cls={cls} edit={edit} />
@@ -158,12 +180,47 @@ function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "
 }
 
 // Their photos, shown as they are. In the editor, tap to change.
+// Drag the line at the bottom of a section to make it taller or shorter. Double-click to go back to its own size.
+function Resize({ id, has, size }: { id: string; has: boolean; size: Edit["size"] }) {
+  const start = useRef<{ y: number; h: number; w: number } | null>(null)
+  return (
+    <div className="ds-resize" title="Drag to resize · double-click to reset" onDoubleClick={() => size(id, undefined)}
+      onPointerDown={(e) => { const sec = (e.currentTarget.parentElement as HTMLElement); const w = (sec.closest(".ds-wrap") as HTMLElement).offsetWidth; start.current = { y: e.clientY, h: sec.offsetHeight, w }; e.currentTarget.setPointerCapture(e.pointerId) }}
+      onPointerMove={(e) => { const st = start.current; if (!st) return; size(id, Math.max(8, Math.min(300, ((st.h + e.clientY - st.y) / st.w) * 100))) }}
+      onPointerUp={() => { start.current = null }}>
+      <span>{has ? "Drag to resize · double-click to reset" : "Drag to resize"}</span>
+    </div>
+  )
+}
+
+// A photo fills its frame. She can move it so the right part shows, once for computers and once for phones.
 function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?: Edit }) {
   const v = s.f[k]
+  const [moving, setMoving] = useState(false)
+  const down = useRef(false)
+  const pos = s.f[`${k}_pos`] || "50% 50%"
+  const mpos = s.f[`${k}_mpos`] || pos
+  const key = edit?.phone ? `${k}_mpos` : `${k}_pos`
+  const at = (e: React.PointerEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    const x = Math.round(Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100)))
+    const y = Math.round(Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100)))
+    edit!.set(s.id, key, `${x}% ${y}%`)
+  }
   return (
-    <div className={cls}>
+    <div className={cls + (moving ? " ds-moving" : "")} style={{ "--pos": pos, "--mpos": mpos } as React.CSSProperties}>
       {v ? <img src={v} alt="" /> : <span className="ds-ph-empty" />}
-      {edit && <button type="button" className="ds-ph-btn" onClick={() => edit.photo(s.id, k)}>{v ? "Change photo" : "Add a photo"}</button>}
+      {edit && moving && v && (
+        <div className="ds-mover" onPointerDown={(e) => { down.current = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); at(e) }} onPointerMove={(e) => down.current && at(e)} onPointerUp={() => { down.current = false }}>
+          <span>Drag to the part that should show{edit.phone ? " on phones" : " on computers"}</span>
+        </div>
+      )}
+      {edit && (
+        <div className="ds-ph-btns">
+          <button type="button" className="ds-ph-btn" onClick={() => edit.photo(s.id, k)}>{v ? "Change photo" : "Add a photo"}</button>
+          {v && <button type="button" className="ds-ph-btn" onClick={() => setMoving((m) => !m)}>{moving ? "Done" : edit.phone ? "Move it for phones" : "Move it"}</button>}
+        </div>
+      )}
     </div>
   )
 }
@@ -237,7 +294,10 @@ const CSS = `
 .ds-quote blockquote{font:400 clamp(28px,3cqw,44px)/1.3 var(--head);font-style:italic;margin:0 0 26px}
 .v-minimalist .ds-quote blockquote{font-style:normal;font-weight:300}
 .ds-close{padding:var(--pad) clamp(24px,5cqw,72px);border-top:1px solid var(--line)}
-.ds-foot{display:flex;justify-content:space-between;padding:32px clamp(24px,5cqw,72px);border-top:1px solid var(--line);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.ds-foot{display:flex;flex-wrap:wrap;gap:18px 40px;justify-content:space-between;align-items:flex-end;padding:40px clamp(24px,5cqw,72px);border-top:1px solid var(--line);font-size:12px}
+.ds-foot-l{display:grid;gap:8px}.ds-foot-n{letter-spacing:.14em;text-transform:uppercase}.ds-foot-line{opacity:.75;max-width:420px;font-size:13px;letter-spacing:0}
+.ds-foot-r{display:flex;flex-wrap:wrap;gap:22px;letter-spacing:.14em;text-transform:uppercase}.ds-foot-r a{border-bottom:1px solid transparent}.ds-foot-r a:hover{border-bottom-color:currentColor}
+.ds.editing .ds-foot{cursor:pointer}.ds.editing .ds-foot:hover{outline:1px dashed var(--mute);outline-offset:-6px}
 .ds-note{color:var(--mute);font-size:12.5px;margin-top:22px!important}
 .ds.editing .ds-edit{outline:1px dashed transparent;outline-offset:6px;cursor:text;transition:outline-color .2s;min-width:40px}
 .ds.editing .ds-edit:hover{outline-color:color-mix(in srgb,var(--ink) 35%,transparent)}
@@ -245,11 +305,28 @@ const CSS = `
 .ds.editing .ds-edit[data-empty]:not(:focus)::before{content:attr(data-placeholder);color:var(--mute);opacity:.7}
 .ds-ph-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.92);color:#22201D;border:0;border-radius:999px;padding:11px 20px;font:500 12px Jost,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer;z-index:2}
 .ds-hidden{opacity:.35}
-.ds.m-slide [data-section]:not(:first-of-type),.ds.m-rise [data-section]:not(:first-of-type),.ds.m-fade [data-section]:not(:first-of-type){opacity:0;transition:opacity .9s ease,transform 1s cubic-bezier(.2,.7,.2,1)}
-.ds.m-slide [data-section]:not(:first-of-type){transform:translateX(72px)}
-.ds.m-rise [data-section]:not(:first-of-type){transform:translateY(48px)}
+.ds .ds-btn{border-radius:var(--btn-r,0)}
+.ds-split-ph,.ds-card-ph,.ds-ph-frame{border-radius:var(--img-r,0);overflow:hidden}
+.ds [data-section]{position:relative;display:flex;flex-direction:column}
+.ds [data-section]>*:first-child{flex:1}
+.ds [data-section][style*="--h"]{height:var(--h);overflow:hidden}
+.ds [data-section][style*="--h"]>*:first-child{min-height:0!important;height:auto!important}
+.ds-resize{position:absolute;left:0;right:0;bottom:-6px;height:12px;z-index:12;cursor:ns-resize;touch-action:none;display:flex;justify-content:center;align-items:center}
+.ds-resize::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed transparent}
+.ds-resize span{opacity:0;background:#22201D;color:#fff;font:400 11px Jost,system-ui,sans-serif;padding:3px 10px;border-radius:999px;transition:opacity .2s;pointer-events:none}
+.ds-resize:hover::before{border-top-color:#8B867E}.ds-resize:hover span{opacity:1}
+.ds img{object-position:var(--pos,50% 50%)}
+@container ds (max-width:699px){.ds img{object-position:var(--mpos,var(--pos,50% 50%))}}
+.ds-ph-btns{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:8px;z-index:3}
+.ds-ph-btns .ds-ph-btn{position:static;transform:none}
+.ds-mover{position:absolute;inset:0;z-index:2;cursor:crosshair;touch-action:none;background:rgba(0,0,0,.18);display:flex;align-items:flex-end;justify-content:center;padding-bottom:18px}
+.ds-mover span{background:rgba(20,19,18,.75);color:#fff;font:400 12px var(--body);padding:6px 12px;border-radius:999px}
+.ds-moving .ds-ph-btns{top:auto;bottom:56px;transform:translateX(-50%)}
+.ds [data-section]:not(:first-of-type):not([data-motion=none]){opacity:0;transition:opacity .9s ease,transform 1s cubic-bezier(.2,.7,.2,1)}
+.ds [data-section][data-motion=slide]:not(:first-of-type){transform:translateX(72px)}
+.ds [data-section][data-motion=rise]:not(:first-of-type){transform:translateY(48px)}
 .ds [data-section].ds-in{opacity:1!important;transform:none!important}
-.ds.m-slide .ds-hidden.ds-in,.ds.m-rise .ds-hidden.ds-in,.ds.m-fade .ds-hidden.ds-in{opacity:.35!important}
+.ds .ds-hidden.ds-in{opacity:.35!important}
 .ds-wrap{overflow-x:clip}
 @media (prefers-reduced-motion:reduce){.ds [data-section]{opacity:1!important;transform:none!important;transition:none!important}}
 @container ds (max-width:900px){
