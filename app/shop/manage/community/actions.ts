@@ -32,7 +32,8 @@ export async function planPost(form: FormData): Promise<{ ok: boolean; error?: s
   const publish_at = when === "schedule" ? await at(S(form, "date"), S(form, "time")) : when === "now" ? new Date().toISOString() : null
   if (when === "schedule" && !publish_at) return { ok: false, error: "Pick a date for it to go out." }
   const row = { store_id: store.id, author_email: (store.owner_email ?? "").toLowerCase(), caption, media, publish_at, draft: when === "draft", pinned: form.get("pinned") === "on" }
-  const look = ["editorial", "statement", "ink", "sand", "frame"].includes(S(form, "look")) ? S(form, "look") : "editorial"
+  // A look, and maybe one of her brand colours behind it: "luxe" or "luxe:#E8DFD2".
+  const look = /^(moments|statement|luxe|silence|magazine)(:#[0-9a-f]{6})?$/i.test(S(form, "look")) ? S(form, "look") : "luxe"
   const put = (r: Record<string, unknown>) => (id ? db().from("store_posts").update(r).eq("id", id).eq("store_id", store.id) : db().from("store_posts").insert(r))
   let { error } = await put({ ...row, look })
   // Before the "look" column exists, save the rest.

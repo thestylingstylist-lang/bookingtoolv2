@@ -1,11 +1,13 @@
 "use client"
 
-import WordsCard, { LOOKS, lookOf } from "@/app/store/[slug]/community/words-card"
+import WordsCard, { LOOKS, parseLook, cleanLook } from "@/app/store/[slug]/community/words-card"
 import { useMemo, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { planPost, movePost, swapPosts, flagPost, removePost } from "../actions"
 import { mediaUploadUrl } from "@/app/store/[slug]/community/actions"
 
+// What each look shows in the picker.
+const SAMPLE: Record<string, string> = { moments: "moments we've been\nloving\n\nthis week", statement: "Look at you.\n\nDoing what you said you would.", luxe: "Less is luxurious.\n\nA little goes a long way.", silence: "The Quiet of Style", magazine: "YOUR\nbest life\nis here" }
 export type PlanPost = { id: string; caption: string | null; look?: string | null; media: { url: string; type: "image" | "video" }[]; at: string; draft: boolean; hidden: boolean; pinned: boolean; mine: boolean; author: string }
 type Ev = { id: string; title: string; day: string; time: string }
 
@@ -15,7 +17,7 @@ const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { time
 const nice = (iso: string) => new Date(iso).toLocaleDateString("en-US", { timeZone: TZ, weekday: "short", month: "short", day: "numeric" }) + " · " + timeOf(iso)
 const pill = (on: boolean) => "flex items-center gap-2 rounded-full px-4 py-[9px] text-[13px] " + (on ? "bg-white text-lxink shadow-[0_2px_8px_rgba(0,0,0,.06)]" : "bg-[#F1EFEC] text-lxsoft hover:text-lxink")
 
-export default function Planner({ slug, name, circle, posts, events }: { slug: string; name: string; circle: string; posts: PlanPost[]; events: Ev[] }) {
+export default function Planner({ slug, name, circle, posts, events, brand = [] }: { slug: string; name: string; circle: string; posts: PlanPost[]; events: Ev[]; brand?: string[] }) {
   const router = useRouter()
   const [view, setView] = useState<"grid" | "calendar" | "drafts">("grid")
   const [edit, setEdit] = useState<PlanPost | "new" | null>(null)
@@ -68,7 +70,7 @@ export default function Planner({ slug, name, circle, posts, events }: { slug: s
           {(view === "grid" ? grid : drafts).length === 0 && <p className="col-span-full m-0 text-[13.5px] text-lxsoft">{view === "grid" ? "Nothing posted yet. Write your first post, or schedule a week of them." : "No drafts."}</p>}
         </div>
       )}
-      {edit && <Editor slug={slug} name={name} circle={circle} post={edit === "new" ? null : edit} close={() => setEdit(null)} saved={() => { setEdit(null); router.refresh() }} />}
+      {edit && <Editor slug={slug} name={name} circle={circle} brand={brand} post={edit === "new" ? null : edit} close={() => setEdit(null)} saved={() => { setEdit(null); router.refresh() }} />}
     </>
   )
 }
@@ -114,7 +116,7 @@ function Calendar({ posts, events, drag, setDrag, onOpen, onMove }: { posts: Pla
   )
 }
 
-function Editor({ slug, name, circle, post, close, saved }: { slug: string; name: string; circle: string; post: PlanPost | null; close: () => void; saved: () => void }) {
+function Editor({ slug, name, circle, brand, post, close, saved }: { slug: string; name: string; circle: string; brand: string[]; post: PlanPost | null; close: () => void; saved: () => void }) {
   const future = post && !post.draft && +new Date(post.at) > Date.now()
   const [caption, setCaption] = useState(post?.caption ?? "")
   const [media, setMedia] = useState(post?.media ?? [])
@@ -122,7 +124,8 @@ function Editor({ slug, name, circle, post, close, saved }: { slug: string; name
   const [date, setDate] = useState(post ? dayOf(post.at) : "")
   const [time, setTime] = useState(post ? new Date(post.at).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }) : "09:00")
   const [pinned, setPinned] = useState(post?.pinned ?? false)
-  const [look, setLook] = useState(lookOf(post?.look))
+  const [look, setLook] = useState(cleanLook(post?.look))
+  const { k: lk, bg: lbg } = parseLook(look)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
   const [slide, setSlide] = useState(0)
@@ -189,10 +192,15 @@ function Editor({ slug, name, circle, post, close, saved }: { slug: string; name
             {!media.length && <div>
               <span className="text-[11px] uppercase tracking-[.2em] text-[#8a857d]">Look</span>
               <div className="mt-2 grid grid-cols-5 gap-2.5">{LOOKS.map(([k, l]) => (
-                <button key={k} type="button" onClick={() => setLook(k)} className={"text-left " + (look === k ? "" : "opacity-70 hover:opacity-100")}>
-                  <span className={"block aspect-[4/5] overflow-hidden rounded-[12px] " + (look === k ? "ring-2 ring-lxink ring-offset-2" : "ring-1 ring-[#E3DFD9]")}><WordsCard look={k} text={k === "statement" ? "Look at you.\n\nDoing what you said you would." : "Your words,\nbeautifully"} /></span>
+                <button key={k} type="button" onClick={() => setLook(lbg ? `${k}:${lbg}` : k)} className={"text-left " + (lk === k ? "" : "opacity-70 hover:opacity-100")}>
+                  <span className={"block aspect-[4/5] overflow-hidden rounded-[12px] " + (lk === k ? "ring-2 ring-lxink ring-offset-2" : "ring-1 ring-[#E3DFD9]")}><WordsCard look={lbg ? `${k}:${lbg}` : k} text={SAMPLE[k]} /></span>
                   <span className="mt-1.5 block text-[12.5px] text-lxink">{l}</span>
                 </button>))}</div>
+              {brand.length > 0 && <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                <span className="mr-1 text-[11px] uppercase tracking-[.2em] text-[#8a857d]">Background</span>
+                <button type="button" onClick={() => setLook(lk)} className={"rounded-full px-3 py-1.5 text-[12.5px] " + (!lbg ? "bg-lxink text-white" : "bg-[#F1EFEC] text-lxink")}>As designed</button>
+                {brand.map((c) => <button key={c} type="button" aria-label={`Background ${c}`} onClick={() => setLook(`${lk}:${c}`)} className={"h-8 w-8 rounded-full border border-[#D9D4CC] " + (lbg === c ? "ring-2 ring-lxink ring-offset-2" : "")} style={{ background: c }} />)}
+              </div>}
             </div>}
             <label className="flex w-fit cursor-pointer items-center gap-3 text-[14px] text-lxink"><input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} className="peer sr-only" /><span className={"relative inline-block h-6 w-11 rounded-full transition-colors " + (pinned ? "bg-lxink" : "bg-[#CFCBC3]")}><span className={"absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all " + (pinned ? "left-[22px]" : "left-0.5")} /></span>Pin to the top</label>
             {err && <p className="m-0 text-[13px] text-[#9A3B2E]">{err}</p>}
