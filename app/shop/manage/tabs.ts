@@ -8,9 +8,12 @@ export const shopTabs = (on: string): Tab[] => [
   { href: `${P}/emails`, label: "Communication", icon: "mail" },
 ].map((t) => ({ ...t, on: t.label === on }))
 export const bookingTabs = (on: string): Tab[] => [
-  { href: `${P}/calendar`, label: "Calendar", icon: "calendar" },
-  { href: `${P}/sessions`, label: "Live sessions", icon: "sessions" },
+  { href: `${P}/booking`, label: "Home", icon: "home" },
+  { href: `${P}/calendar`, label: "Schedule", icon: "calendar" },
   { href: `${P}/clients`, label: "Clients", icon: "customers" },
+  { href: `${P}/services`, label: "Services", icon: "scissors" },
+  { href: `${P}/team`, label: "Team", icon: "members" },
+  { href: `${P}/insights`, label: "Insights", icon: "chart" },
 ].map((t) => ({ ...t, on: t.label === on }))
 export const communityTabs = (on: string, _slug?: string): Tab[] => [
   { href: `${P}/community`, label: "Members", icon: "members" },

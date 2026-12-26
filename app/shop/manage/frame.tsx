@@ -16,6 +16,9 @@ const ICONS: Record<string, React.ReactNode> = {
   store: <><path d="M4 9.5 5.5 4h13L20 9.5" /><path d="M5.5 12.5V20h13v-7.5" /></>,
   card: <><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3 10h18" /></>,
   mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 6.5 8.5 6.5 8.5-6.5" /></>,
+  home: <><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9v12h14V9" /></>,
+  scissors: <><circle cx="6" cy="6.5" r="2.5" /><circle cx="6" cy="17.5" r="2.5" /><path d="M8 8.2 20 18M8 15.8 20 6" /></>,
+  chart: <><path d="M4 20V10M10 20V4M16 20v-7M21 20H3" /></>,
   tag: <><path d="M3.5 12.5 11.5 4.5H20v8.5l-8 8z" /><path d="m9 15 6-6" /></>,
 }
 export const Ico = ({ k, s = 16 }: { k: string; s?: number }) => (

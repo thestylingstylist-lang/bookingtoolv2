@@ -298,7 +298,8 @@ export async function saveParts(storeId: string, form: FormData) {
   if (!on.length) return
   const admin = createAdminClient()
   const { data } = await admin.from("stores").select("page, slug").eq("id", storeId).maybeSingle()
-  const page: Record<string, string> = { ...((data?.page as Record<string, string> | null) ?? {}), parts: on.join(",") }
+  const seats = String(Math.max(1, Math.min(50, parseInt(String(form.get("team_seats") ?? "1")) || 1)))
+  const page: Record<string, string> = { ...((data?.page as Record<string, string> | null) ?? {}), parts: on.join(","), team_seats: seats }
   await admin.from("stores").update({ page }).eq("id", storeId)
   refresh(storeId)
   if (data?.slug) revalidatePath(`/store/${data.slug}`)

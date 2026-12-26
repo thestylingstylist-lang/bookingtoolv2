@@ -41,6 +41,25 @@ export async function GET(request: NextRequest) {
     await db.from("store_sessions").update({ reminder_sent_at: new Date().toISOString() }).eq("id", ev.id)
   }
 
+  // Appointments tomorrow: a short reminder to the client, from her store.
+  try {
+    const { data: appts } = await db.from("store_appointments").select("id, store_id, client_id, service_name, starts_at, status").is("reminder_sent_at", null).eq("status", "confirmed")
+      .gte("starts_at", new Date(now + 12 * 3600000).toISOString()).lte("starts_at", new Date(now + 36 * 3600000).toISOString())
+    const { sendEmail } = await import("@/lib/email")
+    for (const a of appts ?? []) {
+      const store = await storeOf(a.store_id)
+      if (!store || !a.client_id) continue
+      const { data: c } = await db.from("store_clients").select("name, email").eq("id", a.client_id).maybeSingle()
+      if (c?.email) {
+        const tz = store.page?.tz || "America/New_York"
+        const when = formatInTimeZone(new Date(a.starts_at), tz, "EEEE 'at' h:mm a")
+        const first = (c.name ?? "").split(" ")[0] || "there"
+        await sendEmail({ to: c.email, fromName: store.name, replyTo: store.contact_email || store.owner_email || undefined, subject: `See you ${formatInTimeZone(new Date(a.starts_at), tz, "EEEE")}: ${a.service_name}`, html: `<p>Hi ${first},</p><p>A quick reminder: <b>${a.service_name}</b> with ${store.name}, ${when}.</p><p>Need to change it? Just reply to this email.</p>`, text: `Hi ${first},\n\nA quick reminder: ${a.service_name} with ${store.name}, ${when}.\n\nNeed to change it? Just reply to this email.` }).catch(() => false)
+      }
+      await db.from("store_appointments").update({ reminder_sent_at: new Date().toISOString() }).eq("id", a.id)
+    }
+  } catch (e) { console.error("[appointment reminders]", e) }
+
   // Quiet members and ended memberships, store by store.
   const { data: all } = await db.from("stores").select("*").not("stripe_account_id", "is", null)
   for (const store of (all ?? []) as Store[]) {

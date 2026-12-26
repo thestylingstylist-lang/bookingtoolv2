@@ -68,6 +68,7 @@ export function StoreFront({ store, items, membership, membershipIntro, ready, g
           {menu && (
             <div className="menu" onClick={() => setMenu(false)}>
               <a href={`/store/${slug}/shop`}>Shop</a>
+              {(page.parts ?? "").split(",").includes("booking") && <a href={`/store/${slug}/book`}>Book</a>}
               {digital.length > 0 && <a href="#journals">Journals</a>}
               {membership && <a href="#circle">The Circle</a>}
               {signedIn ? <a href={`/store/${slug}/members`}>Members</a> : <a href={`/store/${slug}/members`} onClick={(e) => { e.preventDefault(); setMem(true) }}>Members</a>}

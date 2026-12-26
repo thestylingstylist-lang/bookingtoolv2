@@ -166,3 +166,93 @@ alter table store_owner_auth enable row level security;
 alter table store_owner_auth alter column password_hash drop not null;
 alter table store_owner_auth add column if not exists totp_secret text;
 alter table store_owner_auth add column if not exists totp_pending text;
+
+-- Booking (Dec 2026): services, team, appointments, client notes and photos, service plans, VIP.
+create table if not exists store_services (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references stores(id) on delete cascade,
+  category text not null default 'Services',
+  name text not null,
+  description text,
+  minutes int not null default 60,
+  price_cents int not null default 0,
+  vip_price_cents int,
+  deposit_cents int not null default 0,
+  active boolean not null default true,
+  position int not null default 0,
+  created_at timestamptz not null default now()
+);
+alter table store_services enable row level security;
+create table if not exists store_staff (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references stores(id) on delete cascade,
+  name text not null,
+  role text,
+  email text,
+  phone text,
+  photo_url text,
+  is_owner boolean not null default false,
+  hours jsonb,
+  service_ids uuid[] not null default '{}',
+  active boolean not null default true,
+  position int not null default 0,
+  created_at timestamptz not null default now()
+);
+alter table store_staff enable row level security;
+create table if not exists store_appointments (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references stores(id) on delete cascade,
+  service_id uuid references store_services(id) on delete set null,
+  staff_id uuid references store_staff(id) on delete set null,
+  client_id uuid references store_clients(id) on delete set null,
+  service_name text not null,
+  starts_at timestamptz not null,
+  ends_at timestamptz not null,
+  status text not null default 'confirmed',
+  price_cents int not null default 0,
+  deposit_cents int not null default 0,
+  paid_cents int not null default 0,
+  stripe_session text,
+  hold_until timestamptz,
+  source text not null default 'owner',
+  notes text,
+  reminder_sent_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table store_appointments enable row level security;
+create index if not exists store_appointments_when on store_appointments (store_id, starts_at);
+create table if not exists store_client_notes (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references stores(id) on delete cascade,
+  client_id uuid not null references store_clients(id) on delete cascade,
+  kind text not null default 'note',
+  body text not null,
+  created_at timestamptz not null default now()
+);
+alter table store_client_notes enable row level security;
+create table if not exists store_client_photos (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references stores(id) on delete cascade,
+  client_id uuid not null references store_clients(id) on delete cascade,
+  url text not null,
+  caption text,
+  created_at timestamptz not null default now()
+);
+alter table store_client_photos enable row level security;
+create table if not exists store_service_plans (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references stores(id) on delete cascade,
+  name text not null,
+  description text,
+  price_cents int not null default 0,
+  every text not null default 'month',
+  includes jsonb not null default '[]',
+  active boolean not null default true,
+  position int not null default 0,
+  created_at timestamptz not null default now()
+);
+alter table store_service_plans enable row level security;
+alter table store_clients add column if not exists tier text;
+alter table store_clients add column if not exists photo_url text;
+alter table store_clients add column if not exists referred_by uuid references store_clients(id) on delete set null;
+alter table store_appointments add column if not exists booked_by uuid references store_clients(id) on delete set null;
