@@ -5,13 +5,13 @@ import Frame from "../frame"
 import { shopPlan } from "./billing"
 import { referralCount } from "@/lib/referral"
 import CopyLink from "./copy-link"
-import { setOwnerPassword, hasOwnerPassword } from "./password"
+import { setOwnerPassword, hasOwnerPassword, changeOwnerEmail } from "./password"
 import { startTwoStep, confirmTwoStep, turnOffTwoStep } from "./two-step"
 import { ownerAuth, otpUrl } from "@/lib/owner-2fa"
 import QRCode from "qrcode"
 import SaveButton from "@/app/save-button"
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ stripe?: string; billing?: string; pw?: string; tfa?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ stripe?: string; billing?: string; pw?: string; tfa?: string; em?: string }> }) {
   const store = await ownerStore()
   const q = await searchParams
   const [plan, friends] = await Promise.all([shopPlan(store.id, (store.owner_email ?? "").toLowerCase()), referralCount(store.id, (store.owner_email ?? "").toLowerCase())])
@@ -22,6 +22,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const qr = scanUrl ? await QRCode.toDataURL(scanUrl, { margin: 1, width: 180, color: { dark: "#1C1B1A", light: "#FBFAF8" } }) : null
   const TFA: Record<string, [string, string]> = { on: ["#DDF5B5", "Two-step sign-in is on. Next time, you\u2019ll enter a code from your app after signing in."], off: ["#ECE9E4", "Two-step sign-in is off."], wrong: ["#F8D2BE", "That code didn\u2019t match. Try the newest code in your app."], error: ["#F8D2BE", "That didn\u2019t save. Please try again."] }
   const PW: Record<string, [string, string]> = { saved: ["#DDF5B5", "Your password is saved. Next time, sign in with your email and password."], short: ["#F8D2BE", "Use at least 8 characters."], match: ["#F8D2BE", "The two passwords didn\u2019t match. Try again."], error: ["#F8D2BE", "That didn\u2019t save. Please try again."] }
+  const EM: Record<string, [string, string]> = { saved: ["#DDF5B5", "Sign-in email changed. We sent that address a link to open the store."], match: ["#F8D2BE", "The two emails didn\u2019t match. Try again."], invalid: ["#F8D2BE", "That doesn\u2019t look like an email address."], same: ["#ECE9E4", "That\u2019s already the sign-in email."], taken: ["#F8D2BE", "Another store already signs in with that email. Use a different one, or ask us to move it."], error: ["#F8D2BE", "That didn\u2019t save. Try again in a minute."] }
+  const field = "rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
   const date = (t?: number) => (t ? new Date(t * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "")
   return (
     <Frame kicker="Your store" title="Settings">
@@ -58,8 +60,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
           <CopyLink url={invite} />
         </div>
       </section>
-      <section className="rounded-2xl bg-white/85 p-6 shadow-sm">
-        <h2 className="text-lg font-semibold">Your password</h2>
+      {/* Everything about signing in, together: the email, the password, and two-step below. */}
+      <section id="sign-in" className="rounded-2xl bg-white/85 p-6 shadow-sm">
+        <h2 className="text-lg font-semibold">Sign-in</h2>
+        <p className="mb-0 mt-1 text-[14px] text-neutral-600">Signs in with <b className="font-medium text-lxink">{store.owner_email || "no email yet"}</b></p>
+        {q.em && EM[q.em] && <p className="mb-0 mt-3 rounded-full px-5 py-2.5 text-[14px] text-lxink" style={{ background: EM[q.em][0] }}>{EM[q.em][1]}</p>}
+        <form action={changeOwnerEmail} className="mt-4 grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+          <label className="grid gap-1 text-xs font-medium text-neutral-600">New sign-in email<input name="email" type="email" required autoComplete="off" className={field} /></label>
+          <label className="grid gap-1 text-xs font-medium text-neutral-600">Type it again<input name="email_again" type="email" required autoComplete="off" className={field} /></label>
+          <SaveButton className="h-10 rounded-lg bg-neutral-900 px-5 text-sm text-white">Change email</SaveButton>
+        </form>
+        <h3 className="mb-0 mt-7 text-[15px] font-semibold">Password</h3>
         {q.pw && PW[q.pw] && <p className="mb-0 mt-3 rounded-full px-5 py-2.5 text-[14px] text-lxink" style={{ background: PW[q.pw][0] }}>{PW[q.pw][1]}</p>}
         <form action={setOwnerPassword} className="mt-4 grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
           <label className="grid gap-1 text-xs font-medium text-neutral-600">{hasPw ? "New password" : "Choose a password"}<input name="password" type="password" minLength={8} required autoComplete="new-password" className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm" /></label>
