@@ -40,6 +40,11 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
           ))}
           <SaveButton className="rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white">Save</SaveButton>
         </form>
+        <form action={`/admin/stores/${id}/paylink`} method="get" className="mt-6 flex flex-wrap items-center gap-3 border-t border-neutral-200 pt-5">
+          <span className="text-sm font-medium">Payment link for her plan</span>
+          <input name="e" type="email" required placeholder="Her email" className={input} style={{ maxWidth: 280 }} />
+          <button className="rounded-lg border border-neutral-900 px-4 py-2 text-sm">Make the link</button>
+        </form>
       </section>
 )}
 
