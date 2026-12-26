@@ -1,0 +1,191 @@
+// Her service menu: what she offers, how long it takes, what it costs. Plus plans (services as a subscription)
+// and the VIP and regular rules that give her best clients their own pricing.
+import Link from "next/link"
+import { ownerStore } from "../owner"
+import Frame, { panel, hint, btn } from "../frame"
+import { bookingTabs } from "../tabs"
+import { services, plans, loyaltyOf, mins, CATEGORIES, type Service } from "@/lib/booking"
+import { storeProducts, usd, lowAt } from "@/lib/store"
+import { saveService, deleteService, savePlan, deletePlan, saveLoyalty } from "../booking/actions"
+import SaveButton from "@/app/save-button"
+
+export const dynamic = "force-dynamic"
+
+const field = "w-full rounded-[12px] border border-[#E3DFD9] bg-white px-3.5 py-2.5 text-[14px] text-lxink"
+const lab = "grid gap-1.5 text-[12px] text-lxsoft"
+const EVERY: Record<string, string> = { week: "a week", month: "a month", "3month": "every 3 months", year: "a year" }
+
+export default async function Services({ searchParams }: { searchParams: Promise<{ c?: string; v?: string; edit?: string }> }) {
+  const store = await ownerStore()
+  const q = await searchParams
+  const [all, allPlans, products] = await Promise.all([services(store.id, true), plans(store.id, true), storeProducts(store.id, true)])
+  const cats = [...new Set(all.map((s) => s.category))]
+  const view = q.v === "plans" ? "plans" : q.v === "vip" ? "vip" : "menu"
+  const cat = view === "menu" ? (q.c && cats.includes(q.c) ? q.c : cats[0]) : undefined
+  const shown = all.filter((s) => s.category === cat)
+  const editing = q.edit === "new" ? null : all.find((s) => s.id === q.edit) ?? allPlans.find((p) => p.id === q.edit)
+  const low = products.filter((p) => p.stock != null && p.stock <= lowAt(p))
+  const L = loyaltyOf(store)
+  const pills = [
+    ...cats.map((c) => ({ href: `?c=${encodeURIComponent(c)}`, label: c, on: view === "menu" && c === cat, count: all.filter((s) => s.category === c && s.active).length })),
+    { href: "?v=plans", label: "Plans", on: view === "plans" },
+    { href: "?v=vip", label: "VIP & regulars", on: view === "vip" },
+  ]
+  const action = view === "plans"
+    ? <Link href="?v=plans&edit=new" className={btn}>+ New plan</Link>
+    : <Link href={`?${cat ? `c=${encodeURIComponent(cat)}&` : ""}edit=new`} className={btn}>+ New service</Link>
+
+  const serviceForm = (s: Service | null) => (
+    <form action={saveService.bind(null, s?.id ?? null)} className={panel + " grid gap-4 py-6 sm:grid-cols-4"}>
+      <h3 className="m-0 font-lux text-[26px] font-normal sm:col-span-4">{s ? s.name : "A new service"}</h3>
+      <label className={lab + " sm:col-span-2"}>Name<input name="name" required defaultValue={s?.name ?? ""} placeholder="Classic lash set" className={field} /></label>
+      <label className={lab + " sm:col-span-2"}>Type
+        <input name="category" list="cats" defaultValue={s?.category ?? cat ?? "Hair"} className={field} />
+        <datalist id="cats">{[...new Set([...cats, ...CATEGORIES])].map((c) => <option key={c} value={c} />)}</datalist>
+      </label>
+      <label className={lab + " sm:col-span-4"}>What's included<textarea name="description" rows={2} defaultValue={s?.description ?? ""} placeholder="Consultation, wash, cut and blowout." className={field} /></label>
+      <div className={lab}>How long
+        <div className="flex gap-2">
+          <select name="hours" defaultValue={String(Math.floor((s?.minutes ?? 60) / 60))} className={field}>{Array.from({ length: 9 }, (_, i) => <option key={i} value={i}>{i} h</option>)}</select>
+          <select name="minutes" defaultValue={String((s?.minutes ?? 60) % 60)} className={field}>{[0, 15, 30, 45].map((m) => <option key={m} value={m}>{m} m</option>)}</select>
+        </div>
+      </div>
+      <label className={lab}>Price<input name="price" inputMode="decimal" defaultValue={s ? (s.price_cents / 100).toString() : ""} placeholder="$100" className={field} /></label>
+      <label className={lab}>VIP price <span className="text-[11px]">(optional)</span><input name="vip_price" inputMode="decimal" defaultValue={s?.vip_price_cents != null ? (s.vip_price_cents / 100).toString() : ""} placeholder={L.vipOff ? `${L.vipOff}% off` : "Same price"} className={field} /></label>
+      <label className={lab}>Deposit to book <span className="text-[11px]">(0 = pay at visit)</span><input name="deposit" inputMode="decimal" defaultValue={s ? (s.deposit_cents / 100).toString() : ""} placeholder="$0" className={field} /></label>
+      <label className="flex items-center gap-2 text-[13px] text-lxink sm:col-span-4"><input type="checkbox" name="active" value="on" defaultChecked={s?.active ?? true} className="h-4 w-4 accent-[#22201D]"/>Clients can book this online</label>
+      <input type="hidden" name="active" value="off" />
+      <div className="flex items-center gap-4 sm:col-span-4">
+        <SaveButton className={btn}>{s ? "Save" : "Add service"}</SaveButton>
+        <Link href={`?c=${encodeURIComponent(cat ?? "")}`} className="text-[13px] text-lxsoft">Cancel</Link>
+      </div>
+    </form>
+  )
+
+  return (
+    <Frame kicker="Booking" title="Services" tabs={bookingTabs("Services")} pills={pills} action={action}>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid content-start gap-6">
+          {view === "menu" && (q.edit === "new" || (editing && "minutes" in editing)) && serviceForm(q.edit === "new" ? null : (editing as Service))}
+          {view === "menu" && (
+            <section className={panel + " py-2"}>
+              {shown.length === 0 && <div className="py-10 text-center"><p className="m-0 font-lux text-[24px] text-lxink">Your service menu starts here.</p><p className={hint + " mt-2"}>Add your first service: what it is, how long it takes and what it costs.</p></div>}
+              {shown.map((s) => (
+                <div key={s.id} className="flex flex-wrap items-center gap-4 border-b border-[#EEEBE6] py-5 last:border-0">
+                  <div className="min-w-0 flex-1">
+                    <p className="m-0 text-[16px] text-lxink">{s.name}{!s.active && <span className="ml-2 text-[11px] uppercase tracking-[.14em] text-lxsoft">Hidden</span>}</p>
+                    {s.description && <p className="m-0 mt-1 text-[13.5px] text-lxsoft">{s.description}</p>}
+                  </div>
+                  <span className="rounded-full border border-[#E3DFD9] px-3 py-1 text-[12.5px] text-lxsoft">{mins(s.minutes)}</span>
+                  <div className="w-[110px] text-right">
+                    <p className="m-0 font-lux text-[24px] leading-none text-lxink">{usd(s.price_cents)}</p>
+                    {(s.vip_price_cents != null || L.vipOff > 0) && <p className="m-0 mt-1 text-[11.5px] text-lxsoft">VIP {usd(s.vip_price_cents ?? Math.round(s.price_cents * (100 - L.vipOff) / 100))}</p>}
+                    {s.deposit_cents > 0 && <p className="m-0 mt-0.5 text-[11.5px] text-lxsoft">{usd(s.deposit_cents)} deposit</p>}
+                  </div>
+                  <div className="flex gap-3 text-[12.5px]">
+                    <Link href={`?c=${encodeURIComponent(s.category)}&edit=${s.id}`} className="text-lxink underline-offset-4 hover:underline">Edit</Link>
+                    <form action={deleteService.bind(null, s.id)}><button className="text-lxsoft hover:text-lxink">Delete</button></form>
+                  </div>
+                </div>
+              ))}
+            </section>
+          )}
+
+          {view === "plans" && (
+            <>
+              {(q.edit === "new" || (editing && "includes" in editing)) && (() => {
+                const p = q.edit === "new" ? null : (editing as (typeof allPlans)[number])
+                return (
+                  <form action={savePlan.bind(null, p?.id ?? null)} className={panel + " grid gap-4 py-6 sm:grid-cols-3"}>
+                    <h3 className="m-0 font-lux text-[26px] font-normal sm:col-span-3">{p ? p.name : "A new plan"}</h3>
+                    <p className={hint + " sm:col-span-3"}>Bundle your services and charge for them on repeat. Clients subscribe from your store.</p>
+                    <label className={lab}>Name<input name="name" required defaultValue={p?.name ?? ""} placeholder="Lash club" className={field} /></label>
+                    <label className={lab}>Price<input name="price" inputMode="decimal" defaultValue={p ? (p.price_cents / 100).toString() : ""} placeholder="$120" className={field} /></label>
+                    <label className={lab}>Charges<select name="every" defaultValue={p?.every ?? "month"} className={field}>{Object.entries(EVERY).map(([k, v]) => <option key={k} value={k}>{v[0].toUpperCase() + v.slice(1)}</option>)}</select></label>
+                    <label className={lab + " sm:col-span-3"}>What members get<textarea name="description" rows={2} defaultValue={p?.description ?? ""} placeholder="Two fills a month, priority booking and 10% off products." className={field} /></label>
+                    <fieldset className="grid gap-2 sm:col-span-3">
+                      <legend className="mb-2 text-[12px] text-lxsoft">Services in the plan, and how many each time it charges</legend>
+                      {all.length === 0 && <p className={hint}>Add services first.</p>}
+                      {all.map((s) => {
+                        const inc = p?.includes.find((i) => i.service_id === s.id)
+                        return (
+                          <label key={s.id} className="flex items-center gap-3 border-b border-[#EEEBE6] py-2 text-[14px] text-lxink">
+                            <input type="checkbox" name="svc" value={s.id} defaultChecked={!!inc} className="h-4 w-4 accent-[#22201D]" />
+                            <span className="flex-1">{s.name} <span className="text-lxsoft">· {usd(s.price_cents)}</span></span>
+                            <input name={`n_${s.id}`} type="number" min={1} max={31} defaultValue={inc?.count ?? 1} className="w-16 rounded-[10px] border border-[#E3DFD9] px-2 py-1.5 text-[13px]" />
+                          </label>
+                        )
+                      })}
+                    </fieldset>
+                    <input type="hidden" name="active" value="on" />
+                    <div className="flex items-center gap-4 sm:col-span-3"><SaveButton className={btn}>{p ? "Save" : "Add plan"}</SaveButton><Link href="?v=plans" className="text-[13px] text-lxsoft">Cancel</Link></div>
+                  </form>
+                )
+              })()}
+              <section className={panel + " py-2"}>
+                {allPlans.length === 0 && <div className="py-10 text-center"><p className="m-0 font-lux text-[24px] text-lxink">Turn regulars into members.</p><p className={hint + " mt-2"}>A plan bundles your services into one price that charges on repeat, like a lash club or a monthly facial.</p></div>}
+                {allPlans.map((p) => {
+                  const worth = p.includes.reduce((n, i) => n + (all.find((s) => s.id === i.service_id)?.price_cents ?? 0) * i.count, 0)
+                  return (
+                    <div key={p.id} className="flex flex-wrap items-center gap-4 border-b border-[#EEEBE6] py-5 last:border-0">
+                      <div className="min-w-0 flex-1">
+                        <p className="m-0 text-[16px] text-lxink">{p.name}</p>
+                        <p className="m-0 mt-1 text-[13.5px] text-lxsoft">{p.includes.map((i) => `${i.count} × ${all.find((s) => s.id === i.service_id)?.name ?? "service"}`).join(" · ") || p.description}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="m-0 font-lux text-[24px] leading-none text-lxink">{usd(p.price_cents)}</p>
+                        <p className="m-0 mt-1 text-[11.5px] text-lxsoft">{EVERY[p.every] ?? "a month"}{worth > p.price_cents ? ` · saves ${usd(worth - p.price_cents)}` : ""}</p>
+                      </div>
+                      <div className="flex gap-3 text-[12.5px]">
+                        <Link href={`?v=plans&edit=${p.id}`} className="text-lxink underline-offset-4 hover:underline">Edit</Link>
+                        <form action={deletePlan.bind(null, p.id)}><button className="text-lxsoft hover:text-lxink">Delete</button></form>
+                      </div>
+                    </div>
+                  )
+                })}
+              </section>
+            </>
+          )}
+
+          {view === "vip" && (
+            <form action={saveLoyalty} className={panel + " grid gap-5 py-7"}>
+              <div>
+                <h3 className="m-0 font-lux text-[26px] font-normal">Who's a regular, who's VIP</h3>
+                <p className={hint + " mt-1"}>Marvberry counts every visit for you. Clients move up on their own as they come back, and you can always set someone by hand on their client page.</p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className={lab}>A regular after<div className="flex items-center gap-2"><input name="regular" type="number" min={1} defaultValue={L.regular} className={field + " w-24"} /><span className="text-[13.5px] text-lxink">visits</span></div></label>
+                <label className={lab}>VIP after<div className="flex items-center gap-2"><input name="vip" type="number" min={1} defaultValue={L.vip} className={field + " w-24"} /><span className="text-[13.5px] text-lxink">visits</span></div></label>
+                <label className={lab}>Counting visits in the last<div className="flex items-center gap-2"><input name="days" type="number" min={30} defaultValue={L.days} className={field + " w-24"} /><span className="text-[13.5px] text-lxink">days</span></div></label>
+                <label className={lab}>VIPs save, on every service without its own VIP price<div className="flex items-center gap-2"><input name="vip_off" type="number" min={0} max={90} defaultValue={L.vipOff} className={field + " w-24"} /><span className="text-[13.5px] text-lxink">% off</span></div></label>
+              </div>
+              <p className={hint}>VIP prices show to VIP clients when they book with their email, and on your schedule when you book them in.</p>
+              <div><SaveButton className={btn}>Save</SaveButton></div>
+            </form>
+          )}
+        </div>
+
+        <aside className="grid content-start gap-6">
+          <div className="rounded-[22px] bg-lxink px-7 py-6 text-white">
+            <p className="m-0 text-[12px] uppercase tracking-[.18em] text-white/60">Your menu</p>
+            <div className="mt-4 flex gap-8">
+              <div><p className="m-0 font-lux text-[44px] leading-none">{all.filter((s) => s.active).length}</p><p className="m-0 mt-1 text-[11px] uppercase tracking-[.14em] text-white/60">Services</p></div>
+              <div><p className="m-0 font-lux text-[44px] leading-none">{allPlans.filter((p) => p.active).length}</p><p className="m-0 mt-1 text-[11px] uppercase tracking-[.14em] text-white/60">Plans</p></div>
+            </div>
+          </div>
+          <div className={panel + " py-6"}>
+            <div className="flex items-center justify-between"><p className="m-0 font-lux text-[22px] text-lxink">Running low</p>{low.length > 0 && <span className="rounded-full bg-[#F8D2BE] px-2.5 py-0.5 text-[11.5px] text-lxink">{low.length}</span>}</div>
+            {low.length === 0 && <p className={hint + " mt-3"}>Nothing's running low. Products you keep count of show up here when they get close to out.</p>}
+            {low.slice(0, 6).map((p) => (
+              <div key={p.id} className="mt-4 flex items-center justify-between gap-3 border-t border-[#EEEBE6] pt-4">
+                <div className="min-w-0"><p className="m-0 truncate text-[14px] text-lxink">{p.title}</p>{p.category && <p className="m-0 text-[12px] text-lxsoft">{p.category}</p>}</div>
+                <span className="shrink-0 text-[12.5px] text-[#B4553D]">{p.stock} left</span>
+              </div>
+            ))}
+            <Link href="/shop/manage/products" className="mt-5 inline-block text-[12.5px] text-lxsoft underline-offset-4 hover:text-lxink hover:underline">Your products</Link>
+          </div>
+        </aside>
+      </div>
+    </Frame>
+  )
+}

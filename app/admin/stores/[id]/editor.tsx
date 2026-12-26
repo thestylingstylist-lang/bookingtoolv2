@@ -38,6 +38,7 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
           {PARTS.map(([k, l]) => (
             <label key={k} className="flex items-center gap-2 text-sm"><input type="checkbox" name={k} defaultChecked={storeParts(store.page).includes(k)} className="h-4 w-4 accent-neutral-900" />{l}</label>
           ))}
+          <label className="flex items-center gap-2 text-sm">Team seats<input type="number" name="team_seats" min={1} max={50} defaultValue={store.page?.team_seats ?? "1"} className="w-16 rounded-md border border-neutral-300 px-2 py-1" /></label>
           <SaveButton className="rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white">Save</SaveButton>
         </form>
         <form action={`/admin/stores/${id}/paylink`} method="get" className="mt-6 flex flex-wrap items-center gap-3 border-t border-neutral-200 pt-5">

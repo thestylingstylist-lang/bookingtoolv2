@@ -20,7 +20,7 @@ const Icon = ({ k }: { k: string }) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">{ICON[k]}</svg>
 )
 const SHOP = ["/orders", "/products", "/customers", "/emails"].map((x) => P + x)
-const BOOK = ["/calendar", "/sessions", "/clients"].map((x) => P + x)
+const BOOK = ["/booking", "/calendar", "/sessions", "/clients", "/services", "/team", "/insights"].map((x) => P + x)
 
 export default function ShopShell({ name, slug, logo, parts = ["shop", "community", "booking"], children }: { name: string; slug: string; logo: string | null; parts?: string[]; children: React.ReactNode }) {
   const path = usePathname()
@@ -59,7 +59,7 @@ export default function ShopShell({ name, slug, logo, parts = ["shop", "communit
           <a href={`/store/${slug}`} target="_blank" className="block rounded-[12px] px-3 py-2 text-[13.5px] text-lxsoft no-underline hover:text-lxink">View my store ↗</a>
         </div>}
         {parts.includes("community") && row(`${P}/community`, "Community", "community", path.startsWith(`${P}/community`))}
-        {parts.includes("booking") && row(`${P}/calendar`, "Booking", "booking", under(BOOK))}
+        {parts.includes("booking") && row(`${P}/booking`, "Booking", "booking", under(BOOK))}
         {row(`${P}/page`, "Design", "design", path.startsWith(`${P}/page`))}
       </nav>
       {small ? (
