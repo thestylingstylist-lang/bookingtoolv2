@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic"
 // Sellers' stores on Marvberry.
 export default async function Stores() {
   const { data: { user } } = await (await createClient()).auth.getUser()
-  if (!user || !isAdminEmail(user.email)) redirect("/login")
+  if (!user || !isAdminEmail(user.email)) redirect("/team")
   const { data: stores, error } = await createAdminClient().from("stores").select("id, name, slug, stripe_account_id").order("created_at")
   return (
     <main className="relative mx-auto max-w-4xl px-6 py-10">

@@ -17,7 +17,7 @@ type Lead = {
 export default async function AdminSalesPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/team")
   if (!isAdminEmail(user.email)) redirect("/dashboard")
 
   const admin = createAdminClient()

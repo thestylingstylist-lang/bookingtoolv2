@@ -27,7 +27,7 @@ const S = (f: FormData, k: string) => String(f.get(k) ?? "").trim()
 const cents = (v: string) => Math.max(0, Math.round(parseFloat(v.replace(/[$,]/g, "")) * 100) || 0)
 
 export async function createStore(form: FormData) {
-  if (!(await isAdmin())) redirect("/login")
+  if (!(await isAdmin())) redirect("/team")
   const name = S(form, "name")
   const slug = (S(form, "slug") || name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
   if (!name || !slug) return

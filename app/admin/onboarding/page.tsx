@@ -38,7 +38,7 @@ const glass = "rounded-2xl border border-white/80 bg-white/70 backdrop-blur-xl"
 export default async function AdminOnboardingPage({ searchParams }: { searchParams: Promise<{ a?: string; call?: string }> }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/team")
   if (!isAdminEmail(user.email)) redirect("/dashboard")
 
   const admin = createAdminClient()

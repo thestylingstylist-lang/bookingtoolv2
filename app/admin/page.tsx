@@ -33,7 +33,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/team")
   if (!isAdminEmail(user.email)) redirect("/dashboard")
 
   const now = new Date()
