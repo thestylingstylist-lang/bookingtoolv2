@@ -35,7 +35,7 @@ export const BTN_R = { square: "0px", soft: "10px", pill: "999px" } as const
 export const IMG_R = { square: "0px", soft: "14px", round: "28px" } as const
 // Layouts: each kind of section can be shown more than one way, whatever the page's vibe.
 export const VIEWS: Partial<Record<SectionType, [string, string][]>> = {
-  services: [["list", "A clean list"], ["split", "Side by side"], ["accordion", "Open one at a time"], ["stack", "Stacked as you scroll"]],
+  services: [["list", "A clean list"], ["split", "Side by side"], ["accordion", "Accordion"], ["stack", "Stacked as you scroll"]],
   split: [["left", "Photo on the left"], ["right", "Photo on the right"]],
   words: [["left", "Lined up on the left"], ["center", "Centred"]],
   products: [["grid", "Four across"], ["wide", "Two large"]],
@@ -105,6 +105,8 @@ export function cleanStudio(raw: unknown, name: string): Studio {
       for (const p of [`${k}_pos`, `${k}_mpos`]) if (/^photo\d?$/.test(k) && typeof x.f?.[p] === "string" && /^\d{1,3}% \d{1,3}%$/.test(x.f[p])) f[p] = x.f[p]
       if (/^photo\d?$/.test(k) && ["zoom", "drift", "water"].includes(x.f?.[`${k}_fx`])) f[`${k}_fx`] = x.f[`${k}_fx`]
       if (k === Object.keys(SECTIONS[x.type].start(name))[0] && typeof x.f?.view === "string" && VIEWS[x.type as SectionType]?.some(([v]) => v === x.f.view)) f.view = x.f.view
+      // Where she dragged these words to, as a nudge from their place, in shares of the page's width.
+      if (typeof x.f?.[`${k}_xy`] === "string" && /^-?\d{1,2}(\.\d)?,-?\d{1,3}(\.\d)?$/.test(x.f[`${k}_xy`])) f[`${k}_xy`] = x.f[`${k}_xy`]
       // Its own colour, for one line of words.
       if (typeof x.f?.[`${k}_ink`] === "string" && /^#[0-9a-fA-F]{6}$/.test(x.f[`${k}_ink`])) f[`${k}_ink`] = x.f[`${k}_ink`]
     }
