@@ -203,7 +203,7 @@ const FD_CSS = String.raw`
 .fd-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.45)}
 .fd-dots i.on{background:#fff}
 .fd-ov{position:absolute;left:0;right:0;bottom:0;padding:40px 18px 16px;background:linear-gradient(transparent,rgba(20,16,12,.6));color:#fff;pointer-events:none}
-.fd-ov p{margin:8px 0 0;font-size:17px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fd-ov p{margin:8px 0 0;font-size:17px;line-height:1.3;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .fd-who{display:inline-flex;align-items:center;gap:9px;font-size:13px}
 .fd-who em{font-style:normal;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;opacity:.75}
 .fd-ov .cm-av{background:rgba(255,255,255,.92);color:#22201D}
@@ -213,7 +213,7 @@ const FD_CSS = String.raw`
 .fd-acts button{display:inline-flex;align-items:center;gap:5px;background:none;border:0;padding:4px 0;color:var(--mute);font:400 12.5px Jost,system-ui,sans-serif;cursor:pointer}
 .fd-acts button:hover,.fd-acts button[aria-pressed=true]{color:var(--ink)}
 .fd-comments{padding:6px 4px 0}
-.fd-comments p{margin:6px 0 0;font-size:13.5px;line-height:1.45}
+.fd-comments p{margin:6px 0 0;font-size:13.5px;line-height:1.45;white-space:pre-line}
 .fd-comments b{font-weight:500;margin-right:4px}
 .fd-add{display:flex;gap:8px;padding:8px 4px 0}
 .fd-add input{flex:1;border:0;border-bottom:1px solid #CFCBC3;background:none;padding:8px 0;font:400 14px Jost,system-ui,sans-serif;outline:none}
