@@ -4,7 +4,7 @@
 export type Vibe = "editorial" | "cinematic" | "minimalist"
 export type SectionType = "hero" | "words" | "split" | "products" | "services" | "gallery" | "quote" | "closing"
 // c: her own colours for this section (background and words); none means the vibe's.
-export type Section = { id: string; type: SectionType; hidden?: boolean; f: Record<string, string>; c?: { bg: string; ink: string }; m?: Motion; h?: number } // h: her chosen height, as a share of the page's width, so it scales on every screen
+export type Section = { id: string; type: SectionType; hidden?: boolean; f: Record<string, string>; c?: { bg: string; ink: string }; m?: Motion; h?: number; mh?: number; mhidden?: boolean } // mh, mhidden: phone-only height and hiding // h: her chosen height, as a share of the page's width, so it scales on every screen
 // The menu across the top: its colours, a frosted-glass look, and whether it floats over the opening photo
 // until she scrolls past it, then stays at the top as a bar.
 export type Menu = { bg: string; ink: string; frost: boolean; over: boolean }
@@ -106,11 +106,12 @@ export function cleanStudio(raw: unknown, name: string): Studio {
       if (/^photo\d?$/.test(k) && ["zoom", "drift", "water"].includes(x.f?.[`${k}_fx`])) f[`${k}_fx`] = x.f[`${k}_fx`]
       if (k === Object.keys(SECTIONS[x.type].start(name))[0] && typeof x.f?.view === "string" && VIEWS[x.type as SectionType]?.some(([v]) => v === x.f.view)) f.view = x.f.view
       // Where she dragged these words to, as a nudge from their place, in shares of the page's width.
-      if (typeof x.f?.[`${k}_xy`] === "string" && /^-?\d{1,2}(\.\d)?,-?\d{1,3}(\.\d)?$/.test(x.f[`${k}_xy`])) f[`${k}_xy`] = x.f[`${k}_xy`]
-      // Its own colour, for one line of words.
-      if (typeof x.f?.[`${k}_ink`] === "string" && /^#[0-9a-fA-F]{6}$/.test(x.f[`${k}_ink`])) f[`${k}_ink`] = x.f[`${k}_ink`]
+      // Its own colour, for one line of words. The _m versions are what she set on the phone, kept apart from the computer.
+      for (const p of [`${k}_xy`, `${k}_mxy`]) if (typeof x.f?.[p] === "string" && /^-?\d{1,2}(\.\d)?,-?\d{1,3}(\.\d)?$/.test(x.f[p])) f[p] = x.f[p]
+      for (const p of [`${k}_ink`, `${k}_mink`]) if (typeof x.f?.[p] === "string" && /^#[0-9a-fA-F]{6}$/.test(x.f[p])) f[p] = x.f[p]
+      if (!/^photo\d?$|^link$/.test(k) && typeof x.f?.[`${k}_m`] === "string") f[`${k}_m`] = x.f[`${k}_m`].slice(0, 1500)
     }
-    return { id: String(x.id ?? id()).slice(0, 20), type: x.type, ...(x.hidden ? { hidden: true } : {}), ...(x.c ? { c: { bg: hex(x.c.bg, "#F6F3EE"), ink: hex(x.c.ink, "#22201D") } } : {}), ...((["none", "slide", "rise", "fade"] as unknown[]).includes(x.m) ? { m: x.m as Motion } : {}), ...(typeof x.h === "number" && x.h >= 8 && x.h <= 300 ? { h: Math.round(x.h * 10) / 10 } : {}), f }
+    return { id: String(x.id ?? id()).slice(0, 20), type: x.type, ...(x.hidden ? { hidden: true } : {}), ...(x.c ? { c: { bg: hex(x.c.bg, "#F6F3EE"), ink: hex(x.c.ink, "#22201D") } } : {}), ...((["none", "slide", "rise", "fade"] as unknown[]).includes(x.m) ? { m: x.m as Motion } : {}), ...(typeof x.h === "number" && x.h >= 8 && x.h <= 300 ? { h: Math.round(x.h * 10) / 10 } : {}), ...(typeof x.mh === "number" && x.mh >= 8 && x.mh <= 600 ? { mh: Math.round(x.mh * 10) / 10 } : {}), ...(x.mhidden ? { mhidden: true } : {}), f }
   })
   return { vibe, sections, ...(s.menu ? { menu: cleanMenu(s.menu) } : {}), ...(MOTIONS.some((m) => m.key === s.motion) ? { motion: s.motion } : {}), ...(s.fonts ? { fonts: { head: fontName(s.fonts.head), body: fontName(s.fonts.body) } } : {}), ...(s.foot ? { foot: cleanFoot(s.foot) } : {}), ...(s.shape ? { shape: cleanShape(s.shape) } : {}) }
 }

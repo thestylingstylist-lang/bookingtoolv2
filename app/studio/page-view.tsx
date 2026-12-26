@@ -62,9 +62,9 @@ export default function StudioView({ studio, slug, name, logo, products, service
         </nav>
       </header>
       {studio.sections.filter((s) => edit || !s.hidden).map((s) => (
-        <div key={s.id} data-section={s.id} data-motion={s.m ?? motion} className={s.hidden ? "ds-hidden" : undefined} style={s.c || s.h ? ({ ...(s.h ? { "--h": `${s.h}cqw` } : {}), ...(s.c ? { "--bg": s.c.bg, "--ink": s.c.ink, "--accent": s.c.ink, "--btn-ink": s.c.bg, "--mute": `color-mix(in srgb, ${s.c.ink} 60%, ${s.c.bg})`, "--line": `color-mix(in srgb, ${s.c.ink} 14%, ${s.c.bg})`, background: s.c.bg, color: s.c.ink } : {}) } as React.CSSProperties) : undefined} onContextMenu={edit ? (e) => { if ((e.target as HTMLElement).closest(".ds-btn,.ds-top")) return; e.preventDefault(); edit.colours(s.id, e.clientX, e.clientY) } : undefined}>
+        <div key={s.id} data-section={s.id} data-motion={s.m ?? motion} className={[s.hidden && "ds-hidden", s.mhidden && "ds-mhide", s.h && "ds-hset", s.mh && "ds-mhset"].filter(Boolean).join(" ") || undefined} style={s.c || s.h || s.mh ? ({ ...(s.h ? { "--h": `${s.h}cqw` } : {}), ...(s.mh ? { "--mh": `${s.mh}cqw` } : {}), ...(s.c ? { "--bg": s.c.bg, "--ink": s.c.ink, "--accent": s.c.ink, "--btn-ink": s.c.bg, "--mute": `color-mix(in srgb, ${s.c.ink} 60%, ${s.c.bg})`, "--line": `color-mix(in srgb, ${s.c.ink} 14%, ${s.c.bg})`, background: s.c.bg, color: s.c.ink } : {}) } as React.CSSProperties) : undefined} onContextMenu={edit ? (e) => { if ((e.target as HTMLElement).closest(".ds-btn,.ds-top")) return; e.preventDefault(); edit.colours(s.id, e.clientX, e.clientY) } : undefined}>
           <Block s={s} edit={edit} go={go} shop={href.shop} book={href.book} products={products} services={services} />
-          {edit && <Resize id={s.id} has={!!s.h} size={edit.size} />}
+          {edit && <Resize id={s.id} has={!!(edit.phone ? s.mh : s.h)} size={edit.size} />}
         </div>
       ))}
       {(() => {
@@ -212,12 +212,23 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
 
 // Words they click and type into. Empty words disappear from the live page.
 function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "h2" | "p" | "span" | "blockquote"; cls: string; edit?: Edit }) {
-  const v = s.f[k] ?? ""
-  const ink = s.f[`${k}_ink`]
-  const [dx, dy] = (s.f[`${k}_xy`] ?? "0,0").split(",").map(Number)
-  const style = ink || dx || dy ? { ...(ink ? { color: ink } : {}), ...(dx || dy ? { transform: `translate(${dx}cqw, ${dy}cqw)` } : {}) } : undefined
+  // The phone keeps its own words, place and colour once she changes them there; until then it follows the computer.
+  const ph = !!edit?.phone
+  const dv = s.f[k] ?? ""
+  const mv = s.f[`${k}_m`]
+  const v = ph ? (mv ?? dv) : dv
+  const ink = s.f[`${k}_ink`], mink = s.f[`${k}_mink`]
+  const xy = (p: string) => (s.f[p] ? s.f[p].split(",").map(Number) : null)
+  const dxy = xy(`${k}_xy`), mxy = xy(`${k}_mxy`)
+  const [dx, dy] = (ph ? mxy ?? dxy : dxy) ?? [0, 0]
+  const style = ink || mink || dxy || mxy ? ({ ...(ink ? { color: ink } : {}), ...(mink ? { "--mtc": mink } : {}), ...(dxy ? { transform: `translate(${dxy[0]}cqw, ${dxy[1]}cqw)` } : {}), ...(mxy ? { "--mtx": `${mxy[0]}cqw`, "--mty": `${mxy[1]}cqw` } : {}) } as React.CSSProperties) : undefined
+  const pc = [mink && "ds-tc-m", mxy && "ds-tm-m"].filter(Boolean).join(" ")
   const start = useRef<{ x: number; y: number; dx: number; dy: number; w: number } | null>(null)
-  if (!edit) return v ? <Tag className={cls || undefined} style={style}>{v}</Tag> : null
+  if (!edit) {
+    if (mv === undefined || mv === dv) return dv ? <Tag className={[cls, pc].filter(Boolean).join(" ") || undefined} style={style}>{dv}</Tag> : null
+    // Different words on phones: both are on the page, and the screen size picks one.
+    return <Tag className={[cls, pc, !dv && "ds-only-m", !mv && "ds-only-d"].filter(Boolean).join(" ") || undefined} style={style}><span className="ds-dk">{dv}</span><span className="ds-mb">{mv}</span></Tag>
+  }
   // Grab the little handle beside the words to move them around the section. Double-click it to put them back.
   const grip = (
     <span className="ds-move" contentEditable={false} title="Drag to move these words · double-click to put them back"
@@ -228,8 +239,8 @@ function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "
   )
   return (
     <Tag
-      key={`${s.id}-${k}-${v}-${s.f[`${k}_xy`] ?? ""}`}
-      className={`${cls} ds-edit ds-movable`}
+      key={`${s.id}-${k}-${v}-${ph}-${s.f[`${k}_xy`] ?? ""}-${s.f[`${k}_mxy`] ?? ""}`}
+      className={`${cls} ds-edit ds-movable ${pc}`}
       style={style}
       title="Right-click (or press and hold) to change its colour"
       onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); edit.ink(s.id, k, e.clientX, e.clientY) }}
@@ -466,6 +477,8 @@ const CSS = `
 .ds-hidden{opacity:.35}
 .ds-tabs{display:none}
 .ds-movable{position:relative}
+.ds-mb{display:none}.ds-only-m{display:none}
+@container ds (max-width:699px){.ds .ds-tc-m{color:var(--mtc)!important}.ds .ds-tm-m{transform:translate(var(--mtx,0px),var(--mty,0px))!important}.ds-dk{display:none}.ds-mb{display:inline}.ds-only-m{display:revert}.ds-only-d{display:none}}
 .ds-move{position:absolute;left:-26px;top:.15em;width:20px;height:20px;display:grid;place-items:center;font:400 14px/1 system-ui;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:6px;cursor:grab;opacity:0;transition:opacity .2s;user-select:none;touch-action:none;text-shadow:none;letter-spacing:0;text-transform:none}
 .ds-movable:hover>.ds-move,.ds-movable:focus>.ds-move{opacity:1}
 .ds-move:active{cursor:grabbing}
@@ -493,7 +506,8 @@ const CSS = `
 .ds-split-ph,.ds-card-ph,.ds-ph-frame{border-radius:var(--img-r,0);overflow:hidden}
 .ds [data-section]{position:relative;display:flex;flex-direction:column}
 .ds [data-section]>*:first-child{flex:1}
-.ds [data-section][style*="--h"]{height:var(--h);overflow:hidden}
+.ds [data-section].ds-hset{height:var(--h);overflow:hidden}
+@container ds (max-width:699px){.ds [data-section].ds-hset{height:auto;overflow:visible}.ds [data-section].ds-mhset{height:var(--mh);overflow:hidden}.ds:not(.editing) .ds-mhide{display:none}.ds.editing .ds-mhide{opacity:.35}}
 .ds [data-section][style*="--h"]>*:first-child{min-height:0!important;height:auto!important}
 .ds-resize{position:absolute;left:0;right:0;bottom:-6px;height:12px;z-index:12;cursor:ns-resize;touch-action:none;display:flex;justify-content:center;align-items:center}
 .ds-resize::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed transparent}
