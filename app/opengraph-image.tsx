@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og"
 
 // The preview card shown when marvberry.com is shared in a text, DM or email.
-export const alt = "Marvberry · Booking & client portal for real estate agents"
+export const alt = "Marvberry · Your website, booking, shop and community in one place"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
@@ -24,10 +24,10 @@ export default function OgImage() {
         <div style={{ fontSize: 40, letterSpacing: 2 }}>Marvberry</div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 76, lineHeight: 1.1, maxWidth: 950 }}>
-            Clients book, sign and stay in the loop. You just sell.
+            Your website, booking, shop and community in one place.
           </div>
           <div style={{ fontSize: 30, marginTop: 28, color: "#d6d4d0" }}>
-            Made for real estate agents · 14-day trial
+            Made for small business owners
           </div>
         </div>
       </div>
