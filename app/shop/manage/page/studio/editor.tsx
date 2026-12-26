@@ -23,12 +23,12 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
   const frame = useRef<HTMLDivElement>(null)
   const [bars, setBars] = useState<{ id: string; top: number }[]>([])
   // The small floating bar that opens beside what she clicks: the menu's colours, or where a button goes.
-  const [pop, setPop] = useState<{ kind: "menu" | "link"; id?: string; top: number; left: number } | null>(null)
+  const [pop, setPop] = useState<{ kind: "menu" | "link" | "add"; id?: string; top: number; left: number } | null>(null)
   const head = useRef<HTMLDivElement>(null)
   const [stick, setStick] = useState(0)
   useEffect(() => { const h = () => setStick(head.current?.offsetHeight ?? 0); h(); addEventListener("resize", h); return () => removeEventListener("resize", h) }, [])
   useEffect(() => { const close = (e: KeyboardEvent) => e.key === "Escape" && setPop(null); addEventListener("keydown", close); return () => removeEventListener("keydown", close) }, [])
-  const place = (kind: "menu" | "link", at: DOMRect, id?: string) => {
+  const place = (kind: "menu" | "link" | "add", at: DOMRect, id?: string) => {
     const box = frame.current!.getBoundingClientRect()
     setPop({ kind, id, top: at.bottom - box.top + 10, left: Math.max(10, Math.min(at.left - box.left, box.width - 330)) })
   }
@@ -46,6 +46,14 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
   const toggle = (id: string) => change({ ...studio, sections: studio.sections.map((s) => (s.id === id ? { ...s, hidden: !s.hidden } : s)) })
   const remove = (id: string) => { if (confirm("Remove this section?")) change({ ...studio, sections: studio.sections.filter((s) => s.id !== id) }) }
   const add = (type: SectionType) => { change({ ...studio, sections: [...studio.sections, newSection(type, name)] }); setAdding(false) }
+  // Add right below the section she's on.
+  const addAfter = (after: string, type: SectionType) => {
+    const i = studio.sections.findIndex((s) => s.id === after)
+    const next = [...studio.sections]
+    next.splice(i + 1, 0, newSection(type, name))
+    change({ ...studio, sections: next })
+    setPop(null)
+  }
 
   // Keep each section's little bar beside it as the page changes size.
   useEffect(() => {
@@ -113,7 +121,12 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
         <StudioView studio={studio} slug={slug} name={name} logo={logo} products={products} services={services} parts={parts} edit={{ set, photo: (id, key) => { want.current = { id, key }; file.current?.click() }, menu: (at) => place("menu", at), link: (id, at) => place("link", at, id) }} />
         {pop && (
           <div className="sd-pop" style={{ top: pop.top, left: pop.left }} onClick={(e) => e.stopPropagation()}>
-            {pop.kind === "menu" ? (
+            {pop.kind === "add" ? (
+              <>
+                <p className="sd-pop-h">Add below this</p>
+                {(Object.keys(SECTIONS) as SectionType[]).filter((t) => t !== "services" || parts.includes("booking")).filter((t) => t !== "products" || parts.includes("shop")).map((t) => <button key={t} type="button" className="sd-opt" onClick={() => addAfter(pop.id!, t)}>{label(t)}</button>)}
+              </>
+            ) : pop.kind === "menu" ? (
               <>
                 <p className="sd-pop-h">Menu</p>
                 <p className="sd-pop-l">Background</p>
@@ -142,6 +155,7 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
               <span>{label(s.type)}{s.hidden ? " · hidden" : ""}</span>
               <button type="button" onClick={() => move(b.id, -1)} disabled={i === 0} aria-label="Move up">↑</button>
               <button type="button" onClick={() => move(b.id, 1)} disabled={i === bars.length - 1} aria-label="Move down">↓</button>
+              <button type="button" onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); place("add", r, b.id); setPop((p) => p && { ...p, left: Math.max(10, p.left - 200) }) }} className="sd-plus">+ Add</button>
               <button type="button" onClick={() => toggle(b.id)}>{s.hidden ? "Show" : "Hide"}</button>
               <button type="button" onClick={() => remove(b.id)} aria-label="Remove">✕</button>
             </div>
@@ -193,6 +207,7 @@ const CSS = `
 .sd-sec button{border:0;background:none;width:30px;height:28px;border-radius:999px;cursor:pointer;font:inherit;font-size:12px;color:#22201D}
 .sd-sec button:hover:not(:disabled){background:#F0EDE8}
 .sd-sec button:disabled{opacity:.3;cursor:default}
+.sd-sec .sd-plus{width:auto;padding:0 10px;font-weight:500}
 .sd-add{margin:20px;display:flex;justify-content:center}
 .sd-add-list{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .sd-add-list button{border:1px solid #D9D4CC;background:#fff;border-radius:999px;padding:9px 16px;font:inherit;font-size:13px;cursor:pointer}
