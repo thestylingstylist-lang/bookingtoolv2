@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import { menuOf, googleFontsUrl, BTN_R, IMG_R, type Studio, type Section } from "@/lib/studio"
 
 export type StudioProduct = { id: string; title: string; image: string | null; price: string }
-export type StudioService = { id: string; name: string; category: string; time: string; price: string; desc?: string | null; photo?: string | null }
+export type StudioService = { id: string; name: string; category: string; time: string; price: string; deposit?: string | null; desc?: string | null; photo?: string | null }
 type Edit = { set: (id: string, key: string, value: string) => void; photo: (id: string, key: string) => void; menu: (at: DOMRect) => void; link: (id: string, at: DOMRect) => void; colours: (id: string, x: number, y: number) => void; size: (id: string, h: number | undefined) => void; foot: (at: DOMRect) => void; ink: (id: string, key: string, x: number, y: number) => void; phone?: boolean }
 type Props = { studio: Studio; slug: string; name: string; logo: string | null; products: StudioProduct[]; services?: StudioService[]; parts?: string[]; edit?: Edit }
 
@@ -158,7 +158,7 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
       // She picks which groups this section shows, so "For him" can have a section of its own.
       const off = (s.f.hide_groups ?? "").split("|").filter(Boolean)
       const mine = services.filter((v) => !off.includes(v.category))
-      const list = mine.length ? mine : services.length ? [] : [1, 2, 3].map((n) => ({ id: `s${n}`, name: "Your service", category: "Services", time: "1h", price: "$0", desc: null as string | null, photo: null as string | null }))
+      const list: StudioService[] = mine.length ? mine : services.length ? [] : [1, 2, 3].map((n) => ({ id: `s${n}`, name: "Your service", category: "Services", time: "1h", price: "$0", desc: null as string | null, photo: null as string | null }))
       const view = s.f.view ?? "list"
       // More than one group: each group gets its name, which holds under the menu while its services pass beneath.
       const shown = list.slice(0, 12)
@@ -175,7 +175,7 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
             <div className="ds-stk">
               {grp((v) => (
                 <a key={v.id} className="ds-stk-i" href={to(v)} onClick={stop}>
-                  <div><span className="ds-stk-n">{v.name}</span><span className="ds-stk-m">{v.time} · {v.price}</span></div>
+                  <div><span className="ds-stk-n">{v.name}</span><span className="ds-stk-m">{v.time} · {v.price}</span>{v.deposit && <span className="ds-dep">{v.deposit} non-refundable deposit to book</span>}</div>
                   {v.photo && <div className="ds-stk-ph"><img src={v.photo} alt="" loading="lazy" /></div>}
                   <div className="ds-stk-r">{v.desc && <p>{v.desc}</p>}<span className="ds-svc-b">Book</span></div>
                 </a>
@@ -187,7 +187,7 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
                 <details key={v.id} className="ds-acc-i" open={i === 0}>
                   <summary><span className="ds-svc-n">{v.name}</span><span className="ds-svc-p">{v.price}</span><span className="ds-acc-x" aria-hidden /></summary>
                   <div className={"ds-acc-b" + (v.photo ? " has-ph" : "")}>
-                    <p className="ds-stk-m">{v.time} · {v.price}</p>
+                    <div><p className="ds-stk-m">{v.time} · {v.price}</p>{v.deposit && <span className="ds-dep">{v.deposit} non-refundable deposit to book</span>}</div>
                     {v.photo ? <div className="ds-stk-ph"><img src={v.photo} alt="" loading="lazy" /></div> : <span />}
                     <div className="ds-stk-r">{v.desc && <p>{v.desc}</p>}<a className="ds-btn" href={to(v)} onClick={stop}>Book this</a></div>
                   </div>
@@ -199,7 +199,7 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
               {grp((v) => (
                 <a key={v.id} className="ds-svc" href={to(v)} onClick={stop}>
                   <span className="ds-svc-n">{v.name}<small>{v.time}{view === "split" && v.desc ? ` · ${v.desc}` : ""}</small></span>
-                  <span className="ds-svc-p">{v.price}</span>
+                  <span className="ds-svc-p">{v.price}{v.deposit && <small className="ds-dep">{v.deposit} non-refundable deposit</small>}</span>
                   <span className="ds-svc-b">Book</span>
                 </a>
               ))}
@@ -446,6 +446,8 @@ const CSS = `
 @container ds (max-width:699px){.ds-acc-b{grid-template-columns:1fr;min-height:0;gap:18px}.ds-acc-b>span:empty{display:none}.ds-stk-i,.ds-stk-i:has(.ds-stk-ph){grid-template-columns:1fr;gap:18px;min-height:56vh}.ds-stk-ph{aspect-ratio:4/3}.ds-services.v-stack .ds-row{flex-wrap:wrap;gap:4px 12px}}
 .ds-services.v-accordion .ds-row{position:sticky;top:calc(var(--ds-stick,0px) + 84px);z-index:6;background:var(--bg);padding:20px 0 18px;margin:0}
 .ds-acc{border-top:1px solid var(--line)}
+.ds-dep{display:block;margin-top:6px;font:400 12.5px/1.5 var(--body);color:var(--mute);letter-spacing:.02em;text-transform:none}
+.ds-svc-p .ds-dep{text-align:right;margin-top:2px;font-size:11.5px}
 .ds-grp-n{margin:0;padding:16px 0 14px;font:400 11px/1.4 var(--body);letter-spacing:.24em;text-transform:uppercase;color:var(--mute);background:var(--bg)}
 .ds-grp+.ds-grp .ds-grp-n{margin-top:clamp(24px,3cqw,48px)}
 .v-stack .ds-grp-n,.v-accordion .ds-grp-n{position:sticky;top:calc(var(--ds-stick,0px) + 84px + 62px);z-index:5;margin-top:0!important}

@@ -17,6 +17,6 @@ export const metadata: Metadata = { title: "Design Studio", robots: { index: fal
 export default async function Page() {
   const store = await ownerStore()
   const products = (await storeProducts(store.id)).filter((p) => p.active && p.kind !== "membership").map((p) => ({ id: p.id, title: p.title, image: p.image_url, price: p.access === "free" ? "Free" : p.access === "donation" ? "By donation" : usd(p.sale_cents && p.sale_cents < p.price_cents ? p.sale_cents : p.price_cents) }))
-  const svcs = (await bookable(store.id)).map((s) => ({ id: s.id, name: s.name, category: s.category, time: mins(s.minutes), price: usd(s.price_cents), desc: s.description, photo: s.image_url }))
+  const svcs = (await bookable(store.id)).map((s) => ({ id: s.id, name: s.name, category: s.category, time: mins(s.minutes), price: usd(s.price_cents), deposit: s.deposit_cents > 0 && s.deposit_cents < s.price_cents ? usd(s.deposit_cents) : null, desc: s.description, photo: s.image_url }))
   return <StudioEditor initial={readStudio(store.page, store.name)} live={store.page?.template === "studio"} slug={store.slug} name={store.name} logo={store.logo_url} products={products} services={svcs} parts={storeParts(store.page)} />
 }
