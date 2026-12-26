@@ -1,5 +1,5 @@
 "use client"
-import WordsCard from "./words-card"
+import WordsCard, { LOOKS } from "./words-card"
 import type React from "react"
 
 import { useRef, useState, useTransition } from "react"
@@ -71,6 +71,7 @@ function Avatar({ name }: { name: string }) {
 function Composer({ slug, me, done }: { slug: string; me: Who; done: () => void }) {
   const router = useRouter()
   const [caption, setCaption] = useState("")
+  const [look, setLook] = useState("luxe")
   const [files, setFiles] = useState<File[]>([])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
@@ -86,7 +87,7 @@ function Composer({ slug, me, done }: { slug: string; me: Who; done: () => void 
         if (!r.ok) throw new Error("upload")
         media.push({ url: up.publicUrl, type: f.type.startsWith("video") ? "video" : "image" })
       }
-      const res = await createPost(slug, caption, media)
+      const res = await createPost(slug, caption, media, look)
       if (!res.ok) throw new Error("post")
       setCaption("")
       setFiles([])
@@ -101,6 +102,10 @@ function Composer({ slug, me, done }: { slug: string; me: Who; done: () => void 
     <section className="cm-compose">
       <div className="cm-head"><Avatar name={me.name} /><b>{me.name}</b></div>
       <textarea value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Share something with the community…" rows={3} aria-label="Caption" />
+      {!files.length && caption.trim() && <div className="cm-looks">{LOOKS.map(([k, l]) => (
+        <button key={k} type="button" onClick={() => setLook(k)} className={look === k ? "on" : ""} aria-pressed={look === k}>
+          <span><WordsCard look={k} text={caption} /></span><small>{l}</small>
+        </button>))}</div>}
       <div className="cm-row">
         <label className="cm-file">
           {files.length ? `${files.length} photo${files.length > 1 ? "s" : ""} or video${files.length > 1 ? "s" : ""}` : "Add photos or videos"}
@@ -243,6 +248,7 @@ const FD_CSS = String.raw`
 .fd-sheet-top button{width:40px;height:40px;background:none;border:0;font-size:26px;cursor:pointer}
 .cm-compose{padding:18px 20px 22px}
 .cm-head{display:flex;align-items:center;gap:10px}
+.cm-looks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:16px}.cm-looks button{border:0;background:none;padding:0;text-align:left;cursor:pointer;opacity:.7}.cm-looks button.on{opacity:1}.cm-looks span{display:block;aspect-ratio:4/5;border-radius:10px;overflow:hidden;border:1px solid #E3DFD9}.cm-looks button.on span{outline:2px solid var(--ink);outline-offset:2px}.cm-looks small{display:block;margin-top:6px;font-size:12px}
 .cm-compose textarea{width:100%;margin-top:14px;border:0;border-bottom:1px solid #CFCBC3;background:transparent;padding:10px 0;font:400 20px/1.4 "Cormorant Garamond",Georgia,serif;resize:vertical;outline:none}
 .cm-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}
 .cm-file{position:relative;cursor:pointer;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);padding:10px 0}
