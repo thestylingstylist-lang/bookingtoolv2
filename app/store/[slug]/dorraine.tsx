@@ -54,10 +54,9 @@ export function DorraineStory({ membership, items, add, label, t }: { membership
 
       <section className="ds-res" id="journals">
         <h2 className="ds-mono-h rise">{t.res_title}</h2>
-        <div className="ds-arrows">
-          <button aria-label="Previous" onClick={() => slide(-1)}>&larr;</button>
-          <button aria-label="Next" onClick={() => slide(1)}>&rarr;</button>
-        </div>
+        <div className="ds-rail">
+        <button className="ds-arw prev" aria-label="Previous" onClick={() => slide(-1)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+        <button className="ds-arw next" aria-label="Next" onClick={() => slide(1)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
         <div className="ds-cards" ref={row} onPointerEnter={() => (paused.current = true)} onPointerLeave={() => (paused.current = false)} onTouchStart={() => (paused.current = true)} onTouchEnd={() => setTimeout(() => (paused.current = false), 4000)}>
           {items.map((i) => (
             <article key={i.id} className="ds-card rise">
@@ -67,6 +66,7 @@ export function DorraineStory({ membership, items, add, label, t }: { membership
               {i.kind === "digital" ? <button onClick={() => add(i)}>{i.access === "free" ? "Get it free" : label(i)}</button> : i.external_url ? <a href={i.external_url} target="_blank" rel="noreferrer">Buy on Amazon</a> : null}
             </article>
           ))}
+        </div>
         </div>
       </section>
 
@@ -101,8 +101,10 @@ export const DORRAINE_CSS = String.raw`
 .st .ds-royal .ds-body{color:#F2EADF;max-width:500px;text-shadow:0 1px 10px rgba(40,25,20,.35)}
 .st .ds-res{background:#F8F0E3;padding:80px max(3vw,20px) 130px}
 .st .ds-res{position:relative}.st .ds-mono-h{margin:0 0 50px;font:400 26px "Courier Prime",monospace;color:#2B2520}
-.st .ds-arrows{position:absolute;right:max(3vw,20px);top:74px;display:flex;gap:8px}
-.st .ds-arrows button{width:46px;height:46px;border:1px solid #2B2520;background:none;font-size:18px;cursor:pointer;color:#2B2520}
+.st .ds-rail{position:relative;--cw:clamp(220px,21vw,300px)}
+.st .ds-arw{position:absolute;z-index:3;top:calc(var(--cw) * 215 / 166 / 2);transform:translateY(-50%);width:54px;height:54px;border-radius:999px;border:0;display:grid;place-items:center;cursor:pointer;color:#fff;background:rgba(58,56,54,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:background .25s}
+.st .ds-arw:hover{background:rgba(40,38,36,.72)}
+.st .ds-arw.prev{left:10px}.st .ds-arw.next{right:10px}
 .st .ds-cards{display:flex;gap:40px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 0 18px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .st .ds-card{flex:0 0 clamp(220px,21vw,300px);scroll-snap-align:start;text-align:center;display:flex;flex-direction:column}
 .st .ds-ph{aspect-ratio:166/215;background:#E9DFD0;overflow:hidden}
@@ -121,7 +123,7 @@ export const DORRAINE_CSS = String.raw`
   .st .ds-intro{padding:70px 22px 110px}.st .ds-intro p{font-size:14px}
   .st .ds-split{grid-template-columns:1fr;padding:0}.st .ds-copy{padding:44px 24px 60px}
   .st .ds-royal{height:auto;min-height:640px}.st .ds-over{margin-top:0}
-  .st .ds-mono-h{margin-bottom:70px;font-size:22px}.st .ds-arrows{top:120px;left:max(3vw,20px);right:auto}.st .ds-card{flex-basis:72vw}
+  .st .ds-mono-h{margin-bottom:70px;font-size:22px}.st .ds-rail{--cw:72vw}.st .ds-arw{width:46px;height:46px}.st .ds-card{flex-basis:72vw}
   .st .ds-enc{height:auto;min-height:0;display:flex;flex-direction:column}.st .ds-enc>img{position:static;height:110vw}
   .st .ds-enc-copy{position:static;width:auto;padding:36px 24px 50px;background:#2B2520}.st .ds-enc .ds-mono{text-align:center}
 }
