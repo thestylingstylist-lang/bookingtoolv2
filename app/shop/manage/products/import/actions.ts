@@ -31,7 +31,7 @@ export async function importProducts(items: Incoming[], opts: { physical: boolea
   for (const [i, p] of items.slice(0, 10).entries()) {
     const image = p.images[0] ? await copyImage(store.id, p.images[0]) : null
     if (image) photos++
-    const variants = p.variants.length > 1 ? p.variants.slice(0, 8).map((v) => ({ name: v.name, stock: opts.physical ? v.stock ?? opts.count : v.stock })) : null
+    const variants = p.variants.length > 1 ? p.variants.slice(0, 8).map((v) => ({ name: v.name, stock: opts.physical ? v.stock ?? opts.count : v.stock, ...(v.price_cents != null ? { price_cents: v.price_cents } : {}) })) : null
     const row: Record<string, unknown> = {
       store_id: store.id, kind: "digital", title: p.title.slice(0, 160), description: p.description.slice(0, 5000) || null,
       price_cents: Math.max(0, p.price_cents), sale_cents: p.sale_cents && p.sale_cents < p.price_cents ? p.sale_cents : null,

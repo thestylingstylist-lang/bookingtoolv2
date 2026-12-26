@@ -84,7 +84,7 @@ export function useBag({ slug, all, gift = false, tax = false, ready, name = "",
                       <button className="rm" onClick={() => remove(i.id)} aria-label={`Remove ${i.title}`}>&times;</button>
                     </div>
                   ))}
-                  <p className="mute" style={{ fontSize: 12.5, marginTop: 28 }}>Downloads{inCart.some((i) => i.kind === "membership") ? " and your membership" : ""} open the moment you pay.</p>
+                  {inCart.some((i) => !i.ship) && <p className="mute" style={{ fontSize: 12.5, marginTop: 28 }}>{inCart.some((i) => i.kind === "digital" && !i.ship) ? "Downloads" : "Your membership"}{inCart.some((i) => i.kind === "digital" && !i.ship) && inCart.some((i) => i.kind === "membership") ? " and your membership" : ""} open the moment you pay.</p>}
                 </>
               )}
             </div>

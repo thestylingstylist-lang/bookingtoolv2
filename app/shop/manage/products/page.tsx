@@ -147,12 +147,13 @@ function Editor({ storeId, p, collections }: { storeId: string; p: StoreProduct 
             <label className={lab}>Warn me when it drops to<input name="low_stock_at" inputMode="numeric" defaultValue={p?.low_stock_at ?? ""} placeholder="3" className={field} /></label>
             <label className={lab}>Barcode<input name="barcode" defaultValue={p?.barcode ?? ""} className={field} /></label>
             <label className={lab}>Where it&rsquo;s kept<input name="location" defaultValue={p?.location ?? ""} placeholder="Shelf B, home office" className={field} /></label>
-            <div className={lab + " sm:col-span-2"}>Sizes or colours, each with its own count (optional)
+            <div className={lab + " sm:col-span-2"}>Sizes or colours, each with its own count and price (optional). Leave the price empty to use the main price.
               <div className="grid gap-2 sm:grid-cols-2">
                 {Array.from({ length: 6 }, (_, i) => (
                   <div key={i} className="flex gap-2">
                     <input name={`variant_name_${i}`} defaultValue={p?.variants?.[i]?.name ?? ""} placeholder={["Small", "Medium", "Large", "Sage", "Blush", "Ivory"][i]} className={field} />
-                    <input name={`variant_qty_${i}`} defaultValue={p?.variants?.[i]?.stock ?? ""} inputMode="numeric" placeholder="Qty" className={field + " w-20"} />
+                    <input name={`variant_qty_${i}`} defaultValue={p?.variants?.[i]?.stock ?? ""} inputMode="numeric" placeholder="Qty" className={field + " w-16"} />
+                    <input name={`variant_price_${i}`} defaultValue={p?.variants?.[i]?.price_cents != null ? (p.variants![i].price_cents! / 100).toFixed(2) : ""} inputMode="decimal" placeholder="$ Price" className={field + " w-24"} />
                   </div>
                 ))}
               </div>

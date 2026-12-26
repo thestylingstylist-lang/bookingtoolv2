@@ -3,7 +3,7 @@
 import { headers } from "next/headers"
 import { stripe } from "@/lib/stripe"
 import { sendEmail } from "@/lib/email"
-import { storeBySlug, storeProducts, priceFor, ownedBy, signToken, seenMember, storeMember, BILLING, billingOf } from "@/lib/store"
+import { storeBySlug, storeProducts, priceFor, ownedBy, signToken, seenMember, storeMember, BILLING, billingOf, optionsOf, splitOption } from "@/lib/store"
 
 async function origin() {
   const h = await headers()
@@ -18,7 +18,10 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
   if (!store) return { ok: false, error: "This store isn't available." }
   if (!store.stripe_account_id) return { ok: false, error: "Checkout opens soon. Please check back shortly." }
   const listed = await storeProducts(store.id)
-  const products = listed.filter((p) => ids.includes(p.id) && p.kind !== "external" && p.access !== "free")
+  // A picked size or colour comes in as "<product id>~<number>".
+  const picks = new Map<string, number[]>()
+  for (const id of ids) { const { pid, n } = splitOption(id); if (n !== null && Number.isFinite(n)) picks.set(pid, [...(picks.get(pid) ?? []), n]) }
+  const products = listed.filter((p) => (ids.includes(p.id) || picks.has(p.id)) && p.kind !== "external" && p.access !== "free")
   // A member who joined one time only can start a monthly gift on its own, with nothing else in the bag.
   const giveOnly = !products.length && !!store.allow_gift && giftCents >= 50
   if (!products.length && !giveOnly) return { ok: false, error: "Your cart is empty." }
@@ -38,6 +41,12 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
         const amt = Math.round(Number(given[p.id]) || 0)
         if (amt < 50 || amt > 1000000) return { ok: false, error: "Enter an amount of at least $0.50 for each donation." }
         line_items.push({ price_data: { currency: "usd", unit_amount: amt, product_data: { name: p.title }, ...(p.kind === "membership" && rec ? { recurring: rec } : {}) } as never, quantity: 1 })
+        donated.push(p.id)
+      } else if (picks.has(p.id) && optionsOf(p).length) {
+        // Each size or colour she picked, at its own price.
+        const opts = optionsOf(p)
+        for (const n of picks.get(p.id)!) { const o = opts[n]; if (o && !o.out) line_items.push({ price_data: { currency: "usd", unit_amount: o.cents, product_data: { name: `${p.title} · ${o.name}` } } as never, quantity: 1 }) }
+        if (ids.includes(p.id)) line_items.push({ price_data: { currency: "usd", unit_amount: p.sale_cents && p.sale_cents < p.price_cents ? p.sale_cents : p.price_cents, product_data: { name: p.title } } as never, quantity: 1 })
         donated.push(p.id)
       } else if (p.sale_cents && p.sale_cents < p.price_cents && p.kind !== "membership") {
         // On sale: charge the sale price.
