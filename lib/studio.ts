@@ -111,7 +111,7 @@ export function cleanStudio(raw: unknown, name: string): Studio {
       // Where she dragged these words to, as a nudge from their place, in shares of the page's width.
       // Its own colour, for one line of words. The _m versions are what she set on the phone, kept apart from the computer.
       for (const p of [`${k}_xy`, `${k}_mxy`]) if (typeof x.f?.[p] === "string" && /^-?\d{1,2}(\.\d)?,-?\d{1,3}(\.\d)?$/.test(x.f[p])) f[p] = x.f[p]
-      for (const p of [`${k}_ink`, `${k}_mink`]) if (typeof x.f?.[p] === "string" && /^#[0-9a-fA-F]{6}$/.test(x.f[p])) f[p] = x.f[p]
+      for (const p of [`${k}_ink`, `${k}_mink`, `${k}_bg`]) if (typeof x.f?.[p] === "string" && /^#[0-9a-fA-F]{6}$/.test(x.f[p])) f[p] = x.f[p]
       if (!/^photo\d?$|^link$/.test(k) && typeof x.f?.[`${k}_m`] === "string") f[`${k}_m`] = x.f[`${k}_m`].slice(0, 1500)
     }
     return { id: String(x.id ?? id()).slice(0, 20), type: x.type, ...(x.hidden ? { hidden: true } : {}), ...(x.c ? { c: { bg: hex(x.c.bg, "#F6F3EE"), ink: hex(x.c.ink, "#22201D") } } : {}), ...((["none", "slide", "rise", "fade"] as unknown[]).includes(x.m) ? { m: x.m as Motion } : {}), ...(typeof x.h === "number" && x.h >= 8 && x.h <= 300 ? { h: Math.round(x.h * 10) / 10 } : {}), ...(typeof x.mh === "number" && x.mh >= 8 && x.mh <= 600 ? { mh: Math.round(x.mh * 10) / 10 } : {}), ...(x.mhidden ? { mhidden: true } : {}), f }

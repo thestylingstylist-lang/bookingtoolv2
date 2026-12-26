@@ -22,6 +22,14 @@ export const DEFAULT_HOURS: Hours = { "2": ["09:00", "18:00"], "3": ["09:00", "1
 export const STAFF_TONES = ["#E9D8CF", "#DCE3D3", "#DED7E6", "#D6E2E6", "#EEE3C8", "#E4D3D8"]
 
 export const tzOf = (store: Pick<Store, "page">) => store.page?.tz || "America/New_York"
+// Her booking rules: how far ahead clients can book, how much notice she needs, the break she takes between clients, and days she's closed.
+export type Rules = { ahead: number; notice: number; gap: number; closed: string[] }
+export const rulesOf = (store: Pick<Store, "page">): Rules => {
+  let r: Partial<Record<string, unknown>> = {}
+  try { r = JSON.parse(store.page?.booking_rules ?? "{}") } catch {}
+  const n = (v: unknown, d: number, lo: number, hi: number) => (typeof v === "number" && v >= lo && v <= hi ? v : d)
+  return { ahead: n(r.ahead, 28, 1, 365), notice: n(r.notice, 2, 0, 336), gap: n(r.gap, 0, 0, 240), closed: Array.isArray(r.closed) ? (r.closed as unknown[]).filter((d): d is string => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(0, 200) : [] }
+}
 export const seatsOf = (store: Pick<Store, "page">) => Math.max(1, parseInt(store.page?.team_seats ?? "1") || 1)
 export const loyaltyOf = (store: Pick<Store, "page">) => {
   let v: { vip?: number; regular?: number; days?: number; vip_off?: number } = {}
@@ -120,7 +128,9 @@ export function priceFor(s: Service, tier: Tier, store: Pick<Store, "page">) {
 }
 
 // Open times for a service on one day, every 15 minutes, for one team member or whoever is free.
-export function openTimes({ day, service, team, booked, tz, stepMin = 15, leadMin = 120 }: { day: string; service: Service; team: Staff[]; booked: Appointment[]; tz: string; stepMin?: number; leadMin?: number }): { at: string; staffId: string }[] {
+export function openTimes({ day, service, team, booked, tz, stepMin = 15, leadMin = 120, gapMin = 0, closed = [] }: { day: string; service: Service; team: Staff[]; booked: Appointment[]; tz: string; stepMin?: number; leadMin?: number; gapMin?: number; closed?: string[] }): { at: string; staffId: string }[] {
+  if (closed.includes(day)) return []
+  const gap = gapMin * 60000
   const wd = String(Number(formatInTimeZone(new Date(`${day}T12:00:00Z`), "UTC", "i")))
   const earliest = Date.now() + leadMin * 60000
   const out = new Map<string, string>()
@@ -134,7 +144,8 @@ export function openTimes({ day, service, team, booked, tz, stepMin = 15, leadMi
     for (let t = open; t + service.minutes * 60000 <= close; t += stepMin * 60000) {
       if (t < earliest) continue
       const end = t + service.minutes * 60000
-      if (mine.some((a) => new Date(a.starts_at).getTime() < end && new Date(a.ends_at).getTime() > t)) continue
+      // Her break between clients keeps space before and after each booking.
+      if (mine.some((a) => new Date(a.starts_at).getTime() - gap < end && new Date(a.ends_at).getTime() + gap > t)) continue
       const key = new Date(t).toISOString()
       if (!out.has(key)) out.set(key, s.id)
     }

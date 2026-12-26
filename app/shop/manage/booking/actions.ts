@@ -82,6 +82,22 @@ export async function saveLoyalty(form: FormData) {
   redirect("/shop/manage/services?v=vip")
 }
 
+// Booking rules: how far ahead, notice, the break between clients, days closed.
+export async function saveRules(form: FormData) {
+  const store = await ownerStore()
+  const n = (k: string, d: number, lo: number, hi: number) => { const v = parseInt(S(form, k)); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d }
+  const closed = [...new Set(S(form, "closed", 4000).split(/[\s,]+/).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort().slice(0, 200)
+  const add = S(form, "close_day")
+  if (/^\d{4}-\d{2}-\d{2}$/.test(add) && !closed.includes(add)) closed.push(add)
+  const drop = S(form, "open_day")
+  const rules = JSON.stringify({ ahead: n("ahead", 28, 1, 365), notice: n("notice", 2, 0, 336), gap: n("gap", 0, 0, 240), closed: closed.filter((d) => d !== drop).sort() })
+  const db = createAdminClient()
+  const { data } = await db.from("stores").select("page").eq("id", store.id).maybeSingle()
+  await db.from("stores").update({ page: { ...((data?.page as Record<string, string> | null) ?? {}), booking_rules: rules } }).eq("id", store.id)
+  refresh()
+  redirect("/shop/manage/services?v=rules")
+}
+
 // ── Team ──
 export async function saveStaff(id: string | null, form: FormData) {
   const store = await ownerStore()

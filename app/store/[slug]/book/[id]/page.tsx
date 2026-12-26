@@ -4,7 +4,7 @@ import { formatInTimeZone } from "date-fns-tz"
 import "@fontsource/cormorant-garamond/400.css"
 import "@fontsource/jost/400.css"
 import { storeBySlug } from "@/lib/store"
-import { services, staff, does, mins, tzOf } from "@/lib/booking"
+import { services, staff, does, mins, tzOf, rulesOf, appointments, openTimes } from "@/lib/booking"
 import { addDays } from "@/app/calendar/week-view"
 import { BK_CSS } from "../book-css"
 import BookFlow from "../book-flow"
@@ -25,10 +25,16 @@ export default async function BookOne({ params }: { params: Promise<{ slug: stri
   if (!s) notFound()
   const tz = tzOf(store)
   const today = formatInTimeZone(new Date(), tz, "yyyy-MM-dd")
-  const days = Array.from({ length: 28 }, (_, i) => {
-    const k = addDays(today, i), d = new Date(`${k}T12:00:00Z`)
-    return { key: k, dow: formatInTimeZone(d, "UTC", "EEE"), date: formatInTimeZone(d, "UTC", "d"), month: formatInTimeZone(d, "UTC", "MMM") }
-  })
+  // Only the days she can actually be booked, as far ahead as she allows.
+  const r = rulesOf(store)
+  const booked = await appointments(store.id, new Date(Date.now() - 86400000), new Date(Date.now() + (r.ahead + 2) * 86400000))
+  const crew = team.filter((t) => does(t, s.id))
+  const days = Array.from({ length: r.ahead + 1 }, (_, i) => addDays(today, i))
+    .filter((k) => openTimes({ day: k, service: s, team: crew, booked, tz, leadMin: r.notice * 60, gapMin: r.gap, closed: r.closed }).length > 0)
+    .map((k) => {
+      const d = new Date(`${k}T12:00:00Z`)
+      return { key: k, dow: formatInTimeZone(d, "UTC", "EEE"), date: formatInTimeZone(d, "UTC", "d"), month: formatInTimeZone(d, "UTC", "MMM") }
+    })
   return (
     <div className="bkp">
       <header className="bar"><a className="nm" href={`/store/${slug}`}>{store.name}</a><a className="bl" href={`/store/${slug}/book`}>All services</a></header>
