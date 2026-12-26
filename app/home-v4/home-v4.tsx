@@ -132,9 +132,9 @@ export default function HomeV4() {
           <div className="mv-layer mv-fog" aria-hidden="true" />
           <p className="mv-house">House of Marvberry</p>
           <div className="mv-content" id="hin">
-            <h1 className="mv-h1">More time being the agent<br /><em>your clients chose.</em></h1>
-            <p className="mv-sub">Marvberry brings your deals, paperwork and client communication into one private deal suite, so your time goes where it matters most.</p>
-            <a className="mv-btn" href="#f02" onClick={discover}>Discover Marvberry</a>
+            <h1 className="mv-h1">A beautiful website is the start.<br /><em>A profitable business is the point.</em></h1>
+            <p className="mv-sub">Marvberry is an e-commerce platform built by sales and business people, not tech people. Your website, booking, shop and community, with a back office that shows you what&rsquo;s actually making you money.</p>
+            <a className="mv-btn" href="/shop">Start your store</a>
           </div>
           <span className="mv-cue" id="hcue">
             <svg className="mv-arrow" aria-hidden="true" width="14" height="26" viewBox="0 0 14 26" fill="none" stroke="#B39762" strokeWidth="1"><path d="M7 1v23M1 18l6 6 6-6" /></svg>
