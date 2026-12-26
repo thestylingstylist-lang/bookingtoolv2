@@ -9,7 +9,7 @@ import "@fontsource/jost/500.css"
 import StudioView from "@/app/studio/page-view"
 import { services as bookable, mins } from "@/lib/booking"
 import { storeProducts, usd, storeParts } from "@/lib/store"
-import { BUILT_IN, savedTemplates, forStore } from "@/lib/templates"
+import { BUILT_IN, savedTemplates, forStore, fits } from "@/lib/templates"
 import { ownerStore } from "../../../owner"
 
 export const dynamic = "force-dynamic"
@@ -20,7 +20,7 @@ export default async function Preview({ params, searchParams }: { params: Promis
   const phone = (await searchParams).on === "phone"
   const store = await ownerStore()
   const t = [...(await savedTemplates()), ...BUILT_IN].find((x) => x.id === id)
-  if (!t) notFound()
+  if (!t || !fits(t.studio, storeParts(store.page))) notFound()
   const products = (await storeProducts(store.id)).filter((p) => p.active && p.kind !== "membership").map((p) => ({ id: p.id, title: p.title, image: p.image_url, price: p.access === "free" ? "Free" : p.access === "donation" ? "By donation" : usd(p.sale_cents && p.sale_cents < p.price_cents ? p.sale_cents : p.price_cents) }))
   const svcs = (await bookable(store.id)).map((s) => ({ id: s.id, name: s.name, category: s.category, time: mins(s.minutes), price: usd(s.price_cents), deposit: s.deposit_cents > 0 && s.deposit_cents < s.price_cents ? usd(s.deposit_cents) : null, desc: s.description, photo: s.image_url }))
   return (
