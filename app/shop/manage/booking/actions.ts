@@ -28,8 +28,17 @@ export async function saveService(id: string | null, form: FormData) {
   }
   if (!row.name) return
   const db = createAdminClient()
-  if (id) await db.from("store_services").update(row).eq("id", id).eq("store_id", store.id)
-  else await db.from("store_services").insert(row)
+  // An optional photo for the service.
+  const file = form.get("photo") as File | null
+  let image: { image_url?: string | null } = form.get("no_photo") === "on" ? { image_url: null } : {}
+  if (file && file.size && file.size < 8 * 1024 * 1024 && (file.type || "").startsWith("image/")) {
+    const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "")
+    const path = `${store.id}/services/${crypto.randomUUID()}.${ext}`
+    const { error } = await db.storage.from("store-images").upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type })
+    if (!error) image = { image_url: db.storage.from("store-images").getPublicUrl(path).data.publicUrl }
+  }
+  if (id) await db.from("store_services").update({ ...row, ...image }).eq("id", id).eq("store_id", store.id)
+  else await db.from("store_services").insert({ ...row, ...image })
   refresh()
   redirect(`/shop/manage/services?c=${encodeURIComponent(row.category)}`)
 }

@@ -56,6 +56,13 @@ export default async function Services({ searchParams }: { searchParams: Promise
       </div>
       <label className={lab}>Price<input name="price" inputMode="decimal" defaultValue={s ? (s.price_cents / 100).toString() : ""} placeholder="$100" className={field} /></label>
       <label className={lab}>VIP price <span className="text-[11px]">(optional)</span><input name="vip_price" inputMode="decimal" defaultValue={s?.vip_price_cents != null ? (s.vip_price_cents / 100).toString() : ""} placeholder={L.vipOff ? `${L.vipOff}% off` : "Same price"} className={field} /></label>
+      <div className={lab + " sm:col-span-4"}>Photo <span className="text-[11px]">(optional)</span>
+        <div className="flex flex-wrap items-center gap-4">
+          {s?.image_url && <img src={s.image_url} alt="" className="h-16 w-16 object-cover" />}
+          <input type="file" name="photo" accept="image/*" className="text-[13px]" />
+          {s?.image_url && <label className="flex items-center gap-2 text-[13px] text-lxink"><input type="checkbox" name="no_photo" className="h-4 w-4 accent-[#22201D]" />Remove the photo</label>}
+        </div>
+      </div>
       <label className={lab}>Deposit to book <span className="text-[11px]">(0 = pay at visit)</span><input name="deposit" inputMode="decimal" defaultValue={s ? (s.deposit_cents / 100).toString() : ""} placeholder="$0" className={field} /></label>
       <label className="flex items-center gap-2 text-[13px] text-lxink sm:col-span-4"><input type="checkbox" name="active" value="on" defaultChecked={s?.active ?? true} className="h-4 w-4 accent-[#22201D]"/>Clients can book this online</label>
       <input type="hidden" name="active" value="off" />
@@ -77,7 +84,7 @@ export default async function Services({ searchParams }: { searchParams: Promise
               {shown.map((s) => (
                 <div key={s.id} className="flex flex-wrap items-center gap-4 border-b border-[#EEEBE6] py-5 last:border-0">
                   <div className="min-w-0 flex-1">
-                    <p className="m-0 text-[16px] text-lxink">{s.name}{!s.active && <span className="ml-2 text-[11px] uppercase tracking-[.14em] text-lxsoft">Hidden</span>}</p>
+                    {s.image_url && <img src={s.image_url} alt="" className="mb-2 h-12 w-12 object-cover sm:float-left sm:mb-0 sm:mr-4" />}<p className="m-0 text-[16px] text-lxink">{s.name}{!s.active && <span className="ml-2 text-[11px] uppercase tracking-[.14em] text-lxsoft">Hidden</span>}</p>
                     {s.description && <p className="m-0 mt-1 text-[13.5px] text-lxsoft">{s.description}</p>}
                   </div>
                   <span className="rounded-full border border-[#E3DFD9] px-3 py-1 text-[12.5px] text-lxsoft">{mins(s.minutes)}</span>
