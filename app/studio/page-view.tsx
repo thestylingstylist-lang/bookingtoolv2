@@ -177,9 +177,10 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
               {list.slice(0, 12).map((v, i) => (
                 <details key={v.id} className="ds-acc-i" open={i === 0}>
                   <summary><span className="ds-svc-n">{v.name}</span><span className="ds-svc-p">{v.price}</span><span className="ds-acc-x" aria-hidden /></summary>
-                  <div className="ds-acc-b">
-                    <p className="ds-mute">{[v.time, v.desc].filter(Boolean).join(" · ")}</p>
-                    <a className="ds-btn" href={to(v)} onClick={stop}>Book this</a>
+                  <div className={"ds-acc-b" + (v.photo ? " has-ph" : "")}>
+                    <p className="ds-stk-m">{v.time} · {v.price}</p>
+                    {v.photo ? <div className="ds-stk-ph"><img src={v.photo} alt="" loading="lazy" /></div> : <span />}
+                    <div className="ds-stk-r">{v.desc && <p>{v.desc}</p>}<a className="ds-btn" href={to(v)} onClick={stop}>Book this</a></div>
                   </div>
                 </details>
               ))}
@@ -213,12 +214,22 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
 function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "h2" | "p" | "span" | "blockquote"; cls: string; edit?: Edit }) {
   const v = s.f[k] ?? ""
   const ink = s.f[`${k}_ink`]
-  const style = ink ? { color: ink } : undefined
+  const [dx, dy] = (s.f[`${k}_xy`] ?? "0,0").split(",").map(Number)
+  const style = ink || dx || dy ? { ...(ink ? { color: ink } : {}), ...(dx || dy ? { transform: `translate(${dx}cqw, ${dy}cqw)` } : {}) } : undefined
+  const start = useRef<{ x: number; y: number; dx: number; dy: number; w: number } | null>(null)
   if (!edit) return v ? <Tag className={cls || undefined} style={style}>{v}</Tag> : null
+  // Grab the little handle beside the words to move them around the section. Double-click it to put them back.
+  const grip = (
+    <span className="ds-move" contentEditable={false} title="Drag to move these words · double-click to put them back"
+      onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); const w = ((e.currentTarget as HTMLElement).closest(".ds-wrap") as HTMLElement).offsetWidth; start.current = { x: e.clientX, y: e.clientY, dx, dy, w }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId) }}
+      onPointerMove={(e) => { const st = start.current; if (!st) return; const nx = Math.max(-90, Math.min(90, st.dx + ((e.clientX - st.x) / st.w) * 100)); const ny = Math.max(-200, Math.min(200, st.dy + ((e.clientY - st.y) / st.w) * 100)); (e.currentTarget.parentElement as HTMLElement).style.transform = `translate(${nx}cqw, ${ny}cqw)`; (e.currentTarget as HTMLElement).dataset.xy = `${nx.toFixed(1)},${ny.toFixed(1)}` }}
+      onPointerUp={(e) => { const xy = (e.currentTarget as HTMLElement).dataset.xy; start.current = null; if (xy) edit.set(s.id, `${k}_xy`, xy) }}
+      onDoubleClick={(e) => { e.stopPropagation(); edit.set(s.id, `${k}_xy`, "") }}>⠿</span>
+  )
   return (
     <Tag
-      key={`${s.id}-${k}-${v}`}
-      className={`${cls} ds-edit`}
+      key={`${s.id}-${k}-${v}-${s.f[`${k}_xy`] ?? ""}`}
+      className={`${cls} ds-edit ds-movable`}
       style={style}
       title="Right-click (or press and hold) to change its colour"
       onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); edit.ink(s.id, k, e.clientX, e.clientY) }}
@@ -229,7 +240,7 @@ function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "
       onBlur={(e) => { const nv = (e.currentTarget as HTMLElement).innerText.replace(/\n{3,}/g, "\n\n").trim(); if (nv !== v) edit.set(s.id, k, nv) }}
       onKeyDown={(e) => { if (e.key === "Enter" && Tag !== "p" && Tag !== "blockquote") { e.preventDefault(); (e.currentTarget as HTMLElement).blur() } }}
     >
-      {v}
+      {grip}{v}
     </Tag>
   )
 }
@@ -384,16 +395,18 @@ const CSS = `
 .ds-stk-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ds-stk-r p{margin:0 0 22px;font-size:clamp(15px,1.15cqw,18px);line-height:1.6}
 .ds-services.v-stack>.ds-btn-wrap{margin-top:30px}
-@container ds (max-width:699px){.ds-stk-i,.ds-stk-i:has(.ds-stk-ph){grid-template-columns:1fr;gap:18px;min-height:56vh}.ds-stk-ph{aspect-ratio:4/3}.ds-services.v-stack .ds-row{flex-wrap:wrap;gap:4px 12px}}
+@container ds (max-width:699px){.ds-acc-b{grid-template-columns:1fr;min-height:0;gap:18px}.ds-acc-b>span:empty{display:none}.ds-stk-i,.ds-stk-i:has(.ds-stk-ph){grid-template-columns:1fr;gap:18px;min-height:56vh}.ds-stk-ph{aspect-ratio:4/3}.ds-services.v-stack .ds-row{flex-wrap:wrap;gap:4px 12px}}
+.ds-services.v-accordion .ds-row{position:sticky;top:calc(var(--ds-stick,0px) + 84px);z-index:6;background:var(--bg);padding:20px 0 18px;margin:0}
 .ds-acc{border-top:1px solid var(--line)}
 .ds-acc-i{border-bottom:1px solid var(--line)}
-.ds-acc-i summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:24px;align-items:center;padding:clamp(22px,2.4cqw,34px) 0;cursor:pointer}
+.ds-acc-i summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:24px;align-items:center;padding:clamp(30px,3.4cqw,52px) 0;cursor:pointer}
 .ds-acc-i summary::-webkit-details-marker{display:none}
 .ds-acc-i .ds-svc-n{font-size:clamp(24px,2.6cqw,40px)}
 .ds-acc-x{position:relative;width:18px;height:18px}.ds-acc-x::before,.ds-acc-x::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid currentColor;transition:transform .35s}.ds-acc-x::after{transform:rotate(90deg)}
 .ds-acc-i[open] .ds-acc-x::after{transform:rotate(0)}
-.ds-acc-b{padding:0 0 clamp(24px,2.6cqw,36px);max-width:640px;animation:ds-open .45s ease}
-.ds-acc-b .ds-btn{margin-top:18px}
+.ds-acc-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(240px,30%);gap:clamp(24px,4cqw,64px);align-items:start;min-height:min(46vh,460px);padding:0 0 clamp(48px,5cqw,90px);animation:ds-open .45s ease}
+.ds-acc-b .ds-stk-m{margin-top:0}
+.ds-acc-b .ds-btn{margin-top:4px}
 @keyframes ds-open{from{opacity:0;transform:translateY(-6px)}}
 .ds-words.center{text-align:center;margin:0 auto}.ds-words.center .ds-body{margin-left:auto;margin-right:auto}
 .ds-split.flip>:first-child{order:2}
@@ -452,6 +465,10 @@ const CSS = `
 .ds-ph-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.92);color:#22201D;border:0;border-radius:999px;padding:11px 20px;font:500 12px Jost,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer;z-index:2}
 .ds-hidden{opacity:.35}
 .ds-tabs{display:none}
+.ds-movable{position:relative}
+.ds-move{position:absolute;left:-26px;top:.15em;width:20px;height:20px;display:grid;place-items:center;font:400 14px/1 system-ui;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:6px;cursor:grab;opacity:0;transition:opacity .2s;user-select:none;touch-action:none;text-shadow:none;letter-spacing:0;text-transform:none}
+.ds-movable:hover>.ds-move,.ds-movable:focus>.ds-move{opacity:1}
+.ds-move:active{cursor:grabbing}
 .ds-gallery{padding:clamp(40px,5cqw,90px) 0}
 .ds-gal-h{padding:0 clamp(24px,5cqw,72px);margin-bottom:28px}
 .ds-gal-rail{position:relative}
