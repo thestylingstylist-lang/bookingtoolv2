@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import { menuOf, googleFontsUrl, BTN_R, IMG_R, type Studio, type Section } from "@/lib/studio"
 
 export type StudioProduct = { id: string; title: string; image: string | null; price: string }
-export type StudioService = { id: string; name: string; category: string; time: string; price: string }
+export type StudioService = { id: string; name: string; category: string; time: string; price: string; desc?: string | null }
 type Edit = { set: (id: string, key: string, value: string) => void; photo: (id: string, key: string) => void; menu: (at: DOMRect) => void; link: (id: string, at: DOMRect) => void; colours: (id: string, x: number, y: number) => void; size: (id: string, h: number | undefined) => void; foot: (at: DOMRect) => void; ink: (id: string, key: string, x: number, y: number) => void; phone?: boolean }
 type Props = { studio: Studio; slug: string; name: string; logo: string | null; products: StudioProduct[]; services?: StudioService[]; parts?: string[]; edit?: Edit }
 
@@ -85,6 +85,26 @@ export default function StudioView({ studio, slug, name, logo, products, service
           </footer>
         )
       })()}
+      {(() => {
+        // On phones the menu becomes a bar at the bottom, like an app: the main places one tap away,
+        // and "More" for everything else.
+        const items = [{ k: "home", l: "Home", h: `/store/${slug}` }, ...(parts.includes("booking") ? [{ k: "book", l: "Book", h: href.book }] : []), ...(parts.includes("shop") ? [{ k: "shop", l: "Shop", h: href.shop }] : []), ...(parts.includes("community") ? [{ k: "members", l: "Members", h: href.members }] : [])]
+        const f = studio.foot ?? {}
+        const more = [...(f.ig ? [{ l: "Instagram", h: `https://instagram.com/${f.ig}` }] : []), ...(f.email ? [{ l: "Email us", h: `mailto:${f.email}` }] : []), ...(f.phone ? [{ l: "Call us", h: `tel:${f.phone.replace(/[^\d+]/g, "")}` }] : []), { l: "Returns and shipping", h: `/store/${slug}/returns` }]
+        const stop = edit ? (e: React.MouseEvent) => e.preventDefault() : undefined
+        return (
+          <nav className="ds-tabs" aria-label="Menu">
+            {items.slice(0, 4).map((it) => <a key={it.k} href={it.h} onClick={stop}><Ico k={it.k} />{it.l}</a>)}
+            <details className="ds-more">
+              <summary><Ico k="more" />More</summary>
+              <div className="ds-more-sheet">
+                {items.slice(4).map((it) => <a key={it.k} href={it.h} onClick={stop}>{it.l}</a>)}
+                {more.map((m) => <a key={m.l} href={m.h} onClick={stop}>{m.l}</a>)}
+              </div>
+            </details>
+          </nav>
+        )
+      })()}
       <style>{CSS}</style>
     </div></div>
   )
@@ -110,17 +130,17 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
         </section>
       )
     case "words":
-      return <section className="ds-words">{t("kicker", "span", "ds-k")}{t("title", "h2")}{t("body", "p", "ds-body")}</section>
+      return <section className={`ds-words${s.f.view === "center" ? " center" : ""}`}>{t("kicker", "span", "ds-k")}{t("title", "h2")}{t("body", "p", "ds-body")}</section>
     case "split":
       return (
-        <section className="ds-split">
+        <section className={`ds-split${s.f.view === "right" ? " flip" : ""}`}>
           {pic("photo", "ds-split-ph")}
           <div>{t("kicker", "span", "ds-k")}{t("title", "h2")}{t("body", "p", "ds-body")}{btn("button")}</div>
         </section>
       )
     case "products":
       return (
-        <section className="ds-products">
+        <section className={`ds-products${s.f.view === "wide" ? " wide" : ""}`}>
           <div className="ds-row">{t("kicker", "span", "ds-k")}{t("title", "h2")}</div>
           <div className="ds-grid">
             {(products.length ? products.slice(0, 4) : [1, 2, 3, 4].map((n) => ({ id: `p${n}`, title: "Your product", image: null, price: "$0.00" }))).map((p) => (
@@ -134,19 +154,36 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
         </section>
       )
     case "services": {
-      const list = services.length ? services : [1, 2, 3].map((n) => ({ id: `s${n}`, name: "Your service", category: "Services", time: "1h", price: "$0" }))
+      const list = services.length ? services : [1, 2, 3].map((n) => ({ id: `s${n}`, name: "Your service", category: "Services", time: "1h", price: "$0", desc: null as string | null }))
+      const view = s.f.view ?? "list"
+      const to = (v: StudioService) => (services.length ? `${book}/${v.id}` : book)
+      const stop = edit ? (e: React.MouseEvent) => e.preventDefault() : undefined
       return (
-        <section className="ds-services">
-          <div className="ds-row">{t("kicker", "span", "ds-k")}{t("title", "h2")}</div>
-          <div className="ds-svc-list">
-            {list.slice(0, 8).map((v) => (
-              <a key={v.id} className="ds-svc" href={services.length ? `${book}/${v.id}` : book} onClick={edit ? (e) => e.preventDefault() : undefined}>
-                <span className="ds-svc-n">{v.name}<small>{v.time}</small></span>
-                <span className="ds-svc-p">{v.price}</span>
-                <span className="ds-svc-b">Book</span>
-              </a>
-            ))}
-          </div>
+        <section className={`ds-services v-${view}`}>
+          <div className="ds-row">{t("kicker", "span", "ds-k")}{t("title", "h2")}{view === "split" && t("body", "p", "ds-body")}</div>
+          {view === "accordion" ? (
+            <div className="ds-acc">
+              {list.slice(0, 12).map((v, i) => (
+                <details key={v.id} className="ds-acc-i" open={i === 0}>
+                  <summary><span className="ds-svc-n">{v.name}</span><span className="ds-svc-p">{v.price}</span><span className="ds-acc-x" aria-hidden /></summary>
+                  <div className="ds-acc-b">
+                    <p className="ds-mute">{[v.time, v.desc].filter(Boolean).join(" · ")}</p>
+                    <a className="ds-btn" href={to(v)} onClick={stop}>Book this</a>
+                  </div>
+                </details>
+              ))}
+            </div>
+          ) : (
+            <div className="ds-svc-list">
+              {list.slice(0, 12).map((v) => (
+                <a key={v.id} className="ds-svc" href={to(v)} onClick={stop}>
+                  <span className="ds-svc-n">{v.name}<small>{v.time}{view === "split" && v.desc ? ` · ${v.desc}` : ""}</small></span>
+                  <span className="ds-svc-p">{v.price}</span>
+                  <span className="ds-svc-b">Book</span>
+                </a>
+              ))}
+            </div>
+          )}
           {btn("button")}
           {edit && <p className="ds-note">Your services show here by themselves, from Booking › Services. Each one books straight in.</p>}
         </section>
@@ -185,6 +222,17 @@ function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "
 }
 
 // Their photos, shown as they are. In the editor, tap to change.
+function Ico({ k }: { k: string }) {
+  const p: Record<string, React.ReactNode> = {
+    home: <path d="M3 10.5 12 3l9 7.5M5 9v11h14V9" />,
+    book: <><rect x="3.5" y="5" width="17" height="15" rx="1" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /></>,
+    shop: <><path d="M5 8h14l-1 12H6L5 8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></>,
+    members: <><circle cx="9" cy="9" r="3" /><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5" /><circle cx="17" cy="8" r="2.3" /><path d="M16 13.6c2.4 0 4 1.3 4.6 3.9" /></>,
+    more: <path d="M4 7h16M4 12h16M4 17h16" />,
+  }
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden>{p[k]}</svg>
+}
+
 // Drag the line at the bottom of a section to make it taller or shorter. Double-click to go back to its own size.
 function Resize({ id, has, size }: { id: string; has: boolean; size: Edit["size"] }) {
   const start = useRef<{ y: number; h: number; w: number } | null>(null)
@@ -275,6 +323,23 @@ const CSS = `
 .ds-btn-wrap{display:inline-flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
 .ds-link{margin-top:34px;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);background:transparent;color:var(--ink);border-radius:999px;padding:8px 12px;font:400 11px var(--body);letter-spacing:.08em;cursor:pointer}
 .ds-services{padding:var(--pad) clamp(24px,5cqw,72px)}
+.ds-services.v-split{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(32px,6cqw,110px);align-items:start}
+.ds-services.v-split .ds-row{display:block;position:sticky;top:110px}
+.ds-services.v-split>.ds-btn-wrap{grid-column:2}
+.ds-acc{border-top:1px solid var(--line)}
+.ds-acc-i{border-bottom:1px solid var(--line)}
+.ds-acc-i summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:24px;align-items:center;padding:clamp(22px,2.4cqw,34px) 0;cursor:pointer}
+.ds-acc-i summary::-webkit-details-marker{display:none}
+.ds-acc-i .ds-svc-n{font-size:clamp(24px,2.6cqw,40px)}
+.ds-acc-x{position:relative;width:18px;height:18px}.ds-acc-x::before,.ds-acc-x::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid currentColor;transition:transform .35s}.ds-acc-x::after{transform:rotate(90deg)}
+.ds-acc-i[open] .ds-acc-x::after{transform:rotate(0)}
+.ds-acc-b{padding:0 0 clamp(24px,2.6cqw,36px);max-width:640px;animation:ds-open .45s ease}
+.ds-acc-b .ds-btn{margin-top:18px}
+@keyframes ds-open{from{opacity:0;transform:translateY(-6px)}}
+.ds-words.center{text-align:center;margin:0 auto}.ds-words.center .ds-body{margin-left:auto;margin-right:auto}
+.ds-split.flip>:first-child{order:2}
+.ds-products.wide .ds-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@container ds (max-width:699px){.ds-services.v-split{grid-template-columns:1fr}.ds-services.v-split .ds-row{position:static}.ds-services.v-split>.ds-btn-wrap{grid-column:1}}
 .ds-svc-list{border-top:1px solid var(--ink)}
 .ds-svc{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:24px;align-items:center;padding:22px 0;border-bottom:1px solid var(--line)}
 .ds-svc-n{font:400 clamp(20px,1.8cqw,26px)/1.2 var(--head)}.ds-svc-n small{display:block;font:400 12.5px var(--body);color:var(--mute);margin-top:4px}
@@ -327,6 +392,15 @@ const CSS = `
 .ds.editing .ds-edit[data-empty]:not(:focus)::before{content:attr(data-placeholder);color:var(--mute);opacity:.7}
 .ds-ph-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.92);color:#22201D;border:0;border-radius:999px;padding:11px 20px;font:500 12px Jost,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer;z-index:2}
 .ds-hidden{opacity:.35}
+.ds-tabs{display:none}
+@container ds (max-width:699px){
+  .ds-top nav{display:none}
+  .ds-tabs{display:flex;position:sticky;bottom:0;z-index:20;justify-content:space-around;align-items:stretch;padding:8px 6px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--m-bg,var(--bg)) 82%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent);color:var(--m-ink,var(--ink))}
+  .ds-tabs>a,.ds-more>summary{flex:1;display:grid;justify-items:center;gap:3px;font:400 10.5px var(--body);letter-spacing:.06em;padding:4px 0;list-style:none;cursor:pointer}
+  .ds-more{flex:1;display:flex}.ds-more>summary::-webkit-details-marker{display:none}
+  .ds-more-sheet{position:absolute;left:10px;right:10px;bottom:calc(100% + 8px);display:grid;background:var(--bg);color:var(--ink);border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.18);padding:6px 18px}
+  .ds-more-sheet a{padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}.ds-more-sheet a:last-child{border-bottom:0}
+}
 .ds .ds-btn{border-radius:var(--btn-r,0)}
 .ds-split-ph,.ds-card-ph,.ds-ph-frame{border-radius:var(--img-r,0);overflow:hidden}
 .ds [data-section]{position:relative;display:flex;flex-direction:column}
