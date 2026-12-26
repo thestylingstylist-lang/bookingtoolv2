@@ -15,13 +15,13 @@ export default async function PdfTemplatePage({ params }: { params: Promise<{ id
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
   const [{ data: agentData }, { data: t }] = await Promise.all([
     supabase.from("agents").select(AGENT_SELECT).eq("id", user.id).maybeSingle(),
     supabase.from("pdf_templates").select("id, title, file_path, fields, kind").eq("id", id).maybeSingle(),
   ])
   const agent = agentData as AgentRow | null
-  if (!agent) redirect("/login")
+  if (!agent) redirect("/agents")
   if (!t) notFound()
   const { data: signed } = await createAdminClient().storage.from("client-docs").createSignedUrl(t.file_path as string, 60 * 60)
 

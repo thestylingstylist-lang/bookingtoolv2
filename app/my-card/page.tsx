@@ -13,10 +13,10 @@ export default async function MyCardPage({ searchParams }: { searchParams: Promi
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
   const { data } = await supabase.from("agents").select(AGENT_SELECT).eq("id", user.id).maybeSingle()
   const agent = data as AgentRow | null
-  if (!agent) redirect("/login")
+  if (!agent) redirect("/agents")
   const first = (agent.full_name || "").split(" ")[0]
 
   return (

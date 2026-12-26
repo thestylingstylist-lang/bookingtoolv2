@@ -17,7 +17,7 @@ async function guard(storeId?: string) {
   if (await isAdmin()) return
   const owner = ownerFromCookie((await cookies()).get(OWNER_COOKIE)?.value)
   if (storeId && owner?.st === storeId) return
-  redirect(storeId ? "/shop/login" : "/login")
+  redirect(storeId ? "/shop/login" : "/team")
 }
 function refresh(id: string) {
   revalidatePath(`/admin/stores/${id}`)

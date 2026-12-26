@@ -93,11 +93,11 @@ export default async function CalendarPage({
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const { data: agentData } = await supabase.from("agents").select(AGENT_SELECT).eq("id", user.id).maybeSingle()
   const agent = agentData as AgentRow | null
-  if (!agent) redirect("/login")
+  if (!agent) redirect("/agents")
 
   const tz = agent.timezone || "America/New_York"
   const now = new Date()

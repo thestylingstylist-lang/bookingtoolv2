@@ -21,7 +21,7 @@ export default async function EditTemplatePage({
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const { data: agentData } = await supabase
     .from("agents")
@@ -29,7 +29,7 @@ export default async function EditTemplatePage({
     .eq("id", user.id)
     .maybeSingle()
   const agent = agentData as AgentRow | null
-  if (!agent) redirect("/login")
+  if (!agent) redirect("/agents")
 
   const { data: tpl } = await supabase
     .from("document_templates")

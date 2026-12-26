@@ -13,10 +13,10 @@ export default async function BillingPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
   const { data } = await supabase.from("agents").select(AGENT_SELECT).eq("id", user.id).maybeSingle()
   const agent = data as AgentRow | null
-  if (!agent) redirect("/login")
+  if (!agent) redirect("/agents")
 
   const paid = PAID_STATUSES.includes(agent.subscription_status ?? "")
   const ended = !!agent.trial_ends_at && new Date(agent.trial_ends_at).getTime() <= Date.now()

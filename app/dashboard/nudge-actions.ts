@@ -15,7 +15,7 @@ export async function sendNudge(formData: FormData): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const stepId = String(formData.get("stepId") ?? "")
   const body = String(formData.get("body") ?? "").trim()
@@ -58,7 +58,7 @@ export async function skipNudge(formData: FormData): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
   const stepId = String(formData.get("stepId") ?? "")
   if (stepId) await supabase.from("steps").update({ nudged_at: new Date().toISOString() }).eq("id", stepId)
   revalidatePath("/dashboard")

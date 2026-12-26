@@ -53,6 +53,6 @@ export async function claimCard(_prev: ClaimState | null, formData: FormData): P
 
   const supabase = await createClient()
   const { error: signInErr } = await supabase.auth.signInWithPassword({ email, password })
-  if (signInErr) redirect("/login")
+  if (signInErr) redirect("/agents")
   redirect("/my-card?new=1")
 }

@@ -24,7 +24,7 @@ export default async function TemplatesPage({
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const { data: agentData } = await supabase
     .from("agents")
@@ -32,7 +32,7 @@ export default async function TemplatesPage({
     .eq("id", user.id)
     .maybeSingle()
   const agent = agentData as AgentRow | null
-  if (!agent) redirect("/login")
+  if (!agent) redirect("/agents")
   const assistantName = await loadAssistantName(supabase, user.id)
 
   const { data } = await supabase

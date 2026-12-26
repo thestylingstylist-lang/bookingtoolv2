@@ -12,7 +12,7 @@ export default function ClaimForm() {
       <input name="password" type="password" placeholder="Create a password" autoComplete="new-password" minLength={8} required />
       {state?.error && <p className="err">{state.error}</p>}
       <button type="submit" disabled={pending}>{pending ? "Making your card…" : "Claim my card"}</button>
-      <p className="fine">Free. No credit card, and no trial clock. Already have an account? <a href="/login">Sign in</a></p>
+      <p className="fine">Free. No credit card, and no trial clock. Already have an account? <a href="/agents">Sign in</a></p>
     </form>
   )
 }

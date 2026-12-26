@@ -17,7 +17,7 @@ export async function signIn(
 
   const team = formData.get("team") === "1"
   if (team && !isAdminEmail(email)) {
-    return { error: "This login is for the Marvberry team. Real estate agents log in at marvberry.com/login." }
+    return { error: "This login is for the Marvberry team. Real estate agents log in at marvberry.com/agents." }
   }
 
   const supabase = await createClient()
@@ -37,5 +37,5 @@ export async function signIn(
 export async function signOut() {
   const supabase = await createClient()
   await supabase.auth.signOut()
-  redirect("/login")
+  redirect("/agents")
 }

@@ -10,7 +10,7 @@ export async function createTemplate(formData: FormData): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const title = String(formData.get("title") ?? "").trim() || "Untitled template"
   const body = String(formData.get("body") ?? "")
@@ -35,7 +35,7 @@ export async function updateTemplate(formData: FormData): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const id = String(formData.get("id") ?? "")
   const title = String(formData.get("title") ?? "").trim() || "Untitled template"
@@ -61,7 +61,7 @@ export async function deleteTemplate(id: string): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
   await supabase.from("document_templates").delete().eq("id", id).eq("agent_id", user.id)
   revalidatePath("/templates")
   redirect("/templates")

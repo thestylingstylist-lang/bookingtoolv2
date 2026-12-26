@@ -63,7 +63,7 @@ export async function sendMessage(formData: FormData): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const clientId = String(formData.get("clientId") ?? "")
   const body = String(formData.get("body") ?? "").trim()
@@ -85,7 +85,7 @@ export async function sendDocument(formData: FormData): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const clientId = String(formData.get("clientId") ?? "")
   const templateId = String(formData.get("templateId") ?? "")
@@ -164,7 +164,7 @@ export async function resendDocument(formData: FormData): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const docId = String(formData.get("documentId") ?? "")
   const clientId = String(formData.get("clientId") ?? "")

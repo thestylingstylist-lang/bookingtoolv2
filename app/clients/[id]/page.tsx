@@ -118,7 +118,7 @@ export default async function ClientJacket({
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const { data: agentData } = await supabase
     .from("agents")
@@ -126,7 +126,7 @@ export default async function ClientJacket({
     .eq("id", user.id)
     .maybeSingle()
   const agent = agentData as AgentRow | null
-  if (!agent) redirect("/login")
+  if (!agent) redirect("/agents")
   const { data: named } = await supabase.from("agents").select("assistant_name").eq("id", user.id).maybeSingle()
   const assistantName = assistantDisplayName(named?.assistant_name)
 

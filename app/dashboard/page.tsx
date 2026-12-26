@@ -60,7 +60,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
   // The team account gets the admin space, not an agent dashboard.
   if (isAdminEmail(user.email)) redirect("/admin")
 
@@ -70,7 +70,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     .eq("id", user.id)
     .maybeSingle()
   const agent = agentData as AgentRow | null
-  if (!agent) redirect("/login")
+  if (!agent) redirect("/agents")
   const { data: named } = await supabase.from("agents").select("assistant_name").eq("id", user.id).maybeSingle()
   const assistantName = assistantDisplayName(named?.assistant_name)
 

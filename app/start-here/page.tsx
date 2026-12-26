@@ -12,7 +12,7 @@ export default async function StartHerePage() {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const { data } = await supabase
     .from("agents")
@@ -20,7 +20,7 @@ export default async function StartHerePage() {
     .eq("id", user.id)
     .maybeSingle()
   const agent = data as AgentRow | null
-  if (!agent) redirect("/login")
+  if (!agent) redirect("/agents")
 
   const { count } = await supabase
     .from("bookings")

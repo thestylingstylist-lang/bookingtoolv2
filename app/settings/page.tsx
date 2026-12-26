@@ -27,7 +27,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
 
   const { data } = await supabase
     .from("agents")
@@ -36,7 +36,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     .maybeSingle()
 
   const agent = data as AgentRow | null
-  if (!agent) redirect("/login")
+  if (!agent) redirect("/agents")
   const assistantName = await loadAssistantName(supabase, user.id)
 
   // Agreement defaults live in their own columns; if they're not there yet,

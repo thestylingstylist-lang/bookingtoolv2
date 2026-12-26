@@ -10,13 +10,13 @@ async function currentAgent() {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/agents")
   const { data } = await createAdminClient()
     .from("agents")
     .select("id, full_name, business_name, stripe_customer_id")
     .eq("id", user.id)
     .maybeSingle()
-  if (!data) redirect("/login")
+  if (!data) redirect("/agents")
   return { agent: data, email: user.email ?? "" }
 }
 
