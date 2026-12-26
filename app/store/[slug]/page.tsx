@@ -11,7 +11,7 @@ import "@fontsource/jost/400.css"
 import "@fontsource/jost/500.css"
 import "@fontsource/courier-prime/400.css"
 import { cookies } from "next/headers"
-import { storeBySlug, storeProducts, usd, readToken, memberCookie, BILLING, billingOf } from "@/lib/store"
+import { storeBySlug, storeProducts, usd, readToken, memberCookie, BILLING, billingOf, storeParts } from "@/lib/store"
 import { StoreFront, type Item } from "./store-ui"
 import { STORE_CSS } from "../styles"
 import "@fontsource/jost/300.css"
@@ -23,15 +23,16 @@ export const dynamic = "force-dynamic"
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const store = await storeBySlug((await params).slug)
   const title = store?.name ?? "Store"
-  const description = (store?.intro || store?.hero_subtitle || store?.membership_intro || `Shop ${title}.`).slice(0, 160)
+  const description = (store?.intro || store?.hero_subtitle || store?.membership_intro || (store && !storeParts(store.page).includes("shop") ? (storeParts(store.page).includes("booking") ? `Book with ${title}.` : `Join ${title}.`) : `Shop ${title}.`)).slice(0, 160)
   const pic = store?.banner_url || store?.hero_front_url || store?.logo_url
-  // Her store's own name, words and photo when the link is shared, not Marvberry's.
+  // Her store's own name, words and photo when the link is shared, with a quiet "on Marvberry" after her name.
+  const share = `${title} on Marvberry`
   return {
     title: { absolute: title },
     description,
     icons: store?.logo_url ? { icon: store.logo_url } : undefined,
-    openGraph: { type: "website", siteName: title, title, description, ...(pic ? { images: [pic] } : {}) },
-    twitter: { card: pic ? "summary_large_image" : "summary", title, description, ...(pic ? { images: [pic] } : {}) },
+    openGraph: { type: "website", siteName: "Marvberry", title: share, description, ...(pic ? { images: [pic] } : {}) },
+    twitter: { card: pic ? "summary_large_image" : "summary", title: share, description, ...(pic ? { images: [pic] } : {}) },
   }
 }
 

@@ -1,7 +1,8 @@
 // Home: her day as one line across the screen. Green marks only what needs her; everything else was handled.
 import { formatInTimeZone } from "date-fns-tz"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { storeSessions, storeMembers, stripeMembers, storeProducts, usd, liveNow, lowAt, stockOf } from "@/lib/store"
+import { storeSessions, storeMembers, stripeMembers, storeProducts, usd, liveNow, lowAt, stockOf, storeParts } from "@/lib/store"
+import { services as bookable } from "@/lib/booking"
 import { goLive, endLive } from "@/app/admin/stores/actions"
 import { recentOrders, abandonedCarts } from "./overview"
 import { ownerStore } from "./owner"
@@ -48,11 +49,18 @@ export default async function Home() {
     const h = Number(formatInTimeZone(d, TZ, "H")) + Number(formatInTimeZone(d, TZ, "m")) / 60
     return Math.min(96, Math.max(0, ((h - startH) / (endH - startH)) * 100))
   }
+  // Her setup steps follow what her account has: a booking-only owner never sees shop or community steps.
+  const parts = storeParts(store.page)
+  const svcCount = parts.includes("booking") ? (await bookable(store.id)).length : 0
   const steps = [
-    { done: products.some((p) => p.active), label: "Add your first product", href: "/shop/manage/products" },
+    ...(parts.includes("booking") ? [{ done: svcCount > 0, label: "Add your first service", href: "/shop/manage/services" }] : []),
+    ...(parts.includes("shop") ? [{ done: products.some((p) => p.active), label: "Add your first product", href: "/shop/manage/products" }] : []),
     { done: !!store.stripe_account_id, label: "Connect your payments", href: "/shop/manage/settings" },
-    { done: !!store.live_url, label: "Add your Zoom link so you can go live", href: "/shop/manage/settings" },
-    { done: posts > 0, label: "Write a welcome post for new members", href: `/store/${store.slug}/community` },
+    { done: store.page?.template === "studio", label: "Design your page", href: "/shop/manage/page" },
+    ...(parts.includes("community") ? [
+      { done: !!store.live_url, label: "Add your Zoom link so you can go live", href: "/shop/manage/settings" },
+      { done: posts > 0, label: "Write a welcome post for new members", href: `/store/${store.slug}/community` },
+    ] : []),
   ]
   const low = products.filter((p) => p.active && stockOf(p) != null && stockOf(p)! <= lowAt(p))
   const needCount = needs.length + low.length
