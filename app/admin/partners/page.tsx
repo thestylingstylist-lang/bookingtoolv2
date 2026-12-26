@@ -16,7 +16,7 @@ type Partner = {
 // Partner program: applications to review, each partner's numbers, and who to pay this month.
 export default async function AdminPartners() {
   const { data: { user } } = await (await createClient()).auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/team")
   if (!isAdminEmail(user.email)) redirect("/dashboard")
 
   const admin = createAdminClient()

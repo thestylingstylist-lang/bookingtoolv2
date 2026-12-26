@@ -7,6 +7,6 @@ export const dynamic = "force-dynamic"
 
 export default async function StoreAdmin({ params }: { params: Promise<{ id: string }> }) {
   const { data: { user } } = await (await createClient()).auth.getUser()
-  if (!user || !isAdminEmail(user.email)) redirect("/login")
+  if (!user || !isAdminEmail(user.email)) redirect("/team")
   return <StoreEditor id={(await params).id} />
 }

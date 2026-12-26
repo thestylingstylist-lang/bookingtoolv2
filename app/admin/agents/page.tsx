@@ -26,7 +26,7 @@ export default async function AdminAgentsPage({
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect("/login")
+  if (!user) redirect("/team")
   if (!isAdminEmail(user.email)) redirect("/dashboard")
 
   const admin = createAdminClient()
