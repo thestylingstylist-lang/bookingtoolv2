@@ -47,7 +47,7 @@ export default async function Services({ searchParams }: { searchParams: Promise
         <input name="category" list="cats" defaultValue={s?.category ?? cat ?? "Hair"} className={field} />
         <datalist id="cats">{[...new Set([...cats, ...CATEGORIES])].map((c) => <option key={c} value={c} />)}</datalist>
       </label>
-      <label className={lab + " sm:col-span-4"}>What's included<textarea name="description" rows={2} defaultValue={s?.description ?? ""} placeholder="Consultation, wash, cut and blowout." className={field} /></label>
+      <label className={lab + " sm:col-span-4"}>Service description<textarea name="description" rows={2} defaultValue={s?.description ?? ""} placeholder="Consultation, wash, cut and blowout." className={field} /></label>
       <div className={lab}>How long
         <div className="flex gap-2">
           <select name="hours" defaultValue={String(Math.floor((s?.minutes ?? 60) / 60))} className={field}>{Array.from({ length: 9 }, (_, i) => <option key={i} value={i}>{i} h</option>)}</select>
