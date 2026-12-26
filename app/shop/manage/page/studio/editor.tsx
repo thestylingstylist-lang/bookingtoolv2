@@ -27,14 +27,14 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
   const frame = useRef<HTMLDivElement>(null)
   const [bars, setBars] = useState<{ id: string; top: number }[]>([])
   // The small floating bar that opens beside what she clicks: the menu's colours, or where a button goes.
-  const [pop, setPop] = useState<{ kind: "menu" | "link" | "add" | "colour" | "motion" | "foot"; id?: string; top: number; left: number } | null>(null)
+  const [pop, setPop] = useState<{ kind: "menu" | "link" | "add" | "colour" | "motion" | "foot" | "ink"; id?: string; key?: string; top: number; left: number } | null>(null)
   const head = useRef<HTMLDivElement>(null)
   const [stick, setStick] = useState(0)
   useEffect(() => { const h = () => setStick(head.current?.offsetHeight ?? 0); h(); addEventListener("resize", h); return () => removeEventListener("resize", h) }, [])
   useEffect(() => { const close = (e: KeyboardEvent) => e.key === "Escape" && setPop(null); addEventListener("keydown", close); return () => removeEventListener("keydown", close) }, [])
-  const place = (kind: "menu" | "link" | "add" | "colour" | "motion" | "foot", at: DOMRect, id?: string) => {
+  const place = (kind: "menu" | "link" | "add" | "colour" | "motion" | "foot" | "ink", at: DOMRect, id?: string, key?: string) => {
     const box = frame.current!.getBoundingClientRect()
-    setPop({ kind, id, top: at.bottom - box.top + 10, left: Math.max(10, Math.min(at.left - box.left, box.width - 330)) })
+    setPop({ kind, id, key, top: at.bottom - box.top + 10, left: Math.max(10, Math.min(at.left - box.left, box.width - 330)) })
   }
   const menu = menuOf(studio)
   const sec = (id?: string) => studio.sections.find((x) => x.id === id)
@@ -184,14 +184,23 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
           <button type="button" className="sd-x" onClick={() => setFonts(false)}>Done</button>
         </div>
       )}
-      <p className="sd-help">Click any words to change them. Tap a photo to swap it. Click the menu, or Colour on any section, to change colours. Use the bar beside each part to move, hide or remove it.</p>
+      <p className="sd-help">Click any words to change them; right-click them for their own colour. Tap a photo to swap it. Click the menu, or Colour on any section, to change colours. Use the bar beside each part to move, hide or remove it.</p>
 
       <div className={`sd-page${phone ? " phone" : ""}`} ref={frame} style={{ ["--ds-stick" as string]: `${stick}px` }} onClick={() => setPop(null)}>
-        <StudioView studio={studio} slug={slug} name={name} logo={logo} products={products} services={services} parts={parts} edit={{ set, photo: (id, key) => { want.current = { id, key }; file.current?.click() }, menu: (at) => place("menu", at), link: (id, at) => place("link", at, id), colours: (id, x, y) => place("colour", new DOMRect(x, y, 0, 0), id), foot: (at) => place("foot", new DOMRect(at.left + 20, at.top - 300, 0, 0)), size: (id, h) => change({ ...studio, sections: studio.sections.map((x) => (x.id === id ? { ...x, h } : x)) }), phone }} />
+        <StudioView studio={studio} slug={slug} name={name} logo={logo} products={products} services={services} parts={parts} edit={{ set, photo: (id, key) => { want.current = { id, key }; file.current?.click() }, menu: (at) => place("menu", at), link: (id, at) => place("link", at, id), colours: (id, x, y) => place("colour", new DOMRect(x, y, 0, 0), id), ink: (id, key, x, y) => place("ink", new DOMRect(x, y, 0, 0), id, key), foot: (at) => place("foot", new DOMRect(at.left + 20, at.top - 300, 0, 0)), size: (id, h) => change({ ...studio, sections: studio.sections.map((x) => (x.id === id ? { ...x, h } : x)) }), phone }} />
         {drag && <><div className="sd-drop" style={{ top: dropLine(drag.to) }} /><style>{`body{user-select:none;-webkit-user-select:none;cursor:grabbing}`}</style></>}
         {pop && (
           <div className="sd-pop" style={{ top: pop.top, left: pop.left }} onClick={(e) => e.stopPropagation()}>
-            {pop.kind === "foot" ? (
+            {pop.kind === "ink" ? (() => {
+              const cur = sec(pop.id)?.f[`${pop.key}_ink`]
+              return (
+                <>
+                  <p className="sd-pop-h">These words</p>
+                  <div className="sd-sw">{["#FFFFFF", "#F3EFE8", "#B08F56", "#8E6A58", "#8B867E", "#5D5953", "#22201D", "#141312"].map((v) => <button key={v} type="button" aria-label={v} className={cur?.toLowerCase() === v.toLowerCase() ? "on" : ""} style={{ background: v }} onClick={() => set(pop.id!, `${pop.key}_ink`, v)} />)}<label className="sd-sw-any" title="Any colour"><input type="color" value={cur ?? "#22201D"} onChange={(e) => set(pop.id!, `${pop.key}_ink`, e.target.value)} />+</label></div>
+                  {cur && <button type="button" className="sd-opt" style={{ marginTop: 12 }} onClick={() => { set(pop.id!, `${pop.key}_ink`, ""); setPop(null) }}>Same as the section</button>}
+                </>
+              )
+            })() : pop.kind === "foot" ? (
               <>
                 <p className="sd-pop-h">Footer</p>
                 <label className="sd-fl"><span>A line</span><input defaultValue={foot.line ?? ""} placeholder="Open Tuesday to Saturday, by appointment" onBlur={(e) => setFoot({ line: e.target.value })} /></label>
