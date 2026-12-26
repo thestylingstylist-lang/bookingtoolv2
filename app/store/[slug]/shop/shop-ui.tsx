@@ -25,8 +25,8 @@ export default function ShopUI({ slug, name, logo, items, gift, tax, ready, sign
   const [picked, setPicked] = useState<Record<string, string>>({})
   const optOf = (i: ShopItem) => (i.options?.length ? i.options.find((o) => o.id === picked[i.id]) ?? i.options.find((o) => !o.out) ?? i.options[0] : null)
   const asBag = (i: ShopItem): ShopItem => { const o = optOf(i); return o ? { ...i, id: o.id, title: `${i.title} · ${o.name}`, cents: o.cents, price: o.price, was: null, options: undefined } : i }
-  const buy = (i: ShopItem) => (i.kind === "external" ? (i.external_url ? window.open(i.external_url, "_blank", "noopener") : null) : optOf(i)?.out ? null : bag.add(asBag(i)))
-  const action = (i: ShopItem) => (i.kind === "external" ? "Buy on Amazon" : i.access === "free" ? "Get it free" : i.kind === "membership" ? "Join" : optOf(i)?.out ? "Sold out" : bag.ids.includes(asBag(i).id) ? "In your bag" : "Add to bag")
+  const buy = (i: ShopItem) => (i.kind === "external" ? (i.external_url ? window.open(i.external_url, "_blank", "noopener") : null) : optOf(i)?.out || i.out ? null : bag.add(asBag(i)))
+  const action = (i: ShopItem) => (i.kind === "external" ? "Buy on Amazon" : i.access === "free" ? "Get it free" : i.kind === "membership" ? "Join" : optOf(i)?.out || i.out ? "Sold out" : bag.ids.includes(asBag(i).id) ? "In your bag" : "Add to bag")
   const person = <svg width="21" height="21" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2"><circle cx="11" cy="7" r="4.5" /><path d="M2.5 21c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7" /></svg>
 
   return (

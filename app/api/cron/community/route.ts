@@ -6,6 +6,7 @@ import { formatInTimeZone } from "date-fns-tz"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { stripeMembers, type Store } from "@/lib/store"
 import { sendCommunityEmail } from "@/lib/community-mail"
+import { catchUpStock } from "@/lib/stock"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 60
@@ -17,6 +18,10 @@ export async function GET(request: NextRequest) {
   const db = createAdminClient()
   const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://www.marvberry.com"
   const out = { reminders: 0, miss: 0, ended: 0 }
+
+  // Stock: count yesterday's sales for any buyer who closed the page before coming back.
+  const { data: selling } = await db.from("stores").select("*").not("stripe_account_id", "is", null)
+  for (const st of (selling ?? []) as Store[]) await catchUpStock(st, 2)
   const now = Date.now()
 
   // Events starting in the next 12 to 36 hours.

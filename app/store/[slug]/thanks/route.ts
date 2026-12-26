@@ -5,6 +5,7 @@ import { stripe } from "@/lib/stripe"
 import { sendEmail } from "@/lib/email"
 import { storeBySlug, storeProducts, signToken, memberCookie, storeMember } from "@/lib/store"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { countSale } from "@/lib/stock"
 
 const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!)
 
@@ -20,6 +21,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     const cs = await s.checkout.sessions.retrieve(id, {}, acct)
     const email = cs.customer_details?.email?.toLowerCase()
     if (cs.status !== "complete" || !email) return NextResponse.redirect(new URL(`/store/${slug}`, req.url), 303)
+    // What she shipped comes off her stock, once.
+    await countSale(store, cs).catch((e) => console.error("[stock]", e))
     const members = `${url.origin}/store/${slug}/members`
     // The name they typed at checkout becomes their name in the members' area, unless they've set one already.
     const typed = (cs.customer_details?.name ?? "").trim().slice(0, 80)
