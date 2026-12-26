@@ -1,11 +1,12 @@
 "use client"
 
+import WordsCard, { LOOKS, lookOf } from "@/app/store/[slug]/community/words-card"
 import { useMemo, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { planPost, movePost, swapPosts, flagPost, removePost } from "../actions"
 import { mediaUploadUrl } from "@/app/store/[slug]/community/actions"
 
-export type PlanPost = { id: string; caption: string | null; media: { url: string; type: "image" | "video" }[]; at: string; draft: boolean; hidden: boolean; pinned: boolean; mine: boolean; author: string }
+export type PlanPost = { id: string; caption: string | null; look?: string | null; media: { url: string; type: "image" | "video" }[]; at: string; draft: boolean; hidden: boolean; pinned: boolean; mine: boolean; author: string }
 type Ev = { id: string; title: string; day: string; time: string }
 
 const TZ = "America/New_York"
@@ -46,8 +47,8 @@ export default function Planner({ slug, name, circle, posts, events }: { slug: s
         <div className="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-4">
           {(view === "grid" ? grid : drafts).map((p) => (
             <div key={p.id} draggable={view === "grid"} onDragStart={() => setDrag(p.id)} onDragEnd={() => setDrag(null)} onDragOver={(e) => drag && drag !== p.id && e.preventDefault()} onDrop={() => { if (drag && drag !== p.id) act(() => swapPosts(drag, p.id)); setDrag(null) }} className={"group " + (drag === p.id ? "opacity-40" : "")}>
-              <button onClick={() => setEdit(p)} className={"relative block aspect-[4/5] w-full overflow-hidden rounded-[20px] text-left " + (p.hidden ? "opacity-50 " : "") + (p.media.length ? "bg-[#1F1A14]" : "flex items-center justify-center bg-[#EFE7DD] p-6")}>
-                {p.media[0] ? (p.media[0].type === "video" ? <video src={p.media[0].url} muted className="h-full w-full object-cover" /> : <img src={p.media[0].url} alt="" className="h-full w-full object-cover" />) : <span className="line-clamp-6 text-center font-lux text-[19px] italic leading-snug text-lxink">{p.caption}</span>}
+              <button onClick={() => setEdit(p)} className={"relative block aspect-[4/5] w-full overflow-hidden rounded-[20px] text-left " + (p.hidden ? "opacity-50 " : "") + (p.media.length ? "bg-[#1F1A14]" : "border border-[#E3DFD9] bg-[#FBF9F5]")}>
+                {p.media[0] ? (p.media[0].type === "video" ? <video src={p.media[0].url} muted className="h-full w-full object-cover" /> : <img src={p.media[0].url} alt="" className="h-full w-full object-cover" />) : <span className="absolute inset-0"><WordsCard look={p.look ?? undefined} text={p.caption ?? ""} /></span>}
                 <span className="absolute left-3 top-3 flex gap-1.5">
                   {p.pinned && <em className="rounded-full bg-white px-3 py-1 text-[11px] not-italic text-lxink">Pinned</em>}
                   {!p.draft && +new Date(p.at) > now && <em className="rounded-full bg-[#D6E6EC] px-3 py-1 text-[11px] not-italic text-lxink">Scheduled</em>}
@@ -121,6 +122,7 @@ function Editor({ slug, name, circle, post, close, saved }: { slug: string; name
   const [date, setDate] = useState(post ? dayOf(post.at) : "")
   const [time, setTime] = useState(post ? new Date(post.at).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }) : "09:00")
   const [pinned, setPinned] = useState(post?.pinned ?? false)
+  const [look, setLook] = useState(lookOf(post?.look))
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
   const [slide, setSlide] = useState(0)
@@ -146,6 +148,7 @@ function Editor({ slug, name, circle, post, close, saved }: { slug: string; name
     const f = new FormData()
     if (post) f.set("id", post.id)
     f.set("caption", caption); f.set("media", JSON.stringify(media)); f.set("when", how); f.set("date", date); f.set("time", time)
+    f.set("look", look)
     if (pinned) f.set("pinned", "on")
     const r = await planPost(f)
     setBusy(false)
@@ -183,6 +186,14 @@ function Editor({ slug, name, circle, post, close, saved }: { slug: string; name
                 </div>
               )}
             </div>
+            {!media.length && <div>
+              <span className="text-[11px] uppercase tracking-[.2em] text-[#8a857d]">Look</span>
+              <div className="mt-2 grid grid-cols-5 gap-2.5">{LOOKS.map(([k, l]) => (
+                <button key={k} type="button" onClick={() => setLook(k)} className={"text-left " + (look === k ? "" : "opacity-70 hover:opacity-100")}>
+                  <span className={"block aspect-[4/5] overflow-hidden rounded-[12px] " + (look === k ? "ring-2 ring-lxink ring-offset-2" : "ring-1 ring-[#E3DFD9]")}><WordsCard look={k} text={k === "statement" ? "Look at you.\n\nDoing what you said you would." : "Your words,\nbeautifully"} /></span>
+                  <span className="mt-1.5 block text-[12.5px] text-lxink">{l}</span>
+                </button>))}</div>
+            </div>}
             <label className="flex w-fit cursor-pointer items-center gap-3 text-[14px] text-lxink"><input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} className="peer sr-only" /><span className={"relative inline-block h-6 w-11 rounded-full transition-colors " + (pinned ? "bg-lxink" : "bg-[#CFCBC3]")}><span className={"absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all " + (pinned ? "left-[22px]" : "left-0.5")} /></span>Pin to the top</label>
             {err && <p className="m-0 text-[13px] text-[#9A3B2E]">{err}</p>}
             <div className="flex items-center gap-4"><button disabled={busy} onClick={() => save(when)} className="bg-lxink px-7 py-3.5 text-[13.5px] text-white disabled:opacity-50">{busy ? "One moment…" : label}</button>{when !== "draft" && <button disabled={busy} onClick={() => save("draft")} className="text-[13.5px] text-lxsoft hover:text-lxink">Save as draft</button>}</div>
@@ -206,8 +217,7 @@ function Editor({ slug, name, circle, post, close, saved }: { slug: string; name
                     </>
                   ) : (
                     <>
-                      <p className="m-0 line-clamp-[9] whitespace-pre-line font-lux text-[20px] italic leading-snug text-lxink">{caption || "Your words will appear here."}</p>
-                      <span className="flex items-center gap-2 text-[12.5px] text-lxink"><span className="grid h-6 w-6 place-items-center rounded-full bg-lxink font-lux text-[13px] text-white">{name[0]}</span>{name}</span>
+                      <WordsCard look={look} text={caption || "Your words will appear here."} foot={<span className="flex items-center gap-2 text-[12.5px] text-lxink"><span className="grid h-6 w-6 place-items-center rounded-full bg-lxink font-lux text-[13px] text-white">{name[0]}</span>{name}</span>} />
                     </>
                   )}
                   {pinned && <em className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[11px] not-italic text-lxink">Pinned</em>}

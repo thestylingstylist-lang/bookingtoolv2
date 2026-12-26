@@ -32,7 +32,11 @@ export async function planPost(form: FormData): Promise<{ ok: boolean; error?: s
   const publish_at = when === "schedule" ? await at(S(form, "date"), S(form, "time")) : when === "now" ? new Date().toISOString() : null
   if (when === "schedule" && !publish_at) return { ok: false, error: "Pick a date for it to go out." }
   const row = { store_id: store.id, author_email: (store.owner_email ?? "").toLowerCase(), caption, media, publish_at, draft: when === "draft", pinned: form.get("pinned") === "on" }
-  const { error } = id ? await db().from("store_posts").update(row).eq("id", id).eq("store_id", store.id) : await db().from("store_posts").insert(row)
+  const look = ["editorial", "statement", "ink", "sand", "frame"].includes(S(form, "look")) ? S(form, "look") : "editorial"
+  const put = (r: Record<string, unknown>) => (id ? db().from("store_posts").update(r).eq("id", id).eq("store_id", store.id) : db().from("store_posts").insert(r))
+  let { error } = await put({ ...row, look })
+  // Before the "look" column exists, save the rest.
+  if (error) error = (await put(row)).error
   if (error) { console.error("[plan post]", error); return { ok: false, error: "That didn't save. If this is the first time, the community setup in Supabase may still need running." } }
   done(store.slug)
   return { ok: true }
