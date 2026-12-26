@@ -22,10 +22,11 @@ export const googleFontsUrl = (f?: Fonts) => {
 }
 // The footer: a line, how to reach her, and its own colours if she wants.
 export type Foot = { line?: string; ig?: string; email?: string; phone?: string; bg?: string; ink?: string }
-// Where a button goes: book, shop, members, one service (svc:<id>), or any web address (url:https://...).
+// Where a button goes: book, shop, members, one service (svc:<id>), one group of services (cat:<group>), or any web address (url:https://...).
 export function cleanLink(v: string) {
   if (["book", "shop", "members"].includes(v)) return v
   if (/^svc:[0-9a-f-]{8,40}$/i.test(v)) return v
+  if (/^cat:[^\n<>"]{1,60}$/.test(v)) return v
   if (/^url:https?:\/\/[^\s"<>]{3,500}$/i.test(v)) return v
   return ""
 }
@@ -104,6 +105,7 @@ export function cleanStudio(raw: unknown, name: string): Studio {
       // Where the photo sits in its frame, on a computer and on a phone, kept apart.
       for (const p of [`${k}_pos`, `${k}_mpos`]) if (/^photo\d?$/.test(k) && typeof x.f?.[p] === "string" && /^\d{1,3}% \d{1,3}%$/.test(x.f[p])) f[p] = x.f[p]
       if (/^photo\d?$/.test(k) && ["zoom", "drift", "water"].includes(x.f?.[`${k}_fx`])) f[`${k}_fx`] = x.f[`${k}_fx`]
+      if (x.type === "services" && k === Object.keys(SECTIONS[x.type].start(name))[0] && typeof x.f?.hide_groups === "string") f.hide_groups = x.f.hide_groups.slice(0, 600)
       if (k === Object.keys(SECTIONS[x.type].start(name))[0] && typeof x.f?.view === "string" && VIEWS[x.type as SectionType]?.some(([v]) => v === x.f.view)) f.view = x.f.view
       // Where she dragged these words to, as a nudge from their place, in shares of the page's width.
       // Its own colour, for one line of words. The _m versions are what she set on the phone, kept apart from the computer.

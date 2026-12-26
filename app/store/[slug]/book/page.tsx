@@ -15,18 +15,22 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: store ? `Book · ${store.name}` : "Book" }
 }
 
-export default async function Book({ params }: { params: Promise<{ slug: string }> }) {
+export default async function Book({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ group?: string }> }) {
   const { slug } = await params
+  const { group } = await searchParams
   const store = await storeBySlug(slug)
   if (!store) notFound()
   const [menu, memberships] = await Promise.all([services(store.id), plans(store.id)])
-  const cats = [...new Set(menu.map((s) => s.category))]
+  // A button can send them to one group only, like "For him". Everything else is one tap away.
+  const all = [...new Set(menu.map((s) => s.category))]
+  const cats = group && all.includes(group) ? [group] : all
   return (
     <div className="bkp">
       <header className="bar"><a className="nm" href={`/store/${slug}`}>{store.name}</a><a className="bl" href={`/store/${slug}`}>Back to the store</a></header>
       <main className="wrap">
         <p className="k">Book an appointment</p>
         <h1>Choose your service</h1>
+        {cats.length < all.length && <p className="mute"><a href={`/store/${slug}/book`}>See all services</a></p>}
         {menu.length === 0 && <p className="mute">Booking opens soon.</p>}
         <div className="menu">
           {cats.map((c) => (
