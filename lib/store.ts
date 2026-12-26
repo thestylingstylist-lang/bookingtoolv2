@@ -305,3 +305,11 @@ export function liveNow(store: Store): string | null {
   if (!store.live_url || !store.live_since) return null
   return Date.now() - new Date(store.live_since).getTime() < 6 * 3600000 ? store.live_url : null
 }
+
+// What a store's plan includes: shop, community, booking. Set by the Marvberry team. Blank means all three.
+export const PARTS = [["shop", "Shop"], ["community", "Community"], ["booking", "Booking"]] as const
+export type Part = (typeof PARTS)[number][0]
+export const storeParts = (page?: Record<string, string> | null): Part[] => {
+  const v = (page?.parts ?? "").split(",").filter((p): p is Part => PARTS.some(([k]) => k === p))
+  return v.length ? v : PARTS.map(([k]) => k)
+}

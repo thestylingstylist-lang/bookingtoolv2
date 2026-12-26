@@ -22,7 +22,7 @@ const Icon = ({ k }: { k: string }) => (
 const SHOP = ["/orders", "/products", "/customers", "/emails"].map((x) => P + x)
 const BOOK = ["/calendar", "/sessions", "/clients"].map((x) => P + x)
 
-export default function ShopShell({ name, slug, logo, children }: { name: string; slug: string; logo: string | null; children: React.ReactNode }) {
+export default function ShopShell({ name, slug, logo, parts = ["shop", "community", "booking"], children }: { name: string; slug: string; logo: string | null; parts?: string[]; children: React.ReactNode }) {
   const path = usePathname()
   const [open, setOpen] = useState(false)
   // The menu on a laptop or desktop can be folded down to icons; it remembers her choice.
@@ -47,16 +47,16 @@ export default function ShopShell({ name, slug, logo, children }: { name: string
       </div>
       <nav className={"flex flex-1 flex-col gap-1 " + (small ? "mt-6" : "mt-8")}>
         {row(P, "Today", "home", path === P)}
-        {row(`${P}/orders`, "Shop", "shop", under(SHOP) || path.startsWith(`${P}/discounts`))}
+        {parts.includes("shop") && row(`${P}/orders`, "Shop", "shop", under(SHOP) || path.startsWith(`${P}/discounts`))}
         {/* Discounts belongs to the shop: the curved line says so without words. */}
-        {!small && (under(SHOP) || path.startsWith(`${P}/discounts`)) && <div className="relative ml-[22px] pl-[22px]">
+        {!small && parts.includes("shop") && (under(SHOP) || path.startsWith(`${P}/discounts`)) && <div className="relative ml-[22px] pl-[22px]">
           <span aria-hidden className="absolute left-0 top-[-6px] h-[26px] w-4 rounded-bl-[12px] border-b border-l border-[#CFCAC2]" />
           <Link href={`${P}/discounts`} className={"block rounded-[12px] px-3 py-2 text-[13.5px] no-underline " + (path.startsWith(`${P}/discounts`) ? "bg-white text-lxink shadow-[0_2px_8px_rgba(0,0,0,.06)]" : "text-lxsoft hover:text-lxink")}>Discounts</Link>
           <span aria-hidden className="absolute left-0 top-[30px] h-[26px] w-4 rounded-bl-[12px] border-b border-l border-[#CFCAC2]" />
           <a href={`/store/${slug}`} target="_blank" className="block rounded-[12px] px-3 py-2 text-[13.5px] text-lxsoft no-underline hover:text-lxink">View my store ↗</a>
         </div>}
-        {row(`${P}/community`, "Community", "community", path.startsWith(`${P}/community`))}
-        {row(`${P}/calendar`, "Booking", "booking", under(BOOK))}
+        {parts.includes("community") && row(`${P}/community`, "Community", "community", path.startsWith(`${P}/community`))}
+        {parts.includes("booking") && row(`${P}/calendar`, "Booking", "booking", under(BOOK))}
         {row(`${P}/page`, "Design", "design", path.startsWith(`${P}/page`))}
       </nav>
       {/* Settings belongs to her account, so it sits down here with it, away from the shop. */}

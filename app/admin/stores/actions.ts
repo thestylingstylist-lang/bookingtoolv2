@@ -289,3 +289,18 @@ export async function toggleProduct(storeId: string, productId: string, show: bo
   refresh(storeId)
   revalidatePath("/shop/manage/products")
 }
+
+// The type of account: which parts of Marvberry this store gets. Team only.
+export async function saveParts(storeId: string, form: FormData) {
+  if (!(await isAdmin())) redirect("/team")
+  const { PARTS } = await import("@/lib/store")
+  const on = PARTS.map(([k]) => k).filter((k) => form.get(k) === "on")
+  if (!on.length) return
+  const admin = createAdminClient()
+  const { data } = await admin.from("stores").select("page, slug").eq("id", storeId).maybeSingle()
+  const page: Record<string, string> = { ...((data?.page as Record<string, string> | null) ?? {}), parts: on.join(",") }
+  await admin.from("stores").update({ page }).eq("id", storeId)
+  refresh(storeId)
+  if (data?.slug) revalidatePath(`/store/${data.slug}`)
+  revalidatePath("/shop/manage", "layout")
+}
