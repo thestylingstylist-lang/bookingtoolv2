@@ -73,8 +73,8 @@ export async function proxy(request: NextRequest) {
     path.startsWith("/billing") ||
     path.startsWith("/admin") ||
     path.startsWith("/support")
-  if (!user && guarded) {
-    return NextResponse.redirect(new URL("/login", request.url))
+  if (!user && guarded && path !== "/admin/google") {
+    return NextResponse.redirect(new URL(path.startsWith("/admin") ? "/team" : "/login", request.url))
   }
 
   // Trial over and not paid: the app waits on the billing page.

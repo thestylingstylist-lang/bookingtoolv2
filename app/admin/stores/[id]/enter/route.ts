@@ -7,7 +7,7 @@ import { storeById, signToken, OWNER_COOKIE } from "@/lib/store"
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const { data: { user } } = await (await createClient()).auth.getUser()
-  if (!user || !isAdminEmail(user.email)) return NextResponse.redirect(new URL("/login", req.url), 303)
+  if (!user || !isAdminEmail(user.email)) return NextResponse.redirect(new URL("/team", req.url), 303)
   const store = await storeById(id)
   if (!store?.owner_email) return NextResponse.redirect(new URL(`/admin/stores/${id}`, req.url), 303)
   const res = NextResponse.redirect(new URL("/shop/manage", req.url), 303)
