@@ -29,6 +29,17 @@ export default function StudioView({ studio, slug, name, logo, products, service
     addEventListener("resize", check)
     return () => { removeEventListener("scroll", check); removeEventListener("resize", check) }
   }, [over])
+  // Sections come in as they scroll into view: slide from the right, rise, or fade. The first one is already there.
+  const motion = studio.motion ?? "slide"
+  useEffect(() => {
+    const el = root.current
+    if (!el || motion === "none") return
+    const items = [...el.querySelectorAll<HTMLElement>("[data-section]")].slice(1)
+    items.forEach((x) => x.classList.remove("ds-in"))
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("ds-in"); io.unobserve(e.target) } }), { threshold: 0.12, rootMargin: "0px 0px -6% 0px" })
+    items.forEach((x) => io.observe(x))
+    return () => io.disconnect()
+  }, [motion, studio.sections.length])
   const href = { shop: `/store/${slug}/shop`, book: `/store/${slug}/book`, members: `/store/${slug}/members` }
   const best = parts.includes("booking") && (!parts.includes("shop") || services.length) ? "book" : parts.includes("shop") ? "shop" : "members"
   const go = (link: string | undefined) => href[(link && link in href ? link : best) as keyof typeof href]
@@ -36,7 +47,7 @@ export default function StudioView({ studio, slug, name, logo, products, service
   const style = { "--m-bg": m.bg, "--m-ink": bar ? m.ink : "#FFFFFF" } as React.CSSProperties
   const open = (e: React.MouseEvent) => { if (!edit) return; e.preventDefault(); e.stopPropagation(); edit.menu((e.currentTarget as HTMLElement).getBoundingClientRect()) }
   return (
-    <div className="ds-wrap" ref={root}><div className={`ds v-${studio.vibe}${edit ? " editing" : ""}`}>
+    <div className="ds-wrap" ref={root}><div className={`ds v-${studio.vibe}${edit ? " editing" : ""} m-${motion}`}>
       <header ref={top} className={`ds-top${over ? " over" : ""}${bar ? " bar" : ""}${m.frost ? " frost" : ""}`} style={style} onClick={edit ? open : undefined} onContextMenu={edit ? open : undefined} title={edit ? "Click to change the menu" : undefined}>
         <a className="ds-mark" href={`/store/${slug}`} onClick={edit ? (e) => e.preventDefault() : undefined}>{logo ? <img src={logo} alt={name} /> : name}</a>
         <nav>
@@ -233,6 +244,13 @@ const CSS = `
 .ds.editing .ds-edit[data-empty]:not(:focus)::before{content:attr(data-placeholder);color:var(--mute);opacity:.7}
 .ds-ph-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.92);color:#22201D;border:0;border-radius:999px;padding:11px 20px;font:500 12px Jost,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer;z-index:2}
 .ds-hidden{opacity:.35}
+.ds.m-slide [data-section]:not(:first-of-type),.ds.m-rise [data-section]:not(:first-of-type),.ds.m-fade [data-section]:not(:first-of-type){opacity:0;transition:opacity .9s ease,transform 1s cubic-bezier(.2,.7,.2,1)}
+.ds.m-slide [data-section]:not(:first-of-type){transform:translateX(72px)}
+.ds.m-rise [data-section]:not(:first-of-type){transform:translateY(48px)}
+.ds [data-section].ds-in{opacity:1!important;transform:none!important}
+.ds.m-slide .ds-hidden.ds-in,.ds.m-rise .ds-hidden.ds-in,.ds.m-fade .ds-hidden.ds-in{opacity:.35!important}
+.ds-wrap{overflow-x:clip}
+@media (prefers-reduced-motion:reduce){.ds [data-section]{opacity:1!important;transform:none!important;transition:none!important}}
 @container ds (max-width:900px){
   .ds-hero,.ds-split{grid-template-columns:1fr}
   .ds-hero-ph{min-height:56vh}

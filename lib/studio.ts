@@ -8,7 +8,10 @@ export type Section = { id: string; type: SectionType; hidden?: boolean; f: Reco
 // The menu across the top: its colours, a frosted-glass look, and whether it floats over the opening photo
 // until she scrolls past it, then stays at the top as a bar.
 export type Menu = { bg: string; ink: string; frost: boolean; over: boolean }
-export type Studio = { vibe: Vibe; sections: Section[]; menu?: Menu }
+// How sections come in as people scroll.
+export type Motion = "none" | "slide" | "rise" | "fade"
+export const MOTIONS: { key: Motion; label: string }[] = [{ key: "slide", label: "Slide in" }, { key: "rise", label: "Rise up" }, { key: "fade", label: "Fade in" }, { key: "none", label: "Still" }]
+export type Studio = { vibe: Vibe; sections: Section[]; menu?: Menu; motion?: Motion }
 export const MENU_DEFAULT: Record<Vibe, Menu> = {
   editorial: { bg: "#F6F3EE", ink: "#22201D", frost: false, over: false },
   cinematic: { bg: "#141312", ink: "#F3EFE8", frost: true, over: true },
@@ -47,7 +50,7 @@ export function defaultStudio(name: string): Studio {
 export function readStudio(page: Record<string, string> | null | undefined, name: string): Studio {
   try {
     const s = JSON.parse(page?.studio ?? "") as Studio
-    if (s && Array.isArray(s.sections) && VIBES.some((v) => v.key === s.vibe)) return { vibe: s.vibe, ...(s.menu ? { menu: cleanMenu(s.menu) } : {}), sections: s.sections.filter((x) => x && x.type in SECTIONS).map((x) => ({ ...x, f: { ...SECTIONS[x.type].start(name), ...(x.f ?? {}) } })) }
+    if (s && Array.isArray(s.sections) && VIBES.some((v) => v.key === s.vibe)) return { vibe: s.vibe, ...(s.menu ? { menu: cleanMenu(s.menu) } : {}), ...(MOTIONS.some((m) => m.key === s.motion) ? { motion: s.motion } : {}), sections: s.sections.filter((x) => x && x.type in SECTIONS).map((x) => ({ ...x, f: { ...SECTIONS[x.type].start(name), ...(x.f ?? {}) } })) }
   } catch {}
   return defaultStudio(name)
 }
@@ -64,7 +67,7 @@ export function cleanStudio(raw: unknown, name: string): Studio {
     }
     return { id: String(x.id ?? id()).slice(0, 20), type: x.type, ...(x.hidden ? { hidden: true } : {}), ...(x.c ? { c: { bg: hex(x.c.bg, "#F6F3EE"), ink: hex(x.c.ink, "#22201D") } } : {}), f }
   })
-  return { vibe, sections, ...(s.menu ? { menu: cleanMenu(s.menu) } : {}) }
+  return { vibe, sections, ...(s.menu ? { menu: cleanMenu(s.menu) } : {}), ...(MOTIONS.some((m) => m.key === s.motion) ? { motion: s.motion } : {}) }
 }
 
 const hex = (v: unknown, d: string) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d)
