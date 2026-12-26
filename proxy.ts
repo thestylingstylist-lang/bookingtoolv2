@@ -14,6 +14,12 @@ export async function proxy(request: NextRequest) {
     to.searchParams.set("code", request.nextUrl.searchParams.get("code")!)
     return NextResponse.redirect(to, 303)
   }
+  // The team's Google sign-in to the admin that came back to the home page: finish it there.
+  if (request.nextUrl.pathname === "/" && request.nextUrl.searchParams.get("code") && request.cookies.get("mb_google_admin")?.value === "1") {
+    const to = new URL("/admin/google", request.url)
+    to.searchParams.set("code", request.nextUrl.searchParams.get("code")!)
+    return NextResponse.redirect(to, 303)
+  }
   // A store owner's Google sign-in that came back to the home page: finish it on the owner sign-in.
   if (request.nextUrl.pathname === "/" && request.nextUrl.searchParams.get("code") && request.cookies.get("mb_google_owner")?.value === "1") {
     const to = new URL("/shop/login/google", request.url)
