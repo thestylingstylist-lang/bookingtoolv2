@@ -1,23 +1,53 @@
 "use client"
 
 // A Design Studio page: the same view customers see, and, with `edit`, the page owners build on directly.
-import type { Studio, Section } from "@/lib/studio"
+import { useEffect, useRef, useState } from "react"
+import { menuOf, type Studio, type Section } from "@/lib/studio"
 
 export type StudioProduct = { id: string; title: string; image: string | null; price: string }
-type Edit = { set: (id: string, key: string, value: string) => void; photo: (id: string, key: string) => void }
-type Props = { studio: Studio; slug: string; name: string; logo: string | null; products: StudioProduct[]; edit?: Edit }
+export type StudioService = { id: string; name: string; category: string; time: string; price: string }
+type Edit = { set: (id: string, key: string, value: string) => void; photo: (id: string, key: string) => void; menu: (at: DOMRect) => void; link: (id: string, at: DOMRect) => void }
+type Props = { studio: Studio; slug: string; name: string; logo: string | null; products: StudioProduct[]; services?: StudioService[]; parts?: string[]; edit?: Edit }
 
-export default function StudioView({ studio, slug, name, logo, products, edit }: Props) {
-  const shop = `/store/${slug}/shop`
+export default function StudioView({ studio, slug, name, logo, products, services = [], parts = ["shop", "community", "booking"], edit }: Props) {
+  const m = menuOf(studio)
+  const top = useRef<HTMLElement>(null)
+  const root = useRef<HTMLDivElement>(null)
+  const [stuck, setStuck] = useState(false)
+  const firstIsPhoto = studio.sections.find((s) => edit || !s.hidden)?.type === "hero"
+  const over = m.over && firstIsPhoto
+  // The menu floats over the opening photo; once she scrolls past it, it becomes a bar that stays at the top.
+  useEffect(() => {
+    const check = () => {
+      const first = root.current?.querySelector<HTMLElement>("[data-section]")
+      const h = top.current?.getBoundingClientRect()
+      if (!first || !h) return
+      setStuck(first.getBoundingClientRect().bottom <= h.bottom + 1)
+    }
+    check()
+    addEventListener("scroll", check, { passive: true })
+    addEventListener("resize", check)
+    return () => { removeEventListener("scroll", check); removeEventListener("resize", check) }
+  }, [over])
+  const href = { shop: `/store/${slug}/shop`, book: `/store/${slug}/book`, members: `/store/${slug}/members` }
+  const best = parts.includes("booking") && (!parts.includes("shop") || services.length) ? "book" : parts.includes("shop") ? "shop" : "members"
+  const go = (link: string | undefined) => href[(link && link in href ? link : best) as keyof typeof href]
+  const bar = !over || stuck
+  const style = { "--m-bg": m.bg, "--m-ink": bar ? m.ink : "#FFFFFF" } as React.CSSProperties
+  const open = (e: React.MouseEvent) => { if (!edit) return; e.preventDefault(); e.stopPropagation(); edit.menu((e.currentTarget as HTMLElement).getBoundingClientRect()) }
   return (
-    <div className="ds-wrap"><div className={`ds v-${studio.vibe}${edit ? " editing" : ""}`}>
-      <header className="ds-top">
+    <div className="ds-wrap" ref={root}><div className={`ds v-${studio.vibe}${edit ? " editing" : ""}`}>
+      <header ref={top} className={`ds-top${over ? " over" : ""}${bar ? " bar" : ""}${m.frost ? " frost" : ""}`} style={style} onClick={edit ? open : undefined} onContextMenu={edit ? open : undefined} title={edit ? "Click to change the menu" : undefined}>
         <a className="ds-mark" href={`/store/${slug}`} onClick={edit ? (e) => e.preventDefault() : undefined}>{logo ? <img src={logo} alt={name} /> : name}</a>
-        <nav><a href={shop}>Shop</a><a href={`/store/${slug}/members`}>Members</a></nav>
+        <nav>
+          {parts.includes("booking") && <a href={href.book} onClick={edit ? (e) => e.preventDefault() : undefined}>Book</a>}
+          {parts.includes("shop") && <a href={href.shop} onClick={edit ? (e) => e.preventDefault() : undefined}>Shop</a>}
+          {parts.includes("community") && <a href={href.members} onClick={edit ? (e) => e.preventDefault() : undefined}>Members</a>}
+        </nav>
       </header>
       {studio.sections.filter((s) => edit || !s.hidden).map((s) => (
         <div key={s.id} data-section={s.id} className={s.hidden ? "ds-hidden" : undefined}>
-          <Block s={s} edit={edit} shop={shop} products={products} />
+          <Block s={s} edit={edit} go={go} shop={href.shop} book={href.book} products={products} services={services} />
         </div>
       ))}
       <footer className="ds-foot"><span>{name}</span><span className="ds-mute">Made with Marvberry</span></footer>
@@ -26,9 +56,16 @@ export default function StudioView({ studio, slug, name, logo, products, edit }:
   )
 }
 
-function Block({ s, edit, shop, products }: { s: Section; edit?: Edit; shop: string; products: StudioProduct[] }) {
+function Block({ s, edit, go, shop, book, products, services }: { s: Section; edit?: Edit; go: (l?: string) => string; shop: string; book: string; products: StudioProduct[]; services: StudioService[] }) {
   const t = (key: string, tag: "h1" | "h2" | "p" | "span" | "blockquote" = "p", cls = "") => <T s={s} k={key} tag={tag} cls={cls} edit={edit} />
-  const btn = (key: string) => (s.f[key] || edit ? <a className="ds-btn" href={shop} onClick={edit ? (e) => e.preventDefault() : undefined}>{t(key, "span")}</a> : null)
+  // In the editor, right-click (or the small arrow) on a button picks where it goes.
+  const pick = (e: React.MouseEvent) => { if (!edit) return; e.preventDefault(); e.stopPropagation(); edit.link(s.id, (e.currentTarget as HTMLElement).getBoundingClientRect()) }
+  const btn = (key: string) => (s.f[key] || edit ? (
+    <span className="ds-btn-wrap">
+      <a className="ds-btn" href={s.type === "services" ? book : go(s.f.link)} onClick={edit ? (e) => e.preventDefault() : undefined} onContextMenu={edit && s.type !== "services" ? pick : undefined}>{t(key, "span")}</a>
+      {edit && s.type !== "services" && <button type="button" className="ds-link" onClick={pick} aria-label="Where this button goes">{({ book: "Book", shop: "Shop", members: "Members" } as Record<string, string>)[s.f.link ?? ""] ?? "Goes to"} ▾</button>}
+    </span>
+  ) : null)
   const pic = (key: string, cls: string) => <Photo s={s} k={key} cls={cls} edit={edit} />
   switch (s.type) {
     case "hero":
@@ -62,6 +99,25 @@ function Block({ s, edit, shop, products }: { s: Section; edit?: Edit; shop: str
           {edit && <p className="ds-note">Your products show here by themselves, from Shop › Products.</p>}
         </section>
       )
+    case "services": {
+      const list = services.length ? services : [1, 2, 3].map((n) => ({ id: `s${n}`, name: "Your service", category: "Services", time: "1h", price: "$0" }))
+      return (
+        <section className="ds-services">
+          <div className="ds-row">{t("kicker", "span", "ds-k")}{t("title", "h2")}</div>
+          <div className="ds-svc-list">
+            {list.slice(0, 8).map((v) => (
+              <a key={v.id} className="ds-svc" href={services.length ? `${book}/${v.id}` : book} onClick={edit ? (e) => e.preventDefault() : undefined}>
+                <span className="ds-svc-n">{v.name}<small>{v.time}</small></span>
+                <span className="ds-svc-p">{v.price}</span>
+                <span className="ds-svc-b">Book</span>
+              </a>
+            ))}
+          </div>
+          {btn("button")}
+          {edit && <p className="ds-note">Your services show here by themselves, from Booking › Services. Each one books straight in.</p>}
+        </section>
+      )
+    }
     case "quote":
       return <section className="ds-quote">{t("quote", "blockquote")}{t("by", "span", "ds-k")}</section>
     case "closing":
@@ -116,7 +172,24 @@ const CSS = `
 .ds .ds-body{margin-top:22px;max-width:600px;color:var(--ink);opacity:.86;white-space:pre-line}
 .ds .ds-btn{display:inline-block;margin-top:34px;background:var(--accent);color:var(--btn-ink);padding:16px 30px;font:500 11.5px var(--body);letter-spacing:.24em;text-transform:uppercase}
 .ds .ds-mute{color:var(--mute)}
-.ds-top{display:flex;justify-content:space-between;align-items:center;padding:28px clamp(24px,5cqw,72px)}
+.ds-top{position:sticky;top:var(--ds-stick,0px);z-index:15;height:84px;display:flex;justify-content:space-between;align-items:center;padding:0 clamp(24px,5cqw,72px);color:var(--m-ink);transition:background .35s,color .35s,box-shadow .35s}
+.ds-top.bar{background:var(--m-bg);box-shadow:0 1px 0 color-mix(in srgb,var(--m-ink) 12%,transparent)}
+.ds-top.bar.frost{background:color-mix(in srgb,var(--m-bg) 58%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}
+.ds-top.over:not(.bar){background:transparent}
+.ds-top.over:not(.bar).frost{background:color-mix(in srgb,#fff 6%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.ds-top.over{margin-bottom:-84px}
+.ds-top.over:not(.bar){text-shadow:0 1px 18px rgba(0,0,0,.28)}
+.ds.editing .ds-top{cursor:pointer}
+.ds.editing .ds-top:hover{outline:1px dashed color-mix(in srgb,var(--m-ink) 45%,transparent);outline-offset:-6px}
+.ds-btn-wrap{display:inline-flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.ds-link{margin-top:34px;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);background:transparent;color:var(--ink);border-radius:999px;padding:8px 12px;font:400 11px var(--body);letter-spacing:.08em;cursor:pointer}
+.ds-services{padding:var(--pad) clamp(24px,5cqw,72px)}
+.ds-svc-list{border-top:1px solid var(--ink)}
+.ds-svc{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:24px;align-items:center;padding:22px 0;border-bottom:1px solid var(--line)}
+.ds-svc-n{font:400 clamp(20px,1.8cqw,26px)/1.2 var(--head)}.ds-svc-n small{display:block;font:400 12.5px var(--body);color:var(--mute);margin-top:4px}
+.v-minimalist .ds-svc-n{font:400 16px var(--body)}
+.ds-svc-p{font:400 20px var(--head)}
+.ds-svc-b{font:500 11px var(--body);letter-spacing:.22em;text-transform:uppercase;border-bottom:1px solid currentColor;padding-bottom:3px}
 .ds-mark{font:400 22px var(--head);letter-spacing:.2em;text-transform:uppercase}
 .ds-mark img{height:40px;width:auto;display:block}
 .ds-top nav{display:flex;gap:28px;font-size:12px;letter-spacing:.18em;text-transform:uppercase}
@@ -127,6 +200,7 @@ const CSS = `
 .v-cinematic .ds-hero-ph{position:absolute;inset:0}
 .v-cinematic .ds-hero-ph img{filter:none}
 .v-cinematic .ds-hero-tx{position:relative;align-self:end;padding-bottom:12vh;text-shadow:0 1px 24px rgba(0,0,0,.35)}
+.ds-top.over + div .ds-hero-tx{padding-top:calc(var(--pad) + 84px)}
 .v-minimalist .ds-hero{grid-template-columns:1fr;min-height:0}
 .v-minimalist .ds-hero-tx{order:-1;text-align:center;padding-bottom:56px}
 .v-minimalist .ds-hero-tx .ds-lead{margin-inline:auto}

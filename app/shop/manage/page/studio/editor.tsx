@@ -3,13 +3,14 @@
 // Design Studio's editor: the store page itself, edited in place. Click words to type, tap a photo to change it,
 // and use the bar on each section to move, hide or remove it.
 import { useEffect, useRef, useState } from "react"
-import StudioView, { type StudioProduct } from "@/app/studio/page-view"
-import { SECTIONS, VIBES, newSection, type Studio, type SectionType } from "@/lib/studio"
+import StudioView, { type StudioProduct, type StudioService } from "@/app/studio/page-view"
+import { SECTIONS, VIBES, LINKS, MENU_DEFAULT, menuOf, newSection, type Studio, type SectionType, type Menu } from "@/lib/studio"
 import { saveStudio, uploadStudioPhoto } from "./actions"
 
-type Props = { initial: Studio; live: boolean; slug: string; name: string; logo: string | null; products: StudioProduct[] }
+type Props = { initial: Studio; live: boolean; slug: string; name: string; logo: string | null; products: StudioProduct[]; services: StudioService[]; parts: string[] }
+const SWATCH = ["#FFFFFF", "#F6F3EE", "#EFE6DA", "#E9D8CF", "#DCE3D3", "#8E6A58", "#22201D", "#141312"]
 
-export default function StudioEditor({ initial, live: wasLive, slug, name, logo, products }: Props) {
+export default function StudioEditor({ initial, live: wasLive, slug, name, logo, products, services, parts }: Props) {
   const [studio, setStudio] = useState(initial)
   const [live, setLive] = useState(wasLive)
   const [state, setState] = useState<"saved" | "changed" | "saving" | "error">("saved")
@@ -21,6 +22,18 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
   const want = useRef<{ id: string; key: string } | null>(null)
   const frame = useRef<HTMLDivElement>(null)
   const [bars, setBars] = useState<{ id: string; top: number }[]>([])
+  // The small floating bar that opens beside what she clicks: the menu's colours, or where a button goes.
+  const [pop, setPop] = useState<{ kind: "menu" | "link"; id?: string; top: number; left: number } | null>(null)
+  const head = useRef<HTMLDivElement>(null)
+  const [stick, setStick] = useState(0)
+  useEffect(() => { const h = () => setStick(head.current?.offsetHeight ?? 0); h(); addEventListener("resize", h); return () => removeEventListener("resize", h) }, [])
+  useEffect(() => { const close = (e: KeyboardEvent) => e.key === "Escape" && setPop(null); addEventListener("keydown", close); return () => removeEventListener("keydown", close) }, [])
+  const place = (kind: "menu" | "link", at: DOMRect, id?: string) => {
+    const box = frame.current!.getBoundingClientRect()
+    setPop({ kind, id, top: at.bottom - box.top + 10, left: Math.max(10, Math.min(at.left - box.left, box.width - 330)) })
+  }
+  const menu = menuOf(studio)
+  const setMenu = (patch: Partial<Menu>) => change({ ...studio, menu: { ...menu, ...patch } })
 
   const change = (next: Studio) => { setStudio(next); setState("changed") }
   const set = (id: string, key: string, value: string) => change({ ...studio, sections: studio.sections.map((s) => (s.id === id ? { ...s, f: { ...s.f, [key]: value } } : s)) })
@@ -76,11 +89,11 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
   const label = (type: SectionType) => SECTIONS[type].label
   return (
     <div className="sd">
-      <div className="sd-bar">
+      <div className="sd-bar" ref={head}>
         <a href="/shop/manage/page" className="sd-back">&larr; Design</a>
         <div className="sd-vibes" role="radiogroup" aria-label="Your vibe">
           {VIBES.map((v) => (
-            <button key={v.key} type="button" role="radio" aria-checked={studio.vibe === v.key} title={v.line} className={studio.vibe === v.key ? "on" : ""} onClick={() => change({ ...studio, vibe: v.key })}>{v.label}</button>
+            <button key={v.key} type="button" role="radio" aria-checked={studio.vibe === v.key} title={v.line} className={studio.vibe === v.key ? "on" : ""} onClick={() => change({ ...studio, vibe: v.key, menu: undefined })}>{v.label}</button>
           ))}
         </div>
         <div className="sd-vibes" role="radiogroup" aria-label="Screen">
@@ -94,15 +107,38 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
           <button type="button" className="sd-save" onClick={() => save()} disabled={state === "saving" || state === "saved"}>{state === "saved" ? "Saved ✓" : "Save"}</button>
         </div>
       </div>
-      <p className="sd-help">Click any words to change them. Tap a photo to swap it. Use the bar beside each part to move, hide or remove it.</p>
+      <p className="sd-help">Click any words to change them. Tap a photo to swap it. Click the menu to change its colours. Use the bar beside each part to move, hide or remove it.</p>
 
-      <div className={`sd-page${phone ? " phone" : ""}`} ref={frame}>
-        <StudioView studio={studio} slug={slug} name={name} logo={logo} products={products} edit={{ set, photo: (id, key) => { want.current = { id, key }; file.current?.click() } }} />
+      <div className={`sd-page${phone ? " phone" : ""}`} ref={frame} style={{ ["--ds-stick" as string]: `${stick}px` }} onClick={() => setPop(null)}>
+        <StudioView studio={studio} slug={slug} name={name} logo={logo} products={products} services={services} parts={parts} edit={{ set, photo: (id, key) => { want.current = { id, key }; file.current?.click() }, menu: (at) => place("menu", at), link: (id, at) => place("link", at, id) }} />
+        {pop && (
+          <div className="sd-pop" style={{ top: pop.top, left: pop.left }} onClick={(e) => e.stopPropagation()}>
+            {pop.kind === "menu" ? (
+              <>
+                <p className="sd-pop-h">Menu</p>
+                <p className="sd-pop-l">Background</p>
+                <div className="sd-sw">{[MENU_DEFAULT[studio.vibe].bg, ...SWATCH.filter((c) => c !== MENU_DEFAULT[studio.vibe].bg)].map((c) => <button key={c} type="button" aria-label={c} className={menu.bg.toLowerCase() === c.toLowerCase() ? "on" : ""} style={{ background: c }} onClick={() => setMenu({ bg: c })} />)}<label className="sd-sw-any" title="Any colour"><input type="color" value={menu.bg} onChange={(e) => setMenu({ bg: e.target.value })} />+</label></div>
+                <p className="sd-pop-l">Words</p>
+                <div className="sd-sw">{["#FFFFFF", "#F3EFE8", "#8B867E", "#22201D", "#141312"].map((c) => <button key={c} type="button" aria-label={c} className={menu.ink.toLowerCase() === c.toLowerCase() ? "on" : ""} style={{ background: c }} onClick={() => setMenu({ ink: c })} />)}<label className="sd-sw-any" title="Any colour"><input type="color" value={menu.ink} onChange={(e) => setMenu({ ink: e.target.value })} />+</label></div>
+                <label className="sd-tg"><input type="checkbox" checked={menu.frost} onChange={(e) => setMenu({ frost: e.target.checked })} /><span>Frosted glass<small>See-through, softly blurred</small></span></label>
+                <label className="sd-tg"><input type="checkbox" checked={menu.over} onChange={(e) => setMenu({ over: e.target.checked })} /><span>Float over the opening photo<small>The bar shows once they scroll past it</small></span></label>
+              </>
+            ) : (
+              <>
+                <p className="sd-pop-h">This button goes to</p>
+                {LINKS.filter(([k]) => !k || (k === "book" ? parts.includes("booking") : k === "shop" ? parts.includes("shop") : parts.includes("community"))).map(([k, l]) => {
+                  const cur = studio.sections.find((s) => s.id === pop.id)?.f.link ?? ""
+                  return <button key={k} type="button" className={"sd-opt" + (cur === k ? " on" : "")} onClick={() => { set(pop.id!, "link", k); setPop(null) }}>{l}</button>
+                })}
+              </>
+            )}
+          </div>
+        )}
         {bars.map((b, i) => {
           const s = studio.sections.find((x) => x.id === b.id)
           if (!s) return null
           return (
-            <div key={b.id} className="sd-sec" style={{ top: b.top + 12 }}>
+            <div key={b.id} className="sd-sec" style={{ top: i === 0 ? Math.max(b.top + 12, 96) : b.top + 12 }}>
               <span>{label(s.type)}{s.hidden ? " · hidden" : ""}</span>
               <button type="button" onClick={() => move(b.id, -1)} disabled={i === 0} aria-label="Move up">↑</button>
               <button type="button" onClick={() => move(b.id, 1)} disabled={i === bars.length - 1} aria-label="Move down">↓</button>
@@ -139,7 +175,17 @@ const CSS = `
 .sd-save{border:0;background:#22201D;color:#fff;border-radius:999px;padding:10px 22px;font:inherit;font-size:13px;cursor:pointer}
 .sd-save:disabled{background:#CFCAC2;cursor:default}
 .sd-help{font-size:13px;color:#8B867E;margin:14px 20px}
-.sd-page{position:relative;margin:0 20px;border:1px solid #E3DFD9;overflow:hidden;transition:max-width .3s}
+.sd-page{position:relative;margin:0 20px;border:1px solid #E3DFD9;overflow:clip;transition:max-width .3s}
+.sd-pop{position:absolute;z-index:40;width:320px;background:#FBFAF8;border:1px solid #E3DFD9;box-shadow:0 14px 40px rgba(0,0,0,.14);padding:16px 18px;color:#22201D;font:400 13px Jost,system-ui,sans-serif}
+.sd-pop-h{margin:0 0 10px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#8B867E}
+.sd-pop-l{margin:12px 0 6px;font-size:12px;color:#5D5953}
+.sd-sw{display:flex;flex-wrap:wrap;gap:6px}
+.sd-sw button,.sd-sw-any{width:26px;height:26px;border-radius:999px;border:1px solid #D9D4CC;cursor:pointer;padding:0}
+.sd-sw button.on{outline:2px solid #22201D;outline-offset:2px}
+.sd-sw-any{position:relative;display:grid;place-items:center;font-size:14px;color:#5D5953;background:#fff;overflow:hidden}
+.sd-sw-any input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.sd-tg{display:flex;gap:10px;align-items:flex-start;margin-top:14px;cursor:pointer}.sd-tg input{margin-top:3px;accent-color:#22201D}.sd-tg small{display:block;color:#8B867E;font-size:11.5px}
+.sd-opt{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #EEEBE6;background:none;padding:10px 2px;font:inherit;font-size:13.5px;cursor:pointer;color:#22201D}.sd-opt.on{font-weight:500}.sd-opt.on::after{content:" ✓"}
 .sd-page.phone{max-width:390px;margin:0 auto;border-radius:28px}
 .sd-page.phone .sd-sec span{display:none}
 .sd-sec{position:absolute;right:12px;z-index:20;display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.95);border:1px solid #E3DFD9;border-radius:999px;padding:4px 6px 4px 14px;font-size:12px;color:#5D5953;box-shadow:0 2px 10px rgba(0,0,0,.06)}
