@@ -204,6 +204,15 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
                 <>
                   <p className="sd-pop-h">Layout</p>
                   {opts.map(([k, l]) => <button key={k} type="button" className={"sd-opt" + (cur === k ? " on" : "")} onClick={() => { set(pop.id!, "view", k); setPop(null) }}>{l}</button>)}
+                  {x?.type === "services" && new Set(services.map((v) => v.category)).size > 1 && (() => {
+                    const off = (x.f.hide_groups ?? "").split("|").filter(Boolean)
+                    return <>
+                      <p className="sd-pop-h" style={{ marginTop: 16 }}>Groups in this section</p>
+                      {[...new Set(services.map((v) => v.category))].map((c) => (
+                        <label key={c} className="sd-tg"><input type="checkbox" checked={!off.includes(c)} onChange={(e) => set(pop.id!, "hide_groups", (e.target.checked ? off.filter((g) => g !== c) : [...off, c]).join("|"))} /><span>{c}</span></label>
+                      ))}
+                    </>
+                  })()}
                 </>
               )
             })() : pop.kind === "ink" ? (() => {
@@ -275,6 +284,12 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
                         <>
                           <p className="sd-pop-l">One service, straight to booking it</p>
                           {services.map((v) => <button key={v.id} type="button" className={"sd-opt" + (cur === `svc:${v.id}` ? " on" : "")} onClick={() => { set(pop.id!, "link", `svc:${v.id}`); setPop(null) }}>{v.name}</button>)}
+                        </>
+                      )}
+                      {parts.includes("booking") && new Set(services.map((v) => v.category)).size > 1 && (
+                        <>
+                          <p className="sd-pop-l">One group of services</p>
+                          {[...new Set(services.map((v) => v.category))].map((c) => <button key={c} type="button" className={"sd-opt" + (cur === `cat:${c}` ? " on" : "")} onClick={() => { set(pop.id!, "link", `cat:${c}`); setPop(null) }}>{c}</button>)}
                         </>
                       )}
                       <p className="sd-pop-l">A web address</p>

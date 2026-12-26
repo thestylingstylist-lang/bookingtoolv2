@@ -45,6 +45,7 @@ export default function StudioView({ studio, slug, name, logo, products, service
   const go = (link: string | undefined) => {
     if (link?.startsWith("svc:")) return `${href.book}/${link.slice(4)}`
     if (link?.startsWith("url:")) return link.slice(4)
+    if (link?.startsWith("cat:")) return `${href.book}?group=${encodeURIComponent(link.slice(4))}`
     return href[(link && link in href ? link : best) as keyof typeof href]
   }
   const bar = !over || stuck
@@ -117,7 +118,7 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
   const btn = (key: string) => (s.f[key] || edit ? (
     <span className="ds-btn-wrap">
       <a className="ds-btn" href={s.type === "services" ? book : go(s.f.link)} onClick={edit ? (e) => e.preventDefault() : undefined} onContextMenu={edit && s.type !== "services" ? pick : undefined}>{t(key, "span")}</a>
-      {edit && s.type !== "services" && <button type="button" className="ds-link" onClick={pick} aria-label="Where this button goes">{s.f.link?.startsWith("svc:") ? "A service" : s.f.link?.startsWith("url:") ? "A web address" : ({ book: "Book", shop: "Shop", members: "Members" } as Record<string, string>)[s.f.link ?? ""] ?? "Goes to"} ▾</button>}
+      {edit && s.type !== "services" && <button type="button" className="ds-link" onClick={pick} aria-label="Where this button goes">{s.f.link?.startsWith("svc:") ? "A service" : s.f.link?.startsWith("cat:") ? s.f.link.slice(4) : s.f.link?.startsWith("url:") ? "A web address" : ({ book: "Book", shop: "Shop", members: "Members" } as Record<string, string>)[s.f.link ?? ""] ?? "Goes to"} ▾</button>}
     </span>
   ) : null)
   const pic = (key: string, cls: string) => <Photo s={s} k={key} cls={cls} edit={edit} />
@@ -154,7 +155,10 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
         </section>
       )
     case "services": {
-      const list = services.length ? services : [1, 2, 3].map((n) => ({ id: `s${n}`, name: "Your service", category: "Services", time: "1h", price: "$0", desc: null as string | null, photo: null as string | null }))
+      // She picks which groups this section shows, so "For him" can have a section of its own.
+      const off = (s.f.hide_groups ?? "").split("|").filter(Boolean)
+      const mine = services.filter((v) => !off.includes(v.category))
+      const list = mine.length ? mine : services.length ? [] : [1, 2, 3].map((n) => ({ id: `s${n}`, name: "Your service", category: "Services", time: "1h", price: "$0", desc: null as string | null, photo: null as string | null }))
       const view = s.f.view ?? "list"
       const to = (v: StudioService) => (services.length ? `${book}/${v.id}` : book)
       const stop = edit ? (e: React.MouseEvent) => e.preventDefault() : undefined
