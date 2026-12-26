@@ -134,7 +134,7 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
       return <section className={`ds-words${s.f.view === "center" ? " center" : ""}`}>{t("kicker", "span", "ds-k")}{t("title", "h2")}{t("body", "p", "ds-body")}</section>
     case "split":
       return (
-        <section className={`ds-split${s.f.view === "right" ? " flip" : ""}`}>
+        <section className={`ds-split${s.f.view === "right" ? " flip" : ""}${s.f.morder === "words" ? " m-words" : ""}`}>
           {pic("photo", "ds-split-ph")}
           <div>{t("kicker", "span", "ds-k")}{t("title", "h2")}{t("body", "p", "ds-body")}{btn("button")}</div>
         </section>
@@ -462,6 +462,8 @@ const CSS = `
 @keyframes ds-open{from{opacity:0;transform:translateY(-6px)}}
 .ds-words.center{text-align:center;margin:0 auto}.ds-words.center .ds-body{margin-left:auto;margin-right:auto}
 .ds-split.flip>:first-child{order:2}
+/* On phones the photo comes first, whichever side it sits on a computer, unless she picks words first. */
+@container ds (max-width:699px){.ds-split.flip>:first-child{order:0}.ds-split.m-words>:first-child{order:2}}
 .ds-products.wide .ds-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @container ds (max-width:699px){.ds-services.v-split{grid-template-columns:1fr}.ds-services.v-split .ds-row{position:static}.ds-services.v-split>.ds-btn-wrap{grid-column:1}}
 .ds-svc-list{border-top:1px solid var(--ink)}

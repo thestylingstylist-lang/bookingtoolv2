@@ -204,6 +204,10 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
                 <>
                   <p className="sd-pop-h">Layout</p>
                   {opts.map(([k, l]) => <button key={k} type="button" className={"sd-opt" + (cur === k ? " on" : "")} onClick={() => { set(pop.id!, "view", k); setPop(null) }}>{l}</button>)}
+                  {x?.type === "split" && <>
+                    <p className="sd-pop-h" style={{ marginTop: 16 }}>On phones</p>
+                    {([["", "Photo first"], ["words", "Words first"]] as const).map(([k, l]) => <button key={l} type="button" className={"sd-opt" + ((x.f.morder ?? "") === k ? " on" : "")} onClick={() => { set(pop.id!, "morder", k); setPop(null) }}>{l}</button>)}
+                  </>}
                   {x?.type === "services" && new Set(services.map((v) => v.category)).size > 1 && (() => {
                     const off = (x.f.hide_groups ?? "").split("|").filter(Boolean)
                     return <>
