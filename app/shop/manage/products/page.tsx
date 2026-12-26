@@ -29,7 +29,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
   for (const p of products) if (p.collection) groups.set(p.collection, [...(groups.get(p.collection) ?? []), p])
 
   return (
-    <Frame kicker="Shop" title="Products" tabs={shopTabs("Products")} pills={pills} action={<Link href="?edit=new" className="inline-flex rounded-full bg-lxink px-5 py-2.5 text-[13.5px] text-white no-underline">+ Add a product</Link>}>
+    <Frame kicker="Shop" title="Products" tabs={shopTabs("Products")} pills={pills} action={<span className="flex flex-wrap gap-2"><Link href="/shop/manage/products/import" className="inline-flex rounded-full bg-[#F1EFEC] px-5 py-2.5 text-[13.5px] text-lxink no-underline">Bring products over</Link><Link href="?edit=new" className="inline-flex rounded-full bg-lxink px-5 py-2.5 text-[13.5px] text-white no-underline">+ Add a product</Link></span>}>
       {sp.e === "billing" && <div className="rounded-[16px] bg-[#F8D2BE] px-5 py-3 text-[14px]">Everything saved except &ldquo;How often it charges.&rdquo; The database needs one quick refresh before that setting can save.</div>}
       {sp.edit && (editing || sp.edit === "new") && <Editor storeId={store.id} p={editing ?? null} collections={[...groups.keys()]} />}
 
