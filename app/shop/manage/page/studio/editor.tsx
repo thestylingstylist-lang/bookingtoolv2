@@ -43,6 +43,11 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
 
   const change = (next: Studio) => { setStudio(next); setState("changed") }
   const set = (id: string, key: string, value: string) => change({ ...studio, sections: studio.sections.map((s) => (s.id === id ? { ...s, f: { ...s.f, [key]: value } } : s)) })
+  // On the phone view, word changes are saved for phones only, so the computer page stays as she left it.
+  const setP = (id: string, key: string, value: string) => {
+    if (!phone || /^photo\d?$|^link$|^view$|_pos$|_mpos$|_fx$|_m$|_mxy$|_mink$/.test(key)) return set(id, key, value)
+    set(id, /_xy$/.test(key) ? key.replace(/_xy$/, "_mxy") : /_ink$/.test(key) ? key.replace(/_ink$/, "_mink") : `${key}_m`, value)
+  }
   const move = (id: string, by: number) => {
     const i = studio.sections.findIndex((s) => s.id === id), j = i + by
     if (i < 0 || j < 0 || j >= studio.sections.length) return
@@ -80,7 +85,7 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
   }
   const foot = studio.foot ?? {}
   const setFoot = (patch: Partial<NonNullable<Studio["foot"]>>) => change({ ...studio, foot: cleanFoot({ ...foot, ...patch }) })
-  const toggle = (id: string) => change({ ...studio, sections: studio.sections.map((s) => (s.id === id ? { ...s, hidden: !s.hidden } : s)) })
+  const toggle = (id: string) => change({ ...studio, sections: studio.sections.map((s) => (s.id === id ? (phone ? { ...s, mhidden: !s.mhidden } : { ...s, hidden: !s.hidden }) : s)) })
   const remove = (id: string) => { if (confirm("Remove this section?")) change({ ...studio, sections: studio.sections.filter((s) => s.id !== id) }) }
   const add = (type: SectionType) => { change({ ...studio, sections: [...studio.sections, newSection(type, name)] }); setAdding(false) }
   // Add right below the section she's on.
@@ -184,10 +189,10 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
           <button type="button" className="sd-x" onClick={() => setFonts(false)}>Done</button>
         </div>
       )}
-      <p className="sd-help">Click any words to change them; right-click them for their own colour. Tap a photo to swap it. Click the menu, or Colour on any section, to change colours. Use the bar beside each part to move, hide or remove it.</p>
+      <p className="sd-help">{phone && <b>Phone view: what you change here is for phones only. Your computer page stays as it is. </b>}Click any words to change them; right-click them for their own colour. Tap a photo to swap it. Click the menu, or Colour on any section, to change colours. Use the bar beside each part to move, hide or remove it.</p>
 
       <div className={`sd-page${phone ? " phone" : ""}`} ref={frame} style={{ ["--ds-stick" as string]: `${stick}px` }} onClick={() => setPop(null)}>
-        <StudioView studio={studio} slug={slug} name={name} logo={logo} products={products} services={services} parts={parts} edit={{ set, photo: (id, key) => { want.current = { id, key }; file.current?.click() }, menu: (at) => place("menu", at), link: (id, at) => place("link", at, id), colours: (id, x, y) => place("colour", new DOMRect(x, y, 0, 0), id), ink: (id, key, x, y) => place("ink", new DOMRect(x, y, 0, 0), id, key), foot: (at) => place("foot", new DOMRect(at.left + 20, at.top - 300, 0, 0)), size: (id, h) => change({ ...studio, sections: studio.sections.map((x) => (x.id === id ? { ...x, h } : x)) }), phone }} />
+        <StudioView studio={studio} slug={slug} name={name} logo={logo} products={products} services={services} parts={parts} edit={{ set: setP, photo: (id, key) => { want.current = { id, key }; file.current?.click() }, menu: (at) => place("menu", at), link: (id, at) => place("link", at, id), colours: (id, x, y) => place("colour", new DOMRect(x, y, 0, 0), id), ink: (id, key, x, y) => place("ink", new DOMRect(x, y, 0, 0), id, key), foot: (at) => place("foot", new DOMRect(at.left + 20, at.top - 300, 0, 0)), size: (id, h) => change({ ...studio, sections: studio.sections.map((x) => (x.id === id ? (phone ? { ...x, mh: h } : { ...x, h }) : x)) }), phone }} />
         {drag && <><div className="sd-drop" style={{ top: dropLine(drag.to) }} /><style>{`body{user-select:none;-webkit-user-select:none;cursor:grabbing}`}</style></>}
         {pop && (
           <div className="sd-pop" style={{ top: pop.top, left: pop.left }} onClick={(e) => e.stopPropagation()}>
@@ -202,12 +207,12 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
                 </>
               )
             })() : pop.kind === "ink" ? (() => {
-              const cur = sec(pop.id)?.f[`${pop.key}_ink`]
+              const cur = sec(pop.id)?.f[`${pop.key}_${phone ? "mink" : "ink"}`]
               return (
                 <>
                   <p className="sd-pop-h">These words</p>
-                  <div className="sd-sw">{["#FFFFFF", "#F3EFE8", "#B08F56", "#8E6A58", "#8B867E", "#5D5953", "#22201D", "#141312"].map((v) => <button key={v} type="button" aria-label={v} className={cur?.toLowerCase() === v.toLowerCase() ? "on" : ""} style={{ background: v }} onClick={() => set(pop.id!, `${pop.key}_ink`, v)} />)}<label className="sd-sw-any" title="Any colour"><input type="color" value={cur ?? "#22201D"} onChange={(e) => set(pop.id!, `${pop.key}_ink`, e.target.value)} />+</label></div>
-                  {cur && <button type="button" className="sd-opt" style={{ marginTop: 12 }} onClick={() => { set(pop.id!, `${pop.key}_ink`, ""); setPop(null) }}>Same as the section</button>}
+                  <div className="sd-sw">{["#FFFFFF", "#F3EFE8", "#B08F56", "#8E6A58", "#8B867E", "#5D5953", "#22201D", "#141312"].map((v) => <button key={v} type="button" aria-label={v} className={cur?.toLowerCase() === v.toLowerCase() ? "on" : ""} style={{ background: v }} onClick={() => setP(pop.id!, `${pop.key}_ink`, v)} />)}<label className="sd-sw-any" title="Any colour"><input type="color" value={cur ?? "#22201D"} onChange={(e) => setP(pop.id!, `${pop.key}_ink`, e.target.value)} />+</label></div>
+                  {cur && <button type="button" className="sd-opt" style={{ marginTop: 12 }} onClick={() => { setP(pop.id!, `${pop.key}_ink`, ""); setPop(null) }}>Same as the section</button>}
                 </>
               )
             })() : pop.kind === "foot" ? (
@@ -292,14 +297,14 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
                 onPointerDown={(e) => { e.stopPropagation(); (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); setDrag({ id: b.id, y: e.clientY, to: dropAt(e.clientY) }) }}
                 onPointerMove={(e) => drag && setDrag({ ...drag, y: e.clientY, to: dropAt(e.clientY) })}
                 onPointerUp={finishDrag}>⠿</button>
-              <span>{label(s.type)}{s.hidden ? " · hidden" : ""}</span>
+              <span>{label(s.type)}{(phone ? s.mhidden : s.hidden) ? (phone ? " · hidden on phones" : " · hidden") : ""}</span>
               <button type="button" onClick={() => move(b.id, -1)} disabled={i === 0} aria-label="Move up">↑</button>
               <button type="button" onClick={() => move(b.id, 1)} disabled={i === bars.length - 1} aria-label="Move down">↓</button>
               <button type="button" onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); place("add", r, b.id); setPop((p) => p && { ...p, left: Math.max(10, p.left - 200) }) }} className="sd-plus">+ Add</button>
               <button type="button" onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); place("colour", r, b.id); setPop((p) => p && { ...p, left: Math.max(10, p.left - 220) }) }} className="sd-plus" aria-label="Colours">Colour</button>
               {VIEWS[s.type] && <button type="button" onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); place("view", r, b.id); setPop((p) => p && { ...p, left: Math.max(10, p.left - 220) }) }} className="sd-plus">Layout</button>}
               <button type="button" onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); place("motion", r, b.id); setPop((p) => p && { ...p, left: Math.max(10, p.left - 220) }) }} className="sd-plus">Motion</button>
-              <button type="button" onClick={() => toggle(b.id)}>{s.hidden ? "Show" : "Hide"}</button>
+              <button type="button" onClick={() => toggle(b.id)}>{(phone ? s.mhidden : s.hidden) ? "Show" : "Hide"}</button>
               <button type="button" onClick={() => remove(b.id)} aria-label="Remove">✕</button>
             </div>
           )
