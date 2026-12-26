@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import { menuOf, googleFontsUrl, BTN_R, IMG_R, type Studio, type Section } from "@/lib/studio"
 
 export type StudioProduct = { id: string; title: string; image: string | null; price: string }
-export type StudioService = { id: string; name: string; category: string; time: string; price: string; desc?: string | null }
+export type StudioService = { id: string; name: string; category: string; time: string; price: string; desc?: string | null; photo?: string | null }
 type Edit = { set: (id: string, key: string, value: string) => void; photo: (id: string, key: string) => void; menu: (at: DOMRect) => void; link: (id: string, at: DOMRect) => void; colours: (id: string, x: number, y: number) => void; size: (id: string, h: number | undefined) => void; foot: (at: DOMRect) => void; ink: (id: string, key: string, x: number, y: number) => void; phone?: boolean }
 type Props = { studio: Studio; slug: string; name: string; logo: string | null; products: StudioProduct[]; services?: StudioService[]; parts?: string[]; edit?: Edit }
 
@@ -154,7 +154,7 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
         </section>
       )
     case "services": {
-      const list = services.length ? services : [1, 2, 3].map((n) => ({ id: `s${n}`, name: "Your service", category: "Services", time: "1h", price: "$0", desc: null as string | null }))
+      const list = services.length ? services : [1, 2, 3].map((n) => ({ id: `s${n}`, name: "Your service", category: "Services", time: "1h", price: "$0", desc: null as string | null, photo: null as string | null }))
       const view = s.f.view ?? "list"
       const to = (v: StudioService) => (services.length ? `${book}/${v.id}` : book)
       const stop = edit ? (e: React.MouseEvent) => e.preventDefault() : undefined
@@ -167,6 +167,7 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
               {list.slice(0, 12).map((v) => (
                 <a key={v.id} className="ds-stk-i" href={to(v)} onClick={stop}>
                   <div><span className="ds-stk-n">{v.name}</span><span className="ds-stk-m">{v.time} · {v.price}</span></div>
+                  {v.photo && <div className="ds-stk-ph"><img src={v.photo} alt="" loading="lazy" /></div>}
                   <div className="ds-stk-r">{v.desc && <p>{v.desc}</p>}<span className="ds-svc-b">Book</span></div>
                 </a>
               ))}
@@ -378,9 +379,12 @@ const CSS = `
 
 .ds-stk-n{display:block;font:var(--hw) clamp(36px,4.4cqw,72px)/1.05 var(--head);text-transform:var(--case);letter-spacing:var(--track)}
 .ds-stk-m{display:block;margin-top:14px;font:400 13px/1.6 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.ds-stk-i:has(.ds-stk-ph){grid-template-columns:minmax(0,1fr) minmax(200px,26%) minmax(220px,26%)}
+.ds-stk-ph{position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:var(--img-r,0);align-self:start}
+.ds-stk-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ds-stk-r p{margin:0 0 22px;font-size:clamp(15px,1.15cqw,18px);line-height:1.6}
 .ds-services.v-stack>.ds-btn-wrap{margin-top:30px}
-@container ds (max-width:699px){.ds-stk-i{grid-template-columns:1fr;gap:18px;min-height:56vh}.ds-services.v-stack .ds-row{flex-wrap:wrap;gap:4px 12px}}
+@container ds (max-width:699px){.ds-stk-i,.ds-stk-i:has(.ds-stk-ph){grid-template-columns:1fr;gap:18px;min-height:56vh}.ds-stk-ph{aspect-ratio:4/3}.ds-services.v-stack .ds-row{flex-wrap:wrap;gap:4px 12px}}
 .ds-acc{border-top:1px solid var(--line)}
 .ds-acc-i{border-bottom:1px solid var(--line)}
 .ds-acc-i summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:24px;align-items:center;padding:clamp(22px,2.4cqw,34px) 0;cursor:pointer}

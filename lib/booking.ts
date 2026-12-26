@@ -5,7 +5,7 @@ import type { Store } from "@/lib/store"
 
 // Booking for a store: the services she offers, her team, appointments, and the clients who come back.
 
-export type Service = { id: string; store_id: string; category: string; name: string; description: string | null; minutes: number; price_cents: number; vip_price_cents: number | null; deposit_cents: number; active: boolean; position: number }
+export type Service = { id: string; store_id: string; category: string; name: string; description: string | null; minutes: number; price_cents: number; vip_price_cents: number | null; deposit_cents: number; active: boolean; position: number; image_url?: string | null }
 export type Hours = Record<string, [string, string]> // "1" (Mon) to "7" (Sun): open, close as "09:00"
 export type Staff = { id: string; store_id: string; name: string; role: string | null; email: string | null; phone: string | null; photo_url: string | null; is_owner: boolean; hours: Hours | null; service_ids: string[]; active: boolean; position: number }
 export type Status = "pending" | "confirmed" | "done" | "no_show" | "cancelled"

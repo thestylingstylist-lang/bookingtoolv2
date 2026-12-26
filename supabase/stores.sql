@@ -279,3 +279,4 @@ create table if not exists store_supply_buys (
   bought_at timestamptz not null default now()
 );
 alter table store_supply_buys enable row level security;
+alter table store_services add column if not exists image_url text;
