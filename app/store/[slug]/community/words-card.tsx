@@ -161,8 +161,7 @@ const CSS = `
 .wc-magazine .wc-sub{margin-top:4cqw;font:italic 400 4.2cqw/1.25 "Playfair Display",Georgia,serif}
 .wc-notebook{background:#F7F6F3}.wc-notebook .wc-foot{left:18%}
 .nb-spine{position:absolute;left:12.5%;top:0;bottom:0;width:1.2px;background:#3A3835;opacity:.8}
-.nb-ring{position:absolute;left:5%;width:15%;height:5.2cqw;border:.85cqw solid #BDB8B0;border-top-color:#E4E1DC;border-radius:999px;transform:translateY(-50%);box-shadow:0 .4cqw .6cqw rgba(0,0,0,.18)}
-.nb-ring::before{content:"";position:absolute;left:-2.6cqw;top:50%;width:2.2cqw;height:2.2cqw;border-radius:50%;background:#2B2A28;transform:translateY(-50%)}
+.nb-ring{position:absolute;left:5.5%;width:2.4cqw;height:2.4cqw;border-radius:50%;background:#2B2A28;transform:translateY(-50%)}
 .nb-page{position:absolute;left:18%;right:5%;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12cqw 3cqw 16cqw}
 .nb-num{position:absolute;top:7cqw;font:400 2.6cqw/1 "Courier Prime",ui-monospace,monospace;letter-spacing:.08em}
 .nb-title{font:400 7cqw/1 "Cormorant Garamond",Georgia,serif;text-transform:uppercase;letter-spacing:.01em}
