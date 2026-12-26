@@ -10,7 +10,12 @@ const build = (vibe: Studio["vibe"], types: SectionType[], f: Partial<Record<Sec
   vibe, ...extra, sections: types.map((t) => { const s = newSection(t, "{name}"); return { ...s, f: { ...s.f, ...(f[t] ?? {}) } } }),
 })
 
-export const BUILT_IN: Template[] = [
+// Sample photos, so a template looks like a finished site. Her own photos replace them.
+const A = "/login-bg.jpg", B = "/brand/room.jpg", C = "/marvberry/254c89dcdc19b7f617306f5695940e0f.jpg", D = "/marvberry/7279af0e4e6dc32b2128ac996777baaa.jpg"
+const withPhotos = (st: Studio, ph: string[]): Studio => ({ ...st, sections: st.sections.map((s, i) => { const f = { ...s.f }; if ("photo" in f && !f.photo) f.photo = ph[i % ph.length]; for (let k = 1; k <= 8; k++) if (`photo${k}` in f && !f[`photo${k}`]) f[`photo${k}`] = ph[(k - 1) % ph.length]; return { ...s, f } }) })
+const PHOTOS: Record<string, string[]> = { "b-salon": [A, B, A, B, C, D], "b-studio": [C, D, B, A], "c-coach": [B, D, C, A], "m-gather": [D, C, A, B], "s-shop": [A, B, C, D] }
+
+const RAW: Template[] = [
   { id: "b-salon", name: "The Salon", kind: "beauty", studio: build("cinematic", ["hero", "services", "split", "gallery", "quote", "closing"], {
     hero: { kicker: "Welcome", line: "Treatments that leave you feeling like yourself, only more.", button: "Book now", link: "book" },
     services: { kicker: "Treatments", title: "The menu", view: "accordion" },
@@ -42,6 +47,8 @@ export const BUILT_IN: Template[] = [
     closing: { title: "Find something you love.", button: "Visit the shop", link: "shop" },
   }) },
 ]
+
+export const BUILT_IN: Template[] = RAW.map((t) => ({ ...t, studio: withPhotos(t.studio, PHOTOS[t.id] ?? [A, B, C, D]) }))
 
 export async function savedTemplates(): Promise<Template[]> {
   try {

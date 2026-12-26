@@ -27,7 +27,7 @@ export default async function Preview({ params, searchParams }: { params: Promis
     <div style={{ minHeight: "100vh", background: "#F6F3EE" }}>
       <div style={{ position: "sticky", top: 0, zIndex: 50, display: "flex", alignItems: "center", gap: 12, padding: "12px 20px", background: "rgba(251,250,248,.94)", backdropFilter: "blur(10px)", borderBottom: "1px solid #E3DFD9", fontFamily: "Jost, system-ui, sans-serif", fontSize: 13.5 }}>
         <a href="/shop/manage/page" style={{ color: "#8B867E", textDecoration: "none" }}>&larr; All templates</a>
-        <span style={{ marginLeft: 8, color: "#22201D" }}>Previewing <b style={{ fontWeight: 500 }}>{t.name}</b> with your name and services. Your photos go in after you pick it.</span>
+        <span style={{ marginLeft: 8, color: "#22201D" }}>Previewing <b style={{ fontWeight: 500 }}>{t.name}</b> with your name and services. The sample photos are there until you add your own.</span>
         <span style={{ marginLeft: "auto", display: "flex", border: "1px solid #E3DFD9", borderRadius: 999, padding: 3 }}>
           {[["", "Computer"], ["phone", "Phone"]].map(([k, l]) => <a key={l} href={k ? "?on=phone" : "?"} style={{ padding: "7px 14px", borderRadius: 999, textDecoration: "none", background: phone === !!k ? "#22201D" : "transparent", color: phone === !!k ? "#fff" : "#5D5953" }}>{l}</a>)}
         </span>
