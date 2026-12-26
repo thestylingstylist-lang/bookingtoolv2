@@ -201,6 +201,7 @@ function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?:
   const pos = s.f[`${k}_pos`] || "50% 50%"
   const mpos = s.f[`${k}_mpos`] || pos
   const key = edit?.phone ? `${k}_mpos` : `${k}_pos`
+  const fx = s.f[`${k}_fx`] as "zoom" | "drift" | "water" | undefined
   const at = (e: React.PointerEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
     const x = Math.round(Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100)))
@@ -208,8 +209,19 @@ function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?:
     edit!.set(s.id, key, `${x}% ${y}%`)
   }
   return (
-    <div className={cls + (moving ? " ds-moving" : "")} style={{ "--pos": pos, "--mpos": mpos } as React.CSSProperties}>
-      {v ? <img src={v} alt="" /> : <span className="ds-ph-empty" />}
+    <div className={cls + (moving ? " ds-moving" : "") + (fx ? ` fx-${fx}` : "")} style={{ "--pos": pos, "--mpos": mpos } as React.CSSProperties}>
+      {v ? <img src={v} alt="" style={fx === "water" ? { filter: `url(#ds-water-${s.id})` } : undefined} /> : <span className="ds-ph-empty" />}
+      {v && fx === "water" && (
+        // Water: a slow ripple, like light moving on the surface.
+        <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden>
+          <filter id={`ds-water-${s.id}`} x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.008 0.03" numOctaves="2" seed="3" result="n">
+              <animate attributeName="baseFrequency" dur="14s" values="0.008 0.03;0.011 0.036;0.008 0.03" repeatCount="indefinite" />
+            </feTurbulence>
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </svg>
+      )}
       {edit && moving && v && (
         <div className="ds-mover" onPointerDown={(e) => { down.current = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); at(e) }} onPointerMove={(e) => down.current && at(e)} onPointerUp={() => { down.current = false }}>
           <span>Drag to the part that should show{edit.phone ? " on phones" : " on computers"}</span>
@@ -219,6 +231,11 @@ function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?:
         <div className="ds-ph-btns">
           <button type="button" className="ds-ph-btn" onClick={() => edit.photo(s.id, k)}>{v ? "Change photo" : "Add a photo"}</button>
           {v && <button type="button" className="ds-ph-btn" onClick={() => setMoving((m) => !m)}>{moving ? "Done" : edit.phone ? "Move it for phones" : "Move it"}</button>}
+          {v && !moving && (
+            <select className="ds-ph-btn ds-ph-fx" value={fx ?? ""} onChange={(e) => edit.set(s.id, `${k}_fx`, e.target.value)} aria-label="Photo motion">
+              <option value="">Still photo</option><option value="zoom">Slow zoom</option><option value="drift">Gentle drift</option><option value="water">Water ripple</option>
+            </select>
+          )}
         </div>
       )}
     </div>
@@ -263,7 +280,7 @@ const CSS = `
 .ds-mark img{height:40px;width:auto;display:block}
 .ds-top nav{display:flex;gap:28px;font-size:12px;letter-spacing:.18em;text-transform:uppercase}
 .ds-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:82vh;align-items:center}
-.ds-hero-ph{height:100%;min-height:60vh;position:relative}
+.ds-hero-ph{height:100%;min-height:60vh;position:relative;overflow:hidden}
 .ds-hero-tx{padding:var(--pad) clamp(24px,6cqw,96px)}
 .v-cinematic .ds-hero{grid-template-columns:1fr;position:relative;min-height:92vh}
 .v-cinematic .ds-hero-ph{position:absolute;inset:0}
@@ -280,7 +297,7 @@ const CSS = `
 .v-minimalist .ds-words,.ds-quote,.ds-close{text-align:center;margin-inline:auto}
 .v-minimalist .ds-words .ds-body{margin-inline:auto}
 .ds-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6cqw,110px);align-items:center;padding:var(--pad) clamp(24px,5cqw,72px)}
-.ds-split-ph{position:relative;aspect-ratio:4/5}
+.ds-split-ph{position:relative;aspect-ratio:4/5;overflow:hidden}
 .ds-products{padding:var(--pad) clamp(24px,5cqw,72px)}
 .ds-row{margin-bottom:44px}
 .ds-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px 26px}
@@ -317,6 +334,13 @@ const CSS = `
 .ds-resize:hover::before{border-top-color:#8B867E}.ds-resize:hover span{opacity:1}
 .ds img{object-position:var(--pos,50% 50%)}
 @container ds (max-width:699px){.ds img{object-position:var(--mpos,var(--pos,50% 50%))}}
+.fx-zoom img{animation:ds-zoom 22s ease-in-out infinite alternate}
+.fx-drift img{animation:ds-drift 26s ease-in-out infinite alternate;scale:1.08}
+@keyframes ds-zoom{from{transform:scale(1)}to{transform:scale(1.12)}}
+@keyframes ds-drift{from{transform:translate3d(-2.5%,0,0)}to{transform:translate3d(2.5%,-1.5%,0)}}
+.fx-water img{scale:1.03}
+@media (prefers-reduced-motion:reduce){.fx-zoom img,.fx-drift img{animation:none}.fx-water img{filter:none!important}}
+.ds-ph-fx{appearance:none;-webkit-appearance:none;padding-right:20px!important}
 .ds-ph-btns{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:8px;z-index:3}
 .ds-ph-btns .ds-ph-btn{position:static;transform:none}
 .ds-mover{position:absolute;inset:0;z-index:2;cursor:crosshair;touch-action:none;background:rgba(0,0,0,.18);display:flex;align-items:flex-end;justify-content:center;padding-bottom:18px}

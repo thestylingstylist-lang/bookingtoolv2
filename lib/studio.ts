@@ -95,6 +95,7 @@ export function cleanStudio(raw: unknown, name: string): Studio {
       if (typeof v === "string") f[k] = k === "photo" ? (/^https:\/\//.test(v) || v.startsWith("/") ? v.slice(0, 600) : "") : k === "link" ? cleanLink(v) : v.slice(0, 1500)
       // Where the photo sits in its frame, on a computer and on a phone, kept apart.
       for (const p of [`${k}_pos`, `${k}_mpos`]) if (k === "photo" && typeof x.f?.[p] === "string" && /^\d{1,3}% \d{1,3}%$/.test(x.f[p])) f[p] = x.f[p]
+      if (k === "photo" && ["zoom", "drift", "water"].includes(x.f?.photo_fx)) f.photo_fx = x.f.photo_fx
     }
     return { id: String(x.id ?? id()).slice(0, 20), type: x.type, ...(x.hidden ? { hidden: true } : {}), ...(x.c ? { c: { bg: hex(x.c.bg, "#F6F3EE"), ink: hex(x.c.ink, "#22201D") } } : {}), ...((["none", "slide", "rise", "fade"] as unknown[]).includes(x.m) ? { m: x.m as Motion } : {}), ...(typeof x.h === "number" && x.h >= 8 && x.h <= 300 ? { h: Math.round(x.h * 10) / 10 } : {}), f }
   })
