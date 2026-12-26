@@ -14,6 +14,8 @@ export default function TeamLoginPage() {
           <h1 className="mt-5 font-semibold tracking-tight text-[30px] leading-tight text-[#16151a]">Team log in</h1>
           <p className="mt-2 text-sm text-[#8e8c93]">For the Marvberry team only.</p>
         </div>
+        <a href="/admin/google" className="mb-5 flex h-12 w-full items-center justify-center rounded-full border border-[#d9d7d2] bg-white text-[15px] font-medium text-[#16151a] hover:border-[#16151a]">Continue with Google</a>
+        <p className="mb-5 text-center text-xs uppercase tracking-[0.18em] text-[#a3a1a6]">or</p>
         <LoginForm team />
       </div>
     </main>
