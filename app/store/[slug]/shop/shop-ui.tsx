@@ -7,10 +7,10 @@ import { AccountPanel } from "../account-panel"
 
 type Props = { slug: string; name: string; logo: string | null; items: ShopItem[]; gift: boolean; tax: boolean; ready: boolean; signedIn: boolean; productId?: string; fullPage?: boolean }
 
-const kindOf = (i: ShopItem) => (i.kind === "membership" ? "Membership" : i.kind === "external" ? "Printed" : "Downloads")
+const kindOf = (i: ShopItem) => (i.kind === "membership" ? "Membership" : i.kind === "external" ? "Printed" : i.ship ? "Products" : "Downloads")
 
 export default function ShopUI({ slug, name, logo, items, gift, tax, ready, signedIn, productId, fullPage = false }: Props) {
-  const bag = useBag({ slug, all: items, gift, tax, ready, name, logo, fullPage })
+  const bag = useBag({ slug, all: items.flatMap((i) => [i, ...(i.options ?? []).map((o) => ({ ...i, id: o.id, title: `${i.title} · ${o.name}`, cents: o.cents, price: o.price, was: null, options: undefined }))]), gift, tax, ready, name, logo, fullPage })
   const [acct, setAcct] = useState(false)
   const [cat, setCat] = useState("All")
   const [menu, setMenu] = useState(false)
@@ -21,8 +21,12 @@ export default function ShopUI({ slug, name, logo, items, gift, tax, ready, sign
   const cats = ["All", ...new Set(items.map(groupOf))]
   const shown = cat === "All" ? items : items.filter((i) => groupOf(i) === cat)
   const product = productId ? items.find((i) => i.id === productId) : null
-  const buy = (i: ShopItem) => (i.kind === "external" ? (i.external_url ? window.open(i.external_url, "_blank", "noopener") : null) : bag.add(i))
-  const action = (i: ShopItem) => (i.kind === "external" ? "Buy on Amazon" : i.access === "free" ? "Get it free" : i.kind === "membership" ? "Join" : bag.ids.includes(i.id) ? "In your bag" : "Add to bag")
+  // A product with sizes or colours: the one she picked goes in the bag, at its own price.
+  const [picked, setPicked] = useState<Record<string, string>>({})
+  const optOf = (i: ShopItem) => (i.options?.length ? i.options.find((o) => o.id === picked[i.id]) ?? i.options.find((o) => !o.out) ?? i.options[0] : null)
+  const asBag = (i: ShopItem): ShopItem => { const o = optOf(i); return o ? { ...i, id: o.id, title: `${i.title} · ${o.name}`, cents: o.cents, price: o.price, was: null, options: undefined } : i }
+  const buy = (i: ShopItem) => (i.kind === "external" ? (i.external_url ? window.open(i.external_url, "_blank", "noopener") : null) : optOf(i)?.out ? null : bag.add(asBag(i)))
+  const action = (i: ShopItem) => (i.kind === "external" ? "Buy on Amazon" : i.access === "free" ? "Get it free" : i.kind === "membership" ? "Join" : optOf(i)?.out ? "Sold out" : bag.ids.includes(asBag(i).id) ? "In your bag" : "Add to bag")
   const person = <svg width="21" height="21" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.2"><circle cx="11" cy="7" r="4.5" /><path d="M2.5 21c.8-4.6 4.2-7 8.5-7s7.7 2.4 8.5 7" /></svg>
 
   return (
@@ -49,7 +53,8 @@ export default function ShopUI({ slug, name, logo, items, gift, tax, ready, sign
             <a className="sh-back" href={`${base}/shop`}>&larr; All products</a>
             <span className="k">{groupOf(product)}</span>
             <h1>{product.title}</h1>
-            <p className="sh-price">{product.was && <s>{product.was}</s>}{product.price}</p>
+            <p className="sh-price">{optOf(product) ? optOf(product)!.price : <>{product.was && <s>{product.was}</s>}{product.price}</>}</p>
+            {product.options && <div className="sh-opts" role="radiogroup" aria-label="Choose one">{product.options.map((o) => <button key={o.id} type="button" role="radio" aria-checked={optOf(product)?.id === o.id} className={(optOf(product)?.id === o.id ? "on " : "") + (o.out ? "out" : "")} onClick={() => setPicked((p) => ({ ...p, [product.id]: o.id }))}>{o.name}</button>)}</div>}
             {product.description && <p className="sh-desc">{product.description.split(/(?<=[.!?])\s/)[0]}</p>}
             <button className="sh-buy" onClick={() => buy(product)}>{action(product)}</button>
             <p className="sh-note">{product.kind === "external" ? "Printed and shipped by Amazon." : product.kind === "membership" ? (product.every === "One time" ? "One payment. Yours to keep." : `Renews ${(product.every ?? "Monthly").toLowerCase()}. Cancel anytime from your account.`) : product.ship ? "Shipped to your door." : "Yours to download the moment you pay."}</p>
@@ -111,7 +116,7 @@ export default function ShopUI({ slug, name, logo, items, gift, tax, ready, sign
                 <a href={`${base}/shop/${i.id}`} className="sh-ph">{i.image ? <img src={i.image} alt="" loading="lazy" /> : null}</a>
                 <a href={`${base}/shop/${i.id}`} className="sh-name">{i.title}</a>
                 <span className="sh-pr">{i.was && <s>{i.was}</s>}{i.price}</span>
-                <button className="sh-add" onClick={() => buy(i)}>{action(i)}</button>
+                {i.options ? <a className="sh-add" href={`${base}/shop/${i.id}`}>Choose {i.options.length} options</a> : <button className="sh-add" onClick={() => buy(i)}>{action(i)}</button>}
               </div>
             ))}
             {shown.length === 0 && <p className="k">Nothing here yet.</p>}
@@ -157,7 +162,7 @@ html,body{margin:0;background:#F3F2EF}
 .sh-pr{margin-top:4px;font-size:12.5px;color:var(--mute)}
 .sh-pr s,.sh-price s{margin-right:8px;opacity:.7}
 .sh-add{margin-top:10px;background:none;border:0;border-bottom:1px solid transparent;padding:2px 0;font:400 10.5px Jost,system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--ink);cursor:pointer;opacity:0;transition:opacity .25s,border-color .25s}
-.sh-it:hover .sh-add,.sh-add:focus{opacity:1;border-bottom-color:var(--ink)}
+.sh-add{text-decoration:none;display:inline-block}.sh-it:hover .sh-add,.sh-add:focus{opacity:1;border-bottom-color:var(--ink)}
 @media (hover:none){.sh-add{opacity:1}}
 .sh-p{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:calc(100vh - 86px)}
 .sh-p-ph{background:#E9E7E2}
@@ -166,6 +171,7 @@ html,body{margin:0;background:#F3F2EF}
 .sh-back{font-size:12.5px;color:var(--mute);margin-bottom:34px}
 .sh-p-info h1{font:400 clamp(36px,4vw,54px)/1.05 "Cormorant Garamond",Georgia,serif;margin:12px 0 12px}
 .sh-price{font-size:15px;margin:0 0 22px}
+.sh-opts{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 24px}.sh-opts button{border:1px solid #D9D4CC;background:transparent;padding:10px 16px;font:400 13px Jost,system-ui,sans-serif;color:var(--ink);cursor:pointer}.sh-opts button.on{border-color:var(--ink);background:var(--ink);color:#fff}.sh-opts button.out{opacity:.4;text-decoration:line-through}
 .sh-desc{color:#5D5953;line-height:1.7;margin:0 0 30px;white-space:pre-line}
 .sh-buy{border:0;background:var(--ink);color:#fff;padding:17px 44px;font:500 11.5px Jost,system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;cursor:pointer}
 .sh-det{padding:clamp(48px,6vw,96px) clamp(24px,5vw,72px) 72px;border-top:1px solid #DDDAD3}

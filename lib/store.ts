@@ -60,7 +60,7 @@ export type StoreProduct = {
   low_stock_at?: number | null
   barcode?: string | null
   location?: string | null
-  variants?: { name: string; stock: number | null }[] | null
+  variants?: { name: string; stock: number | null; price_cents?: number | null }[] | null
   billing?: string | null
 }
 
@@ -80,6 +80,13 @@ export const perWords = (p: { kind: string; billing?: string | null }) => (p.kin
 
 // When an item counts as running low: her own number, or 3 if she hasn't set one.
 export const lowAt = (p: { low_stock_at?: number | null }) => p.low_stock_at ?? 3
+// Sizes or colours a buyer picks from. Each can have its own price; without one it sells at the product's price.
+// In the bag and at checkout an option is "<product id>~<number>".
+export function optionsOf(p: { id: string; price_cents: number; sale_cents?: number | null; variants?: { name: string; stock: number | null; price_cents?: number | null }[] | null }) {
+  const base = p.sale_cents && p.sale_cents < p.price_cents ? p.sale_cents : p.price_cents
+  return (p.variants ?? []).length > 1 ? p.variants!.map((v, i) => ({ id: `${p.id}~${i}`, name: v.name, cents: v.price_cents != null && v.price_cents >= 0 ? v.price_cents : base, out: v.stock === 0 })) : []
+}
+export const splitOption = (id: string) => { const [pid, n] = id.split("~"); return { pid, n: n === undefined ? null : parseInt(n) } }
 export const stockOf = (p: { stock?: number | null; variants?: { stock: number | null }[] | null }) => (p.variants?.length ? p.variants.reduce((a, v) => a + (v.stock ?? 0), 0) : p.stock ?? null)
 
 export type StoreSession = {

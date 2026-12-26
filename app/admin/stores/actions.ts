@@ -140,11 +140,13 @@ export async function saveProduct(storeId: string, productId: string | null, for
   if (form.has("barcode")) row.barcode = S(form, "barcode").slice(0, 40) || null
   if (form.has("location")) row.location = S(form, "location").slice(0, 60) || null
   if (form.has("variant_name_0")) {
-    const vs: { name: string; stock: number | null }[] = []
+    const vs: { name: string; stock: number | null; price_cents?: number }[] = []
     for (let i = 0; i < 8; i++) {
       const name = S(form, `variant_name_${i}`).slice(0, 40)
       const n = parseInt(S(form, `variant_qty_${i}`))
-      if (name) vs.push({ name, stock: Number.isFinite(n) && n >= 0 ? n : null })
+      // Its own price, if she gave one; otherwise it sells at the product's price.
+      const pr = parseFloat(S(form, `variant_price_${i}`).replace(/[^0-9.]/g, ""))
+      if (name) vs.push({ name, stock: Number.isFinite(n) && n >= 0 ? n : null, ...(Number.isFinite(pr) && pr >= 0 ? { price_cents: Math.round(pr * 100) } : {}) })
     }
     row.variants = vs.length ? vs : null
   }

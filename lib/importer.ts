@@ -13,7 +13,7 @@ export type Incoming = {
   sku: string | null
   category: string | null
   vendor: string | null
-  variants: { name: string; stock: number | null }[]
+  variants: { name: string; stock: number | null; price_cents?: number }[]
   active: boolean
 }
 
@@ -76,7 +76,7 @@ function shopify(recs: Record<string, string>[]): Incoming[] {
     if (img && !p.images.includes(img)) p.images.push(img)
     const opt = [r["option1 value"], r["option2 value"], r["option3 value"]].filter((x) => x && x !== "Default Title").join(" / ")
     const qty = int(r["variant inventory qty"])
-    if (opt) p.variants.push({ name: opt.slice(0, 40), stock: qty })
+    if (opt) p.variants.push({ name: opt.slice(0, 40), stock: qty, price_cents: money(r["variant price"]) })
     if (qty !== null) p.stock = (p.stock ?? 0) + qty
   }
   return [...by.values()]
@@ -98,7 +98,8 @@ function squarespace(recs: Record<string, string>[]): Incoming[] {
     }
     const opt = [r["option value 1"], r["option value 2"], r["option value 3"]].filter(Boolean).join(" / ")
     const qty = (r["stock"] || "").toLowerCase() === "unlimited" ? null : int(r["stock"])
-    if (opt) p.variants.push({ name: opt.slice(0, 40), stock: qty })
+    const own = (r["on sale"] || "").toLowerCase() === "yes" && money(r["sale price"]) ? money(r["sale price"]) : money(r["price"])
+    if (opt) p.variants.push({ name: opt.slice(0, 40), stock: qty, ...(own ? { price_cents: own } : {}) })
     if (qty !== null) p.stock = (p.stock ?? 0) + qty
   }
   return [...by.values()]
@@ -121,7 +122,8 @@ function wix(recs: Record<string, string>[]): Incoming[] {
       const p = by.get(key)
       if (!p) continue
       const opt = [r["productoptiondescription1"], r["productoptiondescription2"]].filter(Boolean).join(" / ")
-      if (opt) p.variants.push({ name: opt.slice(0, 40), stock: /^\d+$/.test(r["inventory"] || "") ? int(r["inventory"]) : null })
+      const extra = money(r["surcharge"])
+      if (opt) p.variants.push({ name: opt.slice(0, 40), stock: /^\d+$/.test(r["inventory"] || "") ? int(r["inventory"]) : null, ...(extra ? { price_cents: (p.sale_cents ?? p.price_cents) + extra } : {}) })
     }
   }
   return [...by.values()]
