@@ -7,10 +7,14 @@ import StudioView, { type StudioProduct, type StudioService } from "@/app/studio
 import { SECTIONS, VIBES, LINKS, MOTIONS, VIEWS, cleanLink, cleanFoot, MENU_DEFAULT, HEAD_FONTS, BODY_FONTS, fontName, menuOf, newSection, type Studio, type SectionType, type Menu } from "@/lib/studio"
 import { saveStudio, uploadStudioPhoto } from "./actions"
 
-type Props = { initial: Studio; live: boolean; slug: string; name: string; logo: string | null; products: StudioProduct[]; services: StudioService[]; parts: string[]; templates?: { id: string; name: string; kind: string; studio: Studio }[]; undoTo?: Studio | null }
+type Props = { initial: Studio; live: boolean; slug: string; name: string; logo: string | null; products: StudioProduct[]; services: StudioService[]; parts: string[]; templates?: { id: string; name: string; kind: string; studio: Studio }[]; undoTo?: Studio | null; team?: { back: string; saveAction: (json: string, live: boolean) => Promise<{ ok: boolean; error?: string }>; uploadAction: (form: FormData) => Promise<{ url?: string; error?: string }> } }
 const SWATCH = ["#FFFFFF", "#F6F3EE", "#EFE6DA", "#E9D8CF", "#DCE3D3", "#8E6A58", "#22201D", "#141312"]
 
-export default function StudioEditor({ initial, live: wasLive, slug, name, logo, products, services, parts, undoTo = null }: Props) {
+export default function StudioEditor({ initial, live: wasLive, slug, name, logo, products, services, parts, undoTo = null, team }: Props) {
+  // The team edits templates with the same studio: saving goes to the template, "live" means it's in the owners' gallery.
+  const doSave = team?.saveAction ?? saveStudio
+  const doUpload = team?.uploadAction ?? uploadStudioPhoto
+  const T = team ? { see: null, on: "Take out of the gallery", off: "Put in the gallery", live: "Saved · In the owners' gallery", not: "Saved · Hidden from owners", back: team.back, backLabel: "← Templates" } : { see: `/store/${slug}`, on: "Take it off my store", off: "Make it my store's page", live: "Saved · Live on your store", not: "Saved · Not live yet", back: "/shop/manage/page", backLabel: "← Design" }
   const [studio, setStudio] = useState(initial)
   const [live, setLive] = useState(wasLive)
   const [state, setState] = useState<"saved" | "changed" | "saving" | "error">(undoTo ? "changed" : "saved")
@@ -128,13 +132,13 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
     setMsg("Adding your photo…")
     const fd = new FormData()
     fd.set("file", f)
-    const r = await uploadStudioPhoto(fd)
+    const r = await doUpload(fd)
     if (r.url) { set(at.id, at.key, r.url); setMsg("") } else setMsg(r.error ?? "That photo didn't upload.")
   }
 
   async function save(goLive = live) {
     setState("saving")
-    const r = await saveStudio(JSON.stringify(studio), goLive)
+    const r = await doSave(JSON.stringify(studio), goLive)
     if (r.ok) { setState("saved"); setLive(goLive); setMsg("") } else { setState("error"); setMsg(r.error ?? "That didn't save.") }
   }
 
@@ -142,7 +146,7 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
   return (
     <div className="sd">
       <div className="sd-bar" ref={head}>
-        <a href="/shop/manage/page" className="sd-back">&larr; Design</a>
+        <a href={T.back} className="sd-back">{T.backLabel}</a>
         {/* On a phone these tools sit in a bar stuck to the bottom of the screen, under her thumb. */}
         <div className="sd-tools">
         <div className="sd-vibes" role="radiogroup" aria-label="Your vibe">
@@ -159,13 +163,13 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
           <button type="button" role="radio" aria-checked={!phone} className={!phone ? "on" : ""} onClick={() => setPhone(false)}>Computer</button>
           <button type="button" role="radio" aria-checked={phone} className={phone ? "on" : ""} onClick={() => setPhone(true)}>Phone</button>
         </div>
-        <a className="sd-ghost sd-only-m" href={`/store/${slug}`} target="_blank" rel="noreferrer">See my store</a>
-        <button type="button" className="sd-ghost sd-only-m" onClick={() => save(!live)} disabled={state === "saving"}>{live ? "Take it off my store" : "Make it my store's page"}</button>
+        {T.see && <a className="sd-ghost sd-only-m" href={T.see} target="_blank" rel="noreferrer">See my store</a>}
+        <button type="button" className="sd-ghost sd-only-m" onClick={() => save(!live)} disabled={state === "saving"}>{live ? T.on : T.off}</button>
         </div>
         <div className="sd-acts">
-          <span className="sd-state">{msg || (state === "saving" ? "Saving…" : state === "changed" ? "Not saved yet" : state === "error" ? "Didn't save" : live ? "Saved · Live on your store" : "Saved · Not live yet")}</span>
-          <a className="sd-ghost sd-no-m" href={`/store/${slug}`} target="_blank" rel="noreferrer">See my store</a>
-          <button type="button" className="sd-ghost sd-no-m" onClick={() => save(!live)} disabled={state === "saving"}>{live ? "Take it off my store" : "Make it my store's page"}</button>
+          <span className="sd-state">{msg || (state === "saving" ? "Saving…" : state === "changed" ? "Not saved yet" : state === "error" ? "Didn't save" : live ? T.live : T.not)}</span>
+          {T.see && <a className="sd-ghost sd-no-m" href={T.see} target="_blank" rel="noreferrer">See my store</a>}
+          <button type="button" className="sd-ghost sd-no-m" onClick={() => save(!live)} disabled={state === "saving"}>{live ? T.on : T.off}</button>
           <button type="button" className="sd-save" onClick={() => save()} disabled={state === "saving" || state === "saved"}>{state === "saved" ? "Saved ✓" : "Save"}</button>
         </div>
       </div>

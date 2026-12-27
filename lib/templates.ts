@@ -3,7 +3,7 @@
 import { createAdminClient } from "@/lib/supabase/admin"
 import { newSection, cleanStudio, type Studio, type SectionType } from "@/lib/studio"
 
-export type Template = { id: string; name: string; kind: string; studio: Studio; from?: string | null }
+export type Template = { id: string; name: string; kind: string; studio: Studio; from?: string | null; published?: boolean }
 export const KINDS: [string, string][] = [["beauty", "Beauty and wellness"], ["coach", "Coaching and services"], ["shop", "Shop"], ["ministry", "Ministry and community"]]
 
 const build = (vibe: Studio["vibe"], types: SectionType[], f: Partial<Record<SectionType, Record<string, string>>>, extra: Partial<Studio> = {}): Studio => ({
@@ -50,10 +50,15 @@ const RAW: Template[] = [
 
 export const BUILT_IN: Template[] = RAW.map((t) => ({ ...t, studio: withPhotos(t.studio, PHOTOS[t.id] ?? [A, B, C, D]) }))
 
-export async function savedTemplates(): Promise<Template[]> {
+export async function savedTemplates(all = false): Promise<Template[]> {
   try {
-    const { data } = await createAdminClient().from("studio_templates").select("id,name,kind,studio,from_store").order("created_at", { ascending: false }).limit(100)
-    return ((data ?? []) as { id: string; name: string; kind: string; studio: Studio; from_store: string | null }[]).map((t) => ({ id: t.id, name: t.name, kind: t.kind, studio: t.studio, from: t.from_store }))
+    // Owners only see templates the team has put in the gallery; the team sees everything.
+    let q = createAdminClient().from("studio_templates").select("id,name,kind,studio,from_store,published").order("created_at", { ascending: false }).limit(200)
+    if (!all) q = q.neq("published", false)
+    const first = await q
+    let data: unknown[] | null = first.data
+    if (first.error) data = (await createAdminClient().from("studio_templates").select("id,name,kind,studio,from_store").order("created_at", { ascending: false }).limit(100)).data
+    return ((data ?? []) as { id: string; name: string; kind: string; studio: Studio; from_store: string | null; published?: boolean }[]).map((t) => ({ id: t.id, name: t.name, kind: t.kind, studio: t.studio, from: t.from_store, published: t.published !== false }))
   } catch { return [] }
 }
 

@@ -319,3 +319,7 @@ alter table store_group_members enable row level security;
 
 -- How a store shows up on Google: search title and description, site icon, address, phone and hours.
 alter table stores add column if not exists seo jsonb;
+
+-- The team's Design Studio: templates can be hidden from owners while they're being made.
+alter table studio_templates add column if not exists published boolean not null default true;
+alter table studio_templates add column if not exists updated_at timestamptz not null default now();
