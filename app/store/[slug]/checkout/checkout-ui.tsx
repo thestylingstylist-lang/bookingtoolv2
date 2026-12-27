@@ -322,15 +322,21 @@ function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; ship: 
               ))}
             </div>
           )}
+          {/* A code that takes it to $0: nothing to pay, so no card. */}
+          {t.total.minorUnitsAmount === 0 ? <>
+          <h1>Nothing to pay today.</h1>
+          <p className="mute" style={{ margin: 0 }}>Your code covers it. Accept the terms and you&rsquo;re in.</p>
+          </> : <>
           <h1>How would you like to pay?</h1>
           <p className="mute" style={{ margin: 0 }}>Your card goes straight to our secure payment processor. We never see the number.</p>
-          <div className="pay"><PaymentElement options={{ layout: "accordion", ...(s.tax ? { fields: { billingDetails: { name: "never", address: "never" } } } : {}) }} /></div>
+          </>}
+          <div className="pay" style={t.total.minorUnitsAmount === 0 ? { display: "none" } : undefined}><PaymentElement options={{ layout: "accordion", ...(s.tax ? { fields: { billingDetails: { name: "never", address: "never" } } } : {}) }} /></div>
           <label style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 26, fontSize: 13, cursor: "pointer" }}>
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 16, height: 16, marginTop: 2, accentColor: "#22201D" }} />
             <span>I accept the <a href={`/store/${s.slug}/returns`} target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>terms, returns and refunds</a>{s.member && s.inCart.some((i) => i.kind === "membership" && i.every !== "One time") ? ", and understand my membership renews until I cancel" : ""}.</span>
           </label>
           {msg && <p className="err">{msg}</p>}
-          <button className="dark" style={{ marginTop: 24 }} disabled={busy || !c.canConfirm}>{busy ? "Paying…" : `Pay ${t.total.amount}`}</button>
+          <button className="dark" style={{ marginTop: 24 }} disabled={busy || !c.canConfirm}>{busy ? "One moment…" : t.total.minorUnitsAmount === 0 ? "Complete" : `Pay ${t.total.amount}`}</button>
           <button type="button" className="back" onClick={() => { setMsg(""); if (s.pre) s.onRedo(); else setStep(1) }}>&larr; Back to your details</button>
         </form>
       )}
