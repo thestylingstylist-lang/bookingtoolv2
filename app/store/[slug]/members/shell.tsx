@@ -4,9 +4,9 @@ import "@fontsource/cormorant-garamond/400-italic.css"
 import "@fontsource/jost/400.css"
 import "@fontsource/jost/500.css"
 
-type Props = { slug: string; name: string; logo?: string | null; on: "library" | "community" | "account"; member: boolean; who: string; children: React.ReactNode }
+type Props = { slug: string; name: string; logo?: string | null; on: "library" | "community" | "account"; member: boolean; who: string; children: React.ReactNode; groups?: { id: string; name: string }[]; group?: string | null }
 
-export default function MemberShell({ slug, name, logo, on, member, who, children }: Props) {
+export default function MemberShell({ slug, name, logo, on, member, who, children, groups = [], group = null }: Props) {
   const base = `/store/${slug}`
   const link = (k: Props["on"], href: string, label: string) => <a href={href} className={on === k ? "on" : ""}>{label}</a>
   return (
@@ -19,7 +19,13 @@ export default function MemberShell({ slug, name, logo, on, member, who, childre
         <span className="mb-k">Members</span>
         <nav>
           {link("library", member ? `${base}/members?library=1` : `${base}/members`, member ? "Library" : "Join")}
-          {member && link("community", `${base}/community`, "Community")}
+          {member && (groups.length ? (
+            // Community opens to show her groups underneath, like a folder.
+            <details className="mb-groups" open={on === "community"}>
+              <summary className={on === "community" && !group ? "on" : ""}><a href={`${base}/community`}>Community</a><span aria-hidden>▾</span></summary>
+              {groups.map((g) => <a key={g.id} href={`${base}/community?g=${g.id}`} className={"mb-sub" + (group === g.id ? " on" : "")}>{g.name}</a>)}
+            </details>
+          ) : link("community", `${base}/community`, "Community"))}
           {link("account", `${base}/members/account`, "Account")}
         </nav>
         <div className="mb-me"><span>{who}</span><a href={`${base}/members/signout`}>Sign out</a><a href={base}>&larr; Back to the store</a></div>
@@ -31,6 +37,7 @@ export default function MemberShell({ slug, name, logo, on, member, who, childre
 }
 
 export const MB_CSS = `
+.mb-groups summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer}.mb-groups summary::-webkit-details-marker{display:none}.mb-groups summary span{font-size:11px;color:var(--mute);transition:transform .2s}.mb-groups:not([open]) summary span{transform:rotate(-90deg)}.mb-groups .mb-sub{display:block;padding-left:14px;font-size:13px;color:var(--mute)}.mb-groups .mb-sub.on{color:var(--ink)}.mb-groups summary.on a{color:var(--ink)}
 html,body{margin:0;background:#FBFCF9}
 .mb{--ink:#22201D;--mute:#8B867E;--line:#E4E2DC;min-height:100vh;display:grid;grid-template-columns:220px minmax(0,1fr);background:#FBFCF9;color:var(--ink);font:400 14px/1.55 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .mb *{box-sizing:border-box}

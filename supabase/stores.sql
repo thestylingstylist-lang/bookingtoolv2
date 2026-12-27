@@ -295,3 +295,24 @@ alter table studio_templates enable row level security;
 
 -- How a words-only community post is set: editorial, statement, ink, sand or frame.
 alter table store_posts add column if not exists look text;
+
+-- Community groups: members see every group; the owner decides whether each is open or by request.
+create table if not exists store_groups (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references stores(id) on delete cascade,
+  name text not null,
+  about text,
+  access text not null default 'request' check (access in ('open', 'request')),
+  position int not null default 0,
+  created_at timestamptz not null default now()
+);
+create table if not exists store_group_members (
+  group_id uuid not null references store_groups(id) on delete cascade,
+  email text not null,
+  status text not null default 'pending' check (status in ('pending', 'in')),
+  created_at timestamptz not null default now(),
+  primary key (group_id, email)
+);
+alter table store_posts add column if not exists group_id uuid references store_groups(id) on delete cascade;
+alter table store_groups enable row level security;
+alter table store_group_members enable row level security;
