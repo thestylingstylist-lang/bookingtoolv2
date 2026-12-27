@@ -24,6 +24,30 @@ export async function GET(request: NextRequest) {
   for (const st of (selling ?? []) as Store[]) await catchUpStock(st, 2)
   const now = Date.now()
 
+  // Gifted stores: two weeks before the gift ends, a gentle note to add a card. Sent once.
+  try {
+    const { data: gifts } = await db.from("store_gifts").select("*").not("claimed_at", "is", null).is("reminded_at", null).lte("free_until", new Date(now + 14 * DAY).toISOString()).gt("free_until", new Date(now).toISOString())
+    const { sendEmail } = await import("@/lib/email")
+    const { shopPlan } = await import("@/app/shop/manage/settings/billing")
+    for (const g of gifts ?? []) {
+      const { data: st } = await db.from("stores").select("id, name, owner_email").eq("id", g.store_id).maybeSingle()
+      if (!st?.owner_email) continue
+      const plan = await shopPlan(st.id, st.owner_email.toLowerCase())
+      if (plan.status !== "active" && plan.status !== "past_due") {
+        const end = new Date(g.free_until).toLocaleDateString("en-US", { month: "long", day: "numeric" })
+        const link = `${origin}/shop/manage/settings`
+        await sendEmail({
+          to: st.owner_email,
+          subject: `Your gift month ends ${end}`,
+          html: `<p>${g.to_name ? `Hi ${g.to_name},` : "Hi,"}</p><p>Your first month of ${st.name} was a gift${g.from_name ? ` from ${g.from_name}` : ""}. It ends on ${end}.</p><p>To keep your website open, add your card before then. It's $9.99 a month, and nothing is charged until your gift ends.</p><p><a href="${link}">Add my card</a></p>`,
+          text: `Your first month of ${st.name} was a gift${g.from_name ? ` from ${g.from_name}` : ""}. It ends on ${end}.\n\nTo keep your website open, add your card before then. It's $9.99 a month, and nothing is charged until your gift ends.\n\n${link}`,
+          fromName: "Marvberry",
+        }).catch((e: unknown) => console.error("[gift reminder]", e))
+      }
+      await db.from("store_gifts").update({ reminded_at: new Date().toISOString() }).eq("id", g.id)
+    }
+  } catch (e) { console.error("[gift reminders]", e) }
+
   // Events starting in the next 12 to 36 hours.
   const { data: events } = await db.from("store_sessions").select("id, store_id, title, starts_at, zoom_url").is("reminder_sent_at", null)
     .gte("starts_at", new Date(now + 12 * 3600000).toISOString()).lte("starts_at", new Date(now + 36 * 3600000).toISOString())

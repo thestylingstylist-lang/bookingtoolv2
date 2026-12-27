@@ -33,7 +33,7 @@ export async function claimGift(id: string): Promise<{ ok: true; email: string }
     await sendEmail({
       to: g.email,
       subject: `${store.name} is yours`,
-      html: `<p>${g.to_name ? `${g.to_name}, your` : "Your"} website is yours. Tap below to open your back office. The link works for 7 days, and after that you can sign in any time at marvberry.com/shop/login.</p><p><a href="${link}">Open my website</a></p>`,
+      html: `<p>${g.to_name ? `${g.to_name}, your` : "Your"} website is yours. Tap below to open your back office. The link works for 7 days, and after that you can sign in any time at marvberry.com/shop/login.</p><p><a href="${link}">Open my website</a></p><p style="color:#8A857D;font-size:13px">${g.months === 1 ? "Your first month" : `Your first ${g.months} months`} ${g.from_name ? `is a gift from ${g.from_name}` : "is a gift"}. After that, it's $9.99 a month. We'll remind you two weeks before your gift ends.</p>`,
       text: `Your website is yours. Open your back office here (the link works for 7 days):\n\n${link}\n\nAfter that, sign in any time at marvberry.com/shop/login.`,
       fromName: "Marvberry",
     })
