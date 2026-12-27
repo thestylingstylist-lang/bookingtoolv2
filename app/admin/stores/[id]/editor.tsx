@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { formatInTimeZone } from "date-fns-tz"
+import { payMethods, STRIPE_METHODS_URL } from "@/lib/pay-methods"
 import { storeById, storeProducts, storeSessions, signToken, usd, perWords, PARTS, storeParts } from "@/lib/store"
 import { saveStore, saveProduct, deleteProduct, saveSession, deleteSession, savePage, saveParts } from "../actions"
 import { DORRAINE_FIELDS, DORRAINE_DEFAULTS, pageText } from "@/lib/page-content"
@@ -15,6 +16,7 @@ const card = "rounded-2xl bg-white/85 p-6 shadow-sm"
 export default async function StoreEditor({ id, owner = false, part = "all" }: { id: string; owner?: boolean; part?: "all" | "settings" | "page" | "products" | "sessions" }) {
   const show = (k: string) => part === "all" || part === k
   const store = await storeById(id)
+  const methods = part === "all" || part === "settings" ? await payMethods(store?.stripe_account_id ?? null) : null
   if (!store) notFound()
   const [products, sessions] = await Promise.all([storeProducts(id, true), storeSessions(id)])
   const page = pageText(store.page)
@@ -53,7 +55,19 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
       <section className={card}>
         <h2 className="text-lg font-semibold">Payments</h2>
         {store.stripe_account_id ? (
+          <>
           <p className="mt-2 text-sm"><span className="mr-2 inline-block rounded-full bg-[#DDF5B5] px-3 py-1 text-xs">Connected</span>Stripe is connected. Payments go straight to {owner ? "your bank" : "her"}.</p>
+          {methods && <div className="mt-6 border-t border-[#E3DFD9] pt-5">
+            <p className="m-0 text-[11px] uppercase tracking-[.2em] text-neutral-500">How {owner ? "your" : "her"} customers can pay</p>
+            <ul className="m-0 mt-3 grid list-none gap-0 p-0">{methods.map((m) => (
+              <li key={m.key} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFECE7] py-3 last:border-0">
+                <span><span className="block text-[15px] text-lxink">{m.label}</span><span className="block text-[12.5px] text-neutral-500">{m.note}</span></span>
+                {m.on === true ? <span className="rounded-full bg-[#DDF5B5] px-3 py-1 text-xs">On</span>
+                  : <a href={STRIPE_METHODS_URL} target="_blank" rel="noopener" className="rounded-full bg-lxink px-4 py-2 text-[13px] text-white no-underline">{m.on === false ? "Turn on" : "Check in Stripe"}</a>}
+              </li>))}</ul>
+            {owner && <p className="mb-0 mt-3 text-[12.5px] text-neutral-500">&ldquo;Turn on&rdquo; opens the page in your Stripe with that switch. Flip it, come back, and it shows on your checkout straight away.</p>}
+          </div>}
+          </>
         ) : (
           owner ? (
             <div className="mt-3 grid gap-8 text-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
