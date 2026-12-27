@@ -17,6 +17,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const [plan, friends] = await Promise.all([shopPlan(store.id, (store.owner_email ?? "").toLowerCase()), referralCount(store.id, (store.owner_email ?? "").toLowerCase())])
   const invite = `https://www.marvberry.com/shop?ref=${store.slug}`
   const hasPw = await hasOwnerPassword(store.id)
+  const giftUntil = await (await import("@/lib/gifts")).giftFreeUntil(store.id)
   const tfa = await ownerAuth(store.id)
   const scanUrl = !tfa.secret && tfa.pending ? otpUrl(store.owner_email ?? store.name, tfa.pending) : null
   const qr = scanUrl ? await QRCode.toDataURL(scanUrl, { margin: 1, width: 180, color: { dark: "#1C1B1A", light: "#FBFAF8" } }) : null
@@ -39,7 +40,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
             {plan.status === "active" && <p className="m-0 text-neutral-600">{plan.ending ? `Ends ${date(plan.next)}` : `Active${plan.next ? ` · next payment ${date(plan.next)}` : ""}`}{plan.card ? ` · ${plan.card}` : ""}</p>}
             {plan.status === "past_due" && <p className="m-0 text-[#9A3B2E]">Your last payment didn&rsquo;t go through. Update your card to keep your store open.</p>}
             {plan.status === "canceled" && <p className="m-0 text-neutral-600">Your plan has ended. Start it again anytime.</p>}
-            {plan.status === "none" && <p className="m-0 text-neutral-600">Add your card to start your plan. Your first payment is today, then once a month. Cancel anytime.</p>}
+            {plan.status === "none" && (giftUntil ? <p className="m-0 text-neutral-600">Your gift covers your plan until {giftUntil.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}. Add your card any time before then. Nothing is charged until your gift ends.</p> : <p className="m-0 text-neutral-600">Add your card to start your plan. Your first payment is today, then once a month. Cancel anytime.</p>)}
           </div>
           <div className="flex gap-3 md:justify-end">
             {plan.status === "active" || plan.status === "past_due"

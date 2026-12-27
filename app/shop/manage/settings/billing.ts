@@ -57,13 +57,17 @@ async function startPlanFor(storeId: string, email: string, returnUrl: string): 
       if (live) return { ok: false, error: "This store's plan is already paid. Thank you." }
     }
     const c = existing ?? (await customerFor(store.id, email, true))
+    // A gifted store: the card is saved now, the first payment waits until the gift months end.
+    const { giftFreeUntil } = await import("@/lib/gifts")
+    const free = await giftFreeUntil(store.id)
+    const trial = free && free.getTime() > Date.now() + 2 * 86400000 ? { trial_end: Math.floor(free.getTime() / 1000) } : {}
     const session = await stripe().checkout.sessions.create({
       ui_mode: "elements" as never,
       mode: "subscription",
       customer: c!.id,
       client_reference_id: store.id,
       line_items: [{ price_data: { currency: "usd", unit_amount: PLAN_CENTS, recurring: { interval: "month" }, product_data: { name: "Marvberry Shop" } }, quantity: 1 }],
-      subscription_data: { metadata: { store_id: store.id, kind: "shop_owner" } },
+      subscription_data: { ...trial, metadata: { store_id: store.id, kind: "shop_owner" } },
       return_url: returnUrl,
     } as never)
     return { ok: true, secret: (session as { client_secret: string }).client_secret, email }

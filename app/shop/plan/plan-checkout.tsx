@@ -90,7 +90,7 @@ function Pay({ store }: { store: string }) {
           <span>I accept the <a href="/terms" target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>terms</a>, and understand my plan renews each month until I cancel.</span>
         </label>
         {msg && <p className="err">{msg}</p>}
-        <button className="dark" style={{ marginTop: 24 }} disabled={busy || !c.canConfirm}>{busy ? "Paying…" : `Pay ${c.total.total.amount}`}</button>
+        <button className="dark" style={{ marginTop: 24 }} disabled={busy || !c.canConfirm}>{busy ? "Saving…" : /^\D*0(\.00)?$/.test(c.total.total.amount) ? "Save my card" : `Pay ${c.total.total.amount}`}</button>
       </form>
     </Shell>
   )
