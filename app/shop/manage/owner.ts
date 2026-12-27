@@ -8,6 +8,6 @@ export async function ownerStore(): Promise<Store> {
   const owner = ownerFromCookie((await cookies()).get(OWNER_COOKIE)?.value)
   if (!owner) redirect("/shop/login")
   const store = await storeById(owner.st)
-  if (!store || (store.owner_email ?? "").toLowerCase() !== owner.e) redirect("/shop/login")
+  if (!store || (!owner.team && (store.owner_email ?? "").toLowerCase() !== owner.e)) redirect("/shop/login")
   return store
 }

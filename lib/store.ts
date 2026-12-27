@@ -229,9 +229,10 @@ export async function fileLink(path: string, filename?: string): Promise<string 
 
 // Shop owners sign in by email link; this cookie remembers which store they run.
 export const OWNER_COOKIE = "mb_owner"
-export function ownerFromCookie(value: string | undefined | null): { st: string; e: string } | null {
-  const t = readToken<{ st: string; e: string; x: number }>(value ?? null)
-  return t && t.st ? { st: t.st, e: t.e } : null
+export function ownerFromCookie(value: string | undefined | null): { st: string; e: string; team?: boolean } | null {
+  const t = readToken<{ st: string; e: string; x: number; tm?: number }>(value ?? null)
+  // tm: opened by the Marvberry team from Team › Stores, so it works before the store has an owner email.
+  return t && t.st ? { st: t.st, e: t.e, team: t.tm === 1 } : null
 }
 
 // Community members: who they are to the shop owner (role, tags) and when they last came by.

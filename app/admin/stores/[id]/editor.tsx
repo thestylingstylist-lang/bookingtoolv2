@@ -13,7 +13,7 @@ const label = "grid gap-1 text-xs font-medium text-neutral-600"
 const card = "rounded-2xl bg-white/85 p-6 shadow-sm"
 
 // One editor for a store, used by the Marvberry team and by the shop owner.
-export default async function StoreEditor({ id, owner = false, part = "all" }: { id: string; owner?: boolean; part?: "all" | "settings" | "page" | "products" | "sessions" }) {
+export default async function StoreEditor({ id, owner = false, part = "all" }: { id: string; owner?: boolean; part?: "all" | "settings" | "page" | "products" | "sessions"}) {
   const show = (k: string) => part === "all" || part === k
   const store = await storeById(id)
   const methods = part === "all" || part === "settings" ? await payMethods(store?.stripe_account_id ?? null) : null
@@ -27,7 +27,7 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
       {!owner && <div className="flex items-center justify-between">
         <h1 className="text-3xl font-semibold tracking-tight">{store.name}</h1>
         <div className="flex gap-5">
-          {store.owner_email ? <a href={`/admin/stores/${store.id}/enter`} className="text-sm underline" target="_blank">Open {store.name} back office</a> : <span className="text-sm text-neutral-500">Add the owner&rsquo;s sign-in email below to open the back office</span>}
+          <a href={`/admin/stores/${store.id}/enter`} className="text-sm underline" target="_blank">Open {store.name} back office</a>
           <a href={`/admin/stores/${store.id}/gift`} className="text-sm underline">Give as a gift</a>
           <Link href={`/store/${store.slug}`} className="text-sm underline" target="_blank">Open the store</Link>
         </div>
