@@ -119,17 +119,40 @@ export default async function Overview({ store }: { store: Store }) {
 // Carts someone started and didn't finish: Stripe lets the unfinished checkout expire after a day.
 export async function abandonedCarts(store: Store): Promise<Order[] | null> {
   if (!store.stripe_account_id) return null
+  const acct = { stripeAccount: store.stripe_account_id }
   try {
-    const list = await stripe().checkout.sessions.list({ status: "expired", limit: 30, expand: ["data.line_items"] }, { stripeAccount: store.stripe_account_id })
-    return list.data.map((cs) => ({
-      id: cs.id,
-      when: new Date(cs.created * 1000),
-      who: cs.customer_details?.name || cs.customer_details?.email || "Someone who didn't leave an email",
-      email: (cs.customer_details?.email ?? "").toLowerCase(),
-      items: (cs.line_items?.data ?? []).map((l) => l.description).filter(Boolean).join(", ") || "—",
-      total: cs.amount_total ?? 0,
-      status: "Didn't finish",
-    }))
+    // A checkout that was opened and never paid closes on its own after 24 hours: that's an unfinished cart.
+    const [gone, paid] = await Promise.all([
+      stripe().checkout.sessions.list({ status: "expired", limit: 60, expand: ["data.line_items", "data.payment_intent"] }, acct),
+      stripe().checkout.sessions.list({ status: "complete", limit: 100 }, acct),
+    ])
+    // When each buyer last paid, so someone who came back and finished isn't counted as lost.
+    const paidAt = new Map<string, number>()
+    for (const cs of paid.data) { const e = (cs.customer_details?.email ?? "").toLowerCase(); if (e) paidAt.set(e, Math.max(paidAt.get(e) ?? 0, cs.created)) }
+    const seen = new Set<string>()
+    const out: Order[] = []
+    for (const cs of gone.data) {
+      const email = (cs.customer_details?.email ?? "").toLowerCase()
+      // One row per person: opening checkout twice isn't two lost carts.
+      const who = email || `anon-${cs.amount_total}-${Math.floor(cs.created / 3600)}`
+      if (seen.has(who)) continue
+      seen.add(who)
+      const came = email && (paidAt.get(email) ?? 0) >= cs.created
+      // If their bank turned the card down, say so: that's a buyer who tried to pay.
+      const pi = typeof cs.payment_intent === "object" && cs.payment_intent ? cs.payment_intent : null
+      const err = pi?.last_payment_error
+      const why = err ? (err.decline_code ? err.decline_code.replace(/_/g, " ") : err.code ? err.code.replace(/_/g, " ") : "card refused") : ""
+      out.push({
+        id: cs.id,
+        when: new Date(cs.created * 1000),
+        who: cs.customer_details?.name || cs.customer_details?.email || "Someone who didn't leave an email",
+        email,
+        items: (cs.line_items?.data ?? []).map((l) => l.description).filter(Boolean).join(", ") || "—",
+        total: cs.amount_total ?? 0,
+        status: came ? "Came back and paid" : why ? `Tried to pay: ${why}` : "Didn't finish",
+      })
+    }
+    return out.slice(0, 30)
   } catch (e) {
     console.error("[abandoned carts]", e)
     return []
