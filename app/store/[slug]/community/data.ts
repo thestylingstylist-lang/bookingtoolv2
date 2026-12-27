@@ -24,6 +24,8 @@ export async function whoIs(store: Store): Promise<Who | null> {
   if (user && isAdminEmail(user.email)) return { email: (store.owner_email ?? user.email ?? "").toLowerCase(), name: store.name, isOwner: true, role: "Host", tags: [] }
   const me = readToken<{ s: string; e: string; x: number }>(jar.get(memberCookie(store.slug))?.value ?? null)
   if (!me || me.s !== store.slug) return null
+  // The owner signing in on her own store's page, with her own email, is the host: no membership needed.
+  if ((store.owner_email ?? "").toLowerCase() === me.e.toLowerCase()) return { email: me.e.toLowerCase(), name: store.name, isOwner: true, role: "Host", tags: [] }
   const owned = await ownedBy(store, me.e)
   if (!owned.member) return null
   const { data } = await db().from("store_members").select("name, role, tags").eq("store_id", store.id).eq("email", me.e).maybeSingle()

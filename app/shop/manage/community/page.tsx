@@ -16,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   const store = await ownerStore()
   const f = (await searchParams).f ?? "All"
   if (!store.stripe_account_id) {
-    return <Frame kicker="Community" title="Members" tabs={communityTabs("Members")}><p className={hint}>Connect your payments in <a href="/shop/manage/settings" className="text-lxink">Settings</a>, and the people who join your community show up here.</p></Frame>
+    return <Frame kicker="Community" title="Members" tabs={communityTabs("Members")} action={<a href={`/store/${store.slug}/community`} target="_blank" rel="noopener" className="inline-flex rounded-full bg-lxink px-5 py-2.5 text-[13.5px] text-white no-underline">Open my community</a>}><p className={hint}>Connect your payments in <a href="/shop/manage/settings" className="text-lxink">Settings</a>, and the people who join your community show up here.</p></Frame>
   }
   const [paying, records] = await Promise.all([stripeMembers(store), storeMembers(store.id)])
   const byEmail = new Map(records.map((r) => [r.email.toLowerCase(), r]))
@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   const pills = [["All", live.length], ["Active", count("Active")], ["Quiet", count("Quiet")], ["New", count("New")], ["Ended", count("Ended")]].map(([l, c], i) => ({ href: `/shop/manage/community?f=${l}`, label: String(l), count: Number(c) || undefined, on: l === f, tone: i === 2 ? ("peach" as const) : ("green" as const) }))
 
   return (
-    <Frame kicker="Community" title="Members" tabs={communityTabs("Members")} pills={pills}>
+    <Frame kicker="Community" title="Members" tabs={communityTabs("Members")} pills={pills} action={<a href={`/store/${store.slug}/community`} target="_blank" rel="noopener" className="inline-flex rounded-full bg-lxink px-5 py-2.5 text-[13.5px] text-white no-underline">Open my community</a>}>
       <div className="flex flex-wrap gap-12 text-[13px] text-lxsoft">
         <p className="m-0"><b className="block font-lux text-[34px] font-normal text-lxink">{live.length}</b>members</p>
         <p className="m-0"><b className="block font-lux text-[34px] font-normal text-lxink">{week}</b>here this week</p>
