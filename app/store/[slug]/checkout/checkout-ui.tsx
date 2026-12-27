@@ -211,6 +211,8 @@ function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; ship: 
   if (r.type === "error" || !c) return <Shell {...base} total={dollars(s.estimate)}><p className="err">{r.type === "error" ? r.error.message : "Checkout couldn't open."}</p></Shell>
 
   const t = c.total
+  const renews = s.inCart.some((i) => i.kind === "membership" && i.every !== "One time")
+  const free = t.total.minorUnitsAmount === 0 && !renews
   const sums = [
     { label: "Subtotal", value: t.subtotal.amount },
     ...(t.discount.minorUnitsAmount ? [{ label: "Discount", value: `−${t.discount.amount}` }] : []),
@@ -322,15 +324,16 @@ function Flow(s: Omit<ShellProps, "total" | "children"> & { tax: boolean; ship: 
               ))}
             </div>
           )}
-          {/* A code that takes it to $0: nothing to pay, so no card. */}
-          {t.total.minorUnitsAmount === 0 ? <>
+          {/* A code that takes a one-time order to $0: nothing to pay, so no card. A membership that renews still saves a card for next time. */}
+          {free ? <>
           <h1>Nothing to pay today.</h1>
           <p className="mute" style={{ margin: 0 }}>Your code covers it. Accept the terms and you&rsquo;re in.</p>
           </> : <>
           <h1>How would you like to pay?</h1>
           <p className="mute" style={{ margin: 0 }}>Your card goes straight to our secure payment processor. We never see the number.</p>
           </>}
-          <div className="pay" style={t.total.minorUnitsAmount === 0 ? { display: "none" } : undefined}><PaymentElement options={{ layout: "accordion", ...(s.tax ? { fields: { billingDetails: { name: "never", address: "never" } } } : {}) }} /></div>
+          {!free && renews && t.total.minorUnitsAmount === 0 && <p className="mute" style={{ margin: "10px 0 0" }}>Nothing to pay today. Your card is saved for when your membership renews.</p>}
+          <div className="pay" style={free ? { display: "none" } : undefined}><PaymentElement options={{ layout: "accordion", ...(s.tax ? { fields: { billingDetails: { name: "never", address: "never" } } } : {}) }} /></div>
           <label style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 26, fontSize: 13, cursor: "pointer" }}>
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 16, height: 16, marginTop: 2, accentColor: "#22201D" }} />
             <span>I accept the <a href={`/store/${s.slug}/returns`} target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>terms, returns and refunds</a>{s.member && s.inCart.some((i) => i.kind === "membership" && i.every !== "One time") ? ", and understand my membership renews until I cancel" : ""}.</span>

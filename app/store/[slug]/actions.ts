@@ -97,8 +97,6 @@ export async function startStoreCheckout(slug: string, ids: string[], giftCents 
         ...(shipping_options.length ? { shipping_options } : {}),
         ui_mode: "elements",
         mode: sub ? "subscription" : "payment",
-        // A 100% code means nothing to pay: don't ask for a card.
-        ...(sub ? { payment_method_collection: "if_required" as const } : {}),
         allow_promotion_codes: true,
         line_items,
         ...(sub ? {} : { customer_creation: "always" as const }),
