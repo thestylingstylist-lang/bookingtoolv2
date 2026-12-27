@@ -27,7 +27,7 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
       {!owner && <div className="flex items-center justify-between">
         <h1 className="text-3xl font-semibold tracking-tight">{store.name}</h1>
         <div className="flex gap-5">
-          <a href={`/admin/stores/${store.id}/enter`} className="text-sm underline" target="_blank">Open {store.name} back office</a>
+          {store.owner_email ? <a href={`/admin/stores/${store.id}/enter`} className="text-sm underline" target="_blank">Open {store.name} back office</a> : <span className="text-sm text-neutral-500">Add the owner&rsquo;s sign-in email below to open the back office</span>}
           <a href={`/admin/stores/${store.id}/gift`} className="text-sm underline">Give as a gift</a>
           <Link href={`/store/${store.slug}`} className="text-sm underline" target="_blank">Open the store</Link>
         </div>
