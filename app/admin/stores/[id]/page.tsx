@@ -20,7 +20,7 @@ export default async function StoreAdmin({ params, searchParams }: { params: Pro
       {/* Team: turn this store's finished page into a template. Photos are taken out; layout, colours, fonts and words stay. */}
       <form action={saveAsTemplate.bind(null, id)} style={{ maxWidth: 880, margin: "0 auto 60px", padding: "24px 28px", border: "1px solid #E3DFD9", borderRadius: 18, background: "#fff", display: "grid", gap: 12, fontSize: 14 }}>
         <b style={{ fontWeight: 500, fontSize: 16 }}>Save this page as a template</b>
-        <span style={{ color: "#8B867E", fontSize: 13 }}>Layout, colours, fonts, motion and words are kept. Her photos are taken out, and her store name becomes the new owner&rsquo;s.</span>
+        <span style={{ color: "#8B867E", fontSize: 13 }}>Layout, colours, fonts, motion and words are kept. The store's photos are taken out, and its name becomes the new owner&rsquo;s.</span>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <input name="name" required maxLength={60} placeholder="Template name, like The Salon" style={{ flex: "1 1 240px", border: "1px solid #E3DFD9", borderRadius: 10, padding: "9px 12px", font: "inherit" }} />
           <select name="kind" defaultValue="beauty" style={{ border: "1px solid #E3DFD9", borderRadius: 10, padding: "9px 12px", font: "inherit" }}>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>

@@ -27,7 +27,7 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
       {!owner && <div className="flex items-center justify-between">
         <h1 className="text-3xl font-semibold tracking-tight">{store.name}</h1>
         <div className="flex gap-5">
-          <a href={`/admin/stores/${store.id}/enter`} className="text-sm underline" target="_blank">Open her back office</a>
+          <a href={`/admin/stores/${store.id}/enter`} className="text-sm underline" target="_blank">Open {store.name} back office</a>
           <a href={`/admin/stores/${store.id}/gift`} className="text-sm underline">Give as a gift</a>
           <Link href={`/store/${store.slug}`} className="text-sm underline" target="_blank">Open the store</Link>
         </div>
@@ -36,7 +36,7 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
 {!owner && (
       <section className={card}>
         <h2 className="text-lg font-semibold">Type of account</h2>
-        <p className="mt-1 text-sm text-neutral-500">What this store uses. Her back office only shows these.</p>
+        <p className="mt-1 text-sm text-neutral-500">What this store uses. Its back office only shows these.</p>
         <form action={saveParts.bind(null, id)} className="mt-4 flex flex-wrap items-center gap-6">
           {PARTS.map(([k, l]) => (
             <label key={k} className="flex items-center gap-2 text-sm"><input type="checkbox" name={k} defaultChecked={storeParts(store.page).includes(k)} className="h-4 w-4 accent-neutral-900" />{l}</label>
@@ -45,8 +45,8 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
           <SaveButton className="rounded-lg bg-neutral-900 px-4 py-2 text-sm text-white">Save</SaveButton>
         </form>
         <form action={`/admin/stores/${id}/paylink`} method="get" className="mt-6 flex flex-wrap items-center gap-3 border-t border-neutral-200 pt-5">
-          <span className="text-sm font-medium">Payment link for her plan</span>
-          <input name="e" type="email" required placeholder="Her email" className={input} style={{ maxWidth: 280 }} />
+          <span className="text-sm font-medium">Payment link for the store's plan</span>
+          <input name="e" type="email" required placeholder="Owner's email" className={input} style={{ maxWidth: 280 }} />
           <button className="rounded-lg border border-neutral-900 px-4 py-2 text-sm">Make the link</button>
         </form>
       </section>
@@ -57,9 +57,9 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
         <h2 className="text-lg font-semibold">Payments</h2>
         {store.stripe_account_id ? (
           <>
-          <p className="mt-2 text-sm"><span className="mr-2 inline-block rounded-full bg-[#DDF5B5] px-3 py-1 text-xs">Connected</span>Stripe is connected. Payments go straight to {owner ? "your bank" : "her"}.</p>
+          <p className="mt-2 text-sm"><span className="mr-2 inline-block rounded-full bg-[#DDF5B5] px-3 py-1 text-xs">Connected</span>Stripe is connected. Payments go straight to {owner ? "your bank" : "the owner's bank"}.</p>
           {methods && <div className="mt-6 border-t border-[#E3DFD9] pt-5">
-            <p className="m-0 text-[11px] uppercase tracking-[.2em] text-neutral-500">How {owner ? "your" : "her"} customers can pay</p>
+            <p className="m-0 text-[11px] uppercase tracking-[.2em] text-neutral-500">How {owner ? "your" : "the store's"} customers can pay</p>
             <ul className="m-0 mt-3 grid list-none gap-0 p-0">{methods.map((m) => (
               <li key={m.key} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFECE7] py-3 last:border-0">
                 <span><span className="block text-[15px] text-lxink">{m.label}</span><span className="block text-[12.5px] text-neutral-500">{m.note}</span></span>
@@ -98,7 +98,7 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
             </div>
           ) : (
             <div className="mt-2 space-y-2 text-sm">
-              <p>Not connected yet. Send her this link. She signs in to her own Stripe account and approves. It works for 14 days.</p>
+              <p>Not connected yet. Send the owner this link to sign in to their own Stripe account and approve. It works for 14 days.</p>
               <p className="break-all rounded-lg bg-neutral-100 p-3 font-mono text-xs">{connect}</p>
             </div>
           )
