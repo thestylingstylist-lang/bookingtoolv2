@@ -28,6 +28,7 @@ export default async function StoreEditor({ id, owner = false, part = "all" }: {
         <h1 className="text-3xl font-semibold tracking-tight">{store.name}</h1>
         <div className="flex gap-5">
           <a href={`/admin/stores/${store.id}/enter`} className="text-sm underline" target="_blank">Open her back office</a>
+          <a href={`/admin/stores/${store.id}/gift`} className="text-sm underline">Give as a gift</a>
           <Link href={`/store/${store.slug}`} className="text-sm underline" target="_blank">Open the store</Link>
         </div>
       </div>}

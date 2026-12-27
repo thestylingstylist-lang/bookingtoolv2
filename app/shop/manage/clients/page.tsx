@@ -53,7 +53,7 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
     <Frame kicker="Booking" title="Clients" tabs={bookingTabs("Clients")} pills={[
       { href: `?${term ? `q=${encodeURIComponent(term)}` : ""}`, label: "Everyone", on: !f, count: rows.length },
       ...(["VIP", "Regular", "New"] as const).map((t) => ({ href: `?f=${t}${term ? `&q=${encodeURIComponent(term)}` : ""}`, label: t === "VIP" ? "VIP" : t === "Regular" ? "Regulars" : "New", on: f === t, count: counts[t] })),
-    ]} action={<Link href={link("edit=new")} className={btn}>+ Add a client</Link>}>
+    ]} action={<span className="flex flex-wrap gap-2"><Link href="/shop/manage/clients/import" className="inline-flex rounded-full bg-[#F1EFEC] px-5 py-2.5 text-[13.5px] text-lxink no-underline">Bring clients over</Link><Link href={link("edit=new")} className={btn}>+ Add a client</Link></span>}>
       <form className="flex max-w-[420px] items-center gap-2 rounded-full border border-[#E3DFD9] bg-white px-4 py-2">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-lxsoft" aria-hidden><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>
         {f && <input type="hidden" name="f" value={f} />}
