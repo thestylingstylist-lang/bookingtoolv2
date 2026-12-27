@@ -438,6 +438,7 @@ function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?:
       {edit && (
         <div className="ds-ph-btns">
           <button type="button" className="ds-ph-btn" onClick={() => edit.photo(s.id, k)}>{v ? (isVideo(v) ? "Change video" : "Change photo") : "Add a photo or video"}</button>
+          {v && !moving && <button type="button" className="ds-ph-btn" onClick={() => edit.set(s.id, k, "")}>Remove</button>}
           {v && <button type="button" className="ds-ph-btn" onClick={() => setMoving((m) => !m)}>{moving ? "Done" : edit.phone ? "Move it for phones" : "Move it"}</button>}
           {v && !moving && !isVideo(v) && (
             <select className="ds-ph-btn ds-ph-fx" value={fx ?? ""} onChange={(e) => edit.set(s.id, `${k}_fx`, e.target.value)} aria-label="Photo motion">
