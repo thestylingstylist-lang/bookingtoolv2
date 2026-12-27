@@ -41,7 +41,7 @@ export default async function Services({ searchParams }: { searchParams: Promise
   ]
   const action = view === "supplies" ? <Link href="?v=supplies&edit=new" className={btn}>+ Add an item</Link> : view === "plans"
     ? <Link href="?v=plans&edit=new" className={btn}>+ New plan</Link>
-    : <Link href={`?${cat ? `c=${encodeURIComponent(cat)}&` : ""}edit=new`} className={btn}>+ New service</Link>
+    : <span className="flex flex-wrap gap-2"><Link href="/shop/manage/services/import" className="inline-flex rounded-full bg-[#F1EFEC] px-5 py-2.5 text-[13.5px] text-lxink no-underline">Bring services over</Link><Link href={`?${cat ? `c=${encodeURIComponent(cat)}&` : ""}edit=new`} className={btn}>+ New service</Link></span>
 
   const serviceForm = (s: Service | null) => (
     <form action={saveService.bind(null, s?.id ?? null)} className={panel + " grid gap-4 py-6 sm:grid-cols-4"}>
