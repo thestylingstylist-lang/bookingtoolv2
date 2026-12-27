@@ -1,7 +1,7 @@
 // Reads a booking page (Acuity for now) and finds the service menu on it: name, type, price, time, description.
 // Pure functions, so the reader can be checked without the network.
 
-export type IncomingService = { key: string; name: string; category: string; minutes: number; price_cents: number; description: string }
+export type IncomingService = { key: string; name: string; category: string; minutes: number; price_cents: number; description: string; addon?: boolean }
 
 // Only booking sites we know how to read. Keeps the server from fetching anything else.
 export function bookingHost(raw: string): URL | null {
@@ -68,10 +68,13 @@ function fromJson(text: string): IncomingService[] {
     const minutes = Number(o.duration)
     if (!Number.isFinite(minutes) || minutes <= 0) continue
     if (o.private === true || o.active === false || o.active === "false") continue
-    const name = tidy(o.name), category = tidy(String(o.category ?? "")) || "Services"
+    // Acuity add-ons (a mask, bangs, an extra bundle) carry no category. They come over as their own group.
+    const addon = !("category" in o)
+    const name = tidy(o.name), category = addon ? "Add-ons" : tidy(String(o.category ?? "")) || "Services"
+    if (/\s-\s*duplicate$/i.test(name)) continue
     const key = `${category}|${name}`.toLowerCase()
     if (out.has(key)) continue
-    out.set(key, { key, name: name.slice(0, 80), category: category.slice(0, 40), minutes: Math.min(720, Math.round(minutes)), price_cents: money(o.price), description: plain(String(o.description ?? "")).slice(0, 600) })
+    out.set(key, { key, name: name.slice(0, 80), category: category.slice(0, 40), minutes: Math.min(720, Math.round(minutes)), price_cents: money(o.price), description: plain(String(o.description ?? "")).slice(0, 600), ...(addon ? { addon } : {}) })
   }
   return [...out.values()]
 }
