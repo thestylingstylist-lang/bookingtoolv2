@@ -15,7 +15,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
   const store = await ownerStore()
   const v = (V as readonly string[]).includes((await searchParams).v ?? "") ? (await searchParams).v! : "all"
   const [orders, carts] = await Promise.all([v === "all" ? recentOrders(store, 50) : Promise.resolve(null), abandonedCarts(store)])
-  const recentCarts = (carts ?? []).filter((c) => c.status !== "Came back and paid" && Date.now() - c.when.getTime() < 14 * 86400000).length
+  const recentCarts = (carts ?? []).filter((c) => !c.status.startsWith("Came back and paid") && Date.now() - c.when.getTime() < 14 * 86400000).length
   const pills = [
     { href: "?v=all", label: "All orders", on: v === "all" },
     { href: "?v=drafts", label: "Manual orders", on: v === "drafts" },

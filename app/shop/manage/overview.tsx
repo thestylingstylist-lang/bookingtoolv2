@@ -131,12 +131,17 @@ export async function abandonedCarts(store: Store): Promise<Order[] | null> {
     for (const cs of paid.data) { const e = (cs.customer_details?.email ?? "").toLowerCase(); if (e) paidAt.set(e, Math.max(paidAt.get(e) ?? 0, cs.created)) }
     const seen = new Set<string>()
     const out: Order[] = []
+    // How many times each person opened checkout without paying.
+    const keyOf = (cs: (typeof gone.data)[number]) => (cs.customer_details?.email ?? "").toLowerCase() || `anon-${cs.amount_total}-${Math.floor(cs.created / 3600)}`
+    const tries = new Map<string, number>()
+    for (const cs of gone.data) tries.set(keyOf(cs), (tries.get(keyOf(cs)) ?? 0) + 1)
     for (const cs of gone.data) {
       const email = (cs.customer_details?.email ?? "").toLowerCase()
       // One row per person: opening checkout twice isn't two lost carts.
-      const who = email || `anon-${cs.amount_total}-${Math.floor(cs.created / 3600)}`
+      const who = keyOf(cs)
       if (seen.has(who)) continue
       seen.add(who)
+      const n = tries.get(who) ?? 1
       const came = email && (paidAt.get(email) ?? 0) >= cs.created
       // If their bank turned the card down, say so: that's a buyer who tried to pay.
       const pi = typeof cs.payment_intent === "object" && cs.payment_intent ? cs.payment_intent : null
@@ -149,7 +154,7 @@ export async function abandonedCarts(store: Store): Promise<Order[] | null> {
         email,
         items: (cs.line_items?.data ?? []).map((l) => l.description).filter(Boolean).join(", ") || "—",
         total: cs.amount_total ?? 0,
-        status: came ? "Came back and paid" : why ? `Tried to pay: ${why}` : "Didn't finish",
+        status: (came ? "Came back and paid" : why ? `Tried to pay: ${why}` : "Didn't finish") + (n > 1 ? ` · ${n} tries` : ""),
       })
     }
     return out.slice(0, 30)
