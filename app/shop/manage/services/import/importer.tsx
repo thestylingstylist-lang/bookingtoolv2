@@ -21,7 +21,7 @@ export default function Importer() {
     const r = await readLink(link).catch(() => ({ error: "Something went wrong. Try again." } as { items?: IncomingService[]; error?: string }))
     setBusy(false)
     if (r.error || !r.items) { setErr(r.error || "Something went wrong."); return }
-    setItems(r.items); setSkip(new Set())
+    setItems(r.items); setSkip(new Set(r.items.filter((s) => s.addon).map((s) => s.key)))
   }
   async function go() {
     setErr(""); setBusy(true)
@@ -57,12 +57,13 @@ export default function Importer() {
 
       {items.length > 0 && <>
         <div className={box + " flex flex-wrap items-end justify-between gap-4"}>
-          <div><p className={lab}>From Acuity</p><p className="m-0 mt-1 font-lux text-[30px] text-lxink">{items.length} services found</p></div>
+          <div><p className={lab}>From Acuity</p><p className="m-0 mt-1 font-lux text-[30px] text-lxink">{items.filter((s) => !s.addon).length} services found{items.some((s) => s.addon) ? ` and ${items.filter((s) => s.addon).length} add-ons` : ""}</p></div>
           <button type="button" onClick={() => { setItems([]); setErr("") }} className="text-[13.5px] text-lxsoft">Use a different link</button>
         </div>
         {cats.map((c) => (
           <div key={c}>
             <p className={lab}>{c}</p>
+            {c === "Add-ons" && <p className="m-0 mt-1 text-[13px] text-lxsoft">Extras clients add to a service on Acuity. They&rsquo;re left behind unless you tap them in, then they show as their own services.</p>}
             <div className="mt-3 grid gap-x-10 md:grid-cols-2">
               {items.filter((s) => s.category === c).map((s) => { const off = skip.has(s.key); return (
                 <button key={s.key} type="button" onClick={() => setSkip((x) => { const n = new Set(x); if (n.has(s.key)) n.delete(s.key); else n.add(s.key); return n })} className={"flex items-start gap-4 border-b border-[#ECE8E2] py-4 text-left " + (off ? "opacity-35" : "")}>
@@ -70,7 +71,7 @@ export default function Importer() {
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-4"><span className="font-lux text-[21px] text-lxink">{s.name}</span><span className="shrink-0 text-[14px] text-lxink">{usd(s.price_cents)}</span></span>
                     <span className="block text-[12.5px] text-lxsoft">{time(s.minutes)}</span>
-                    {s.description && <span className="mt-1 line-clamp-2 block whitespace-pre-line text-[13px] leading-snug text-lxsoft">{s.description}</span>}
+                    {s.description && <span className="mt-1 line-clamp-2 whitespace-pre-line text-[13px] leading-snug text-lxsoft">{s.description}</span>}
                   </span>
                 </button>) })}
             </div>
