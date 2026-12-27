@@ -37,13 +37,18 @@ export function canPost(store: Store & { who_can_post?: string | null }, who: Wh
   return who.isOwner || who.role === "Host" || rule === "everyone" || (rule === "roles" && !!who.role)
 }
 
-export async function feed(store: Store, who: Who, since?: string): Promise<Post[]> {
+export async function feed(store: Store, who: Who, since?: string, group: string | null = null): Promise<Post[]> {
   // Only what's out: not drafts, not hidden, and scheduled posts once their time has come. Pinned first.
+  // The main feed has no group; a group's feed has only its own posts.
   const now = new Date().toISOString()
-  let q = db().from("store_posts").select("*").eq("store_id", store.id).eq("draft", false).eq("hidden", false)
+  const base = () => { let q = db().from("store_posts").select("*").eq("store_id", store.id).eq("draft", false).eq("hidden", false)
     .or(`publish_at.is.null,publish_at.lte.${now}`).order("created_at", { ascending: false }).limit(60)
-  if (since) q = q.gt("created_at", since)
-  let { data: posts, error } = await q
+    if (since) q = q.gt("created_at", since)
+    return q }
+  let { data: posts, error } = await (group ? base().eq("group_id", group) : base().is("group_id", null))
+  // Before groups exist in the database, the main feed is everything, as before.
+  if (error && group) return []
+  if (error) ({ data: posts, error } = await base())
   if (error) {
     // Before the planner's columns exist, everything posted shows as before.
     let old = db().from("store_posts").select("*").eq("store_id", store.id).order("created_at", { ascending: false }).limit(40)

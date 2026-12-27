@@ -17,7 +17,7 @@ const ago = (iso: string) => {
 
 type Upcoming = { id: string; title: string; when: string; url: string | null; going?: boolean }
 
-export default function Feed({ slug, posts, me, canPost, live, liveName, upcoming = [], circle = "The Circle", welcome = "", comments = true }: { slug: string; storeName?: string; posts: Post[]; me: Who; canPost: boolean; live?: string | null; liveName?: string; upcoming?: Upcoming[]; circle?: string; welcome?: string; comments?: boolean }) {
+export default function Feed({ slug, posts, me, canPost, live, liveName, upcoming = [], circle = "The Circle", welcome = "", comments = true, group = null }: { group?: string | null; slug: string; storeName?: string; posts: Post[]; me: Who; canPost: boolean; live?: string | null; liveName?: string; upcoming?: Upcoming[]; circle?: string; welcome?: string; comments?: boolean }) {
   const [composing, setComposing] = useState(false)
   // The people sharing here, newest first, as a row of rings along the top.
   const people = [...new Map(posts.map((p) => [p.author.email, p.author])).values()].slice(0, 10)
@@ -27,7 +27,7 @@ export default function Feed({ slug, posts, me, canPost, live, liveName, upcomin
         <div className="fd-sheet" onClick={(e) => e.target === e.currentTarget && setComposing(false)}>
           <div className="fd-sheet-in" role="dialog" aria-label="New post">
             <div className="fd-sheet-top"><b className="serif">Share something</b><button onClick={() => setComposing(false)} aria-label="Close">&times;</button></div>
-            <Composer slug={slug} me={me} done={() => setComposing(false)} />
+            <Composer slug={slug} me={me} group={group} done={() => setComposing(false)} />
           </div>
         </div>
       )}
@@ -68,7 +68,7 @@ function Avatar({ name }: { name: string }) {
   return <span className="cm-av" aria-hidden="true">{name.slice(0, 1)}</span>
 }
 
-function Composer({ slug, me, done }: { slug: string; me: Who; done: () => void }) {
+function Composer({ slug, me, group, done }: { slug: string; me: Who; group: string | null; done: () => void }) {
   const router = useRouter()
   const [caption, setCaption] = useState("")
   const [look, setLook] = useState("luxe")
@@ -87,7 +87,7 @@ function Composer({ slug, me, done }: { slug: string; me: Who; done: () => void 
         if (!r.ok) throw new Error("upload")
         media.push({ url: up.publicUrl, type: f.type.startsWith("video") ? "video" : "image" })
       }
-      const res = await createPost(slug, caption, media, look)
+      const res = await createPost(slug, caption, media, look, group)
       if (!res.ok) throw new Error("post")
       setCaption("")
       setFiles([])

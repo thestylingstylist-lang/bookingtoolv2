@@ -5,6 +5,7 @@ import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { ownerStore } from "../owner"
+import { sendEmail } from "@/lib/email"
 import type { CommunityConfig, CommunityEmailKey } from "@/lib/community"
 
 const db = () => createAdminClient()
@@ -161,4 +162,34 @@ export async function setMember(email: string, form: FormData) {
   const tags = S(form, "tags").split(",").map((t) => t.trim()).filter(Boolean).slice(0, 6)
   await db().from("store_members").upsert({ store_id: store.id, email: email.toLowerCase(), role: S(form, "role") || null, tags }, { onConflict: "store_id,email" })
   done(store.slug)
+}
+
+// Groups: she names them, says open or by request, and lets people in.
+export async function saveGroup(form: FormData) {
+  const store = await ownerStore()
+  const id = S(form, "id") || null
+  const row = { store_id: store.id, name: S(form, "name").slice(0, 60), about: S(form, "about").slice(0, 400) || null, access: S(form, "access") === "open" ? "open" : "request" }
+  if (!row.name) return
+  const { error } = id ? await db().from("store_groups").update(row).eq("id", id).eq("store_id", store.id) : await db().from("store_groups").insert(row)
+  if (error) console.error("[save group]", error)
+  revalidatePath("/shop/manage/community/groups")
+  revalidatePath(`/store/${store.slug}/community`)
+  redirect("/shop/manage/community/groups")
+}
+export async function removeGroup(form: FormData) {
+  const store = await ownerStore()
+  await db().from("store_groups").delete().eq("id", S(form, "id")).eq("store_id", store.id)
+  revalidatePath("/shop/manage/community/groups")
+  revalidatePath(`/store/${store.slug}/community`)
+}
+export async function answerGroup(form: FormData) {
+  const store = await ownerStore()
+  const gid = S(form, "group"), email = S(form, "email").toLowerCase(), say = S(form, "say")
+  const { data: g } = await db().from("store_groups").select("id, name").eq("id", gid).eq("store_id", store.id).maybeSingle()
+  if (!g || !email) return
+  if (say === "yes") {
+    await db().from("store_group_members").update({ status: "in" }).eq("group_id", g.id).eq("email", email)
+    await sendEmail({ to: email, subject: `You're in: ${g.name}`, html: `<p>You're in <strong>${g.name.replace(/[<>&]/g, "")}</strong> at ${store.name.replace(/[<>&]/g, "")}.</p><p><a href="https://www.marvberry.com/store/${store.slug}/community?g=${g.id}">Go to the group</a></p>`, text: `You're in ${g.name} at ${store.name}.\n\nhttps://www.marvberry.com/store/${store.slug}/community?g=${g.id}`, fromName: store.name }).catch(() => null)
+  } else await db().from("store_group_members").delete().eq("group_id", g.id).eq("email", email)
+  revalidatePath("/shop/manage/community/groups")
 }

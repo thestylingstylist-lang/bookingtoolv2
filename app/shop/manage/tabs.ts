@@ -18,6 +18,7 @@ export const bookingTabs = (on: string): Tab[] => [
 export const communityTabs = (on: string, _slug?: string): Tab[] => [
   { href: `${P}/community`, label: "Members", icon: "members" },
   { href: `${P}/community/posts`, label: "Posts", icon: "posts" },
+  { href: `${P}/community/groups`, label: "Groups", icon: "members" },
   { href: `${P}/community/events`, label: "Events", icon: "sessions" },
   { href: `${P}/community/emails`, label: "Communication", icon: "mail" },
   { href: `${P}/community/settings`, label: "Settings", icon: "tag" },
