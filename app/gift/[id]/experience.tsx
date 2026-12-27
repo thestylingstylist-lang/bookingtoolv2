@@ -35,7 +35,6 @@ export default function Experience(p: Props) {
     if (!r.ok) { setErr(r.error); return }
     setEmail(r.email); setStep("mine"); window.scrollTo({ top: 0, behavior: "smooth" })
   }
-  const free = `${p.months === 1 ? "Your first month" : `Your first ${p.months} months`}${p.fromName ? `, from ${p.fromName}` : ""}`
 
   return (
     <main className="gf">
@@ -70,7 +69,7 @@ export default function Experience(p: Props) {
             <header className="gf-head">
               <p className="gf-kick">It&rsquo;s yours</p>
               <h1 className="gf-h1">Welcome to your website</h1>
-              <p className="gf-sub">We sent a link to {mask(email)}. Open it to step into your back office. {free} is on us.</p>
+              <p className="gf-sub">We sent a link to {mask(email)}. Open it to step into your back office.</p>
               <div className="gf-row">
                 <a href="/shop/login/google" className="gf-btn gf-ghost">Continue with Google</a>
                 <a href="/shop/login" className="gf-link">Sign in another way</a>
@@ -80,7 +79,7 @@ export default function Experience(p: Props) {
             <header className="gf-head">
               <p className="gf-kick">Your gift</p>
               <h1 className="gf-h1">{p.store}</h1>
-              <p className="gf-sub">{p.claimed ? "This website has been claimed. Sign in with the email it was sent to." : `Your website is ready, and it\u2019s yours. ${free}.`}</p>
+              <p className="gf-sub">{p.claimed ? "This website has been claimed. Sign in with the email it was sent to." : "Your website is ready, and it\u2019s yours."}</p>
             </header>
           )}
 
@@ -107,6 +106,7 @@ export default function Experience(p: Props) {
             <div className="gf-claim">
               {p.claimed ? <a href="/shop/login" className="gf-btn">Sign in</a> : <button type="button" onClick={claim} disabled={busy} className="gf-btn">{busy ? "Making it yours…" : "Claim your website"}</button>}
               {err && <p className="gf-err">{err}</p>}
+              {!p.claimed && <p className="gf-fine">{p.months === 1 ? "Your first month" : `Your first ${p.months} months`} {p.fromName ? `is a gift from ${p.fromName}` : "is a gift"}. After that, it&rsquo;s $9.99 a month. Nothing to pay today, no card needed, and we&rsquo;ll remind you two weeks before.</p>}
             </div>
           </>}
         </section>
@@ -161,6 +161,7 @@ export default function Experience(p: Props) {
         .gf-next{margin:clamp(48px,6vw,64px) auto 0;max-width:620px;text-align:center;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(22px,2.6vw,28px);line-height:1.4}
         .gf-claim{display:grid;justify-items:center;gap:12px;margin-top:32px}
         .gf-err{margin:0;color:#A4453A;font-size:14px}
+        .gf-fine{margin:4px 0 0;max-width:420px;text-align:center;font-size:12.5px;line-height:1.6;color:#8A857D}
         @media (prefers-reduced-motion: reduce){.gf-in{animation:none}.gf-card,.gf-flap,.gf-seal{transition:none}}
       `}</style>
     </main>
