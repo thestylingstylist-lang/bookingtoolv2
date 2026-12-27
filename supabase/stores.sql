@@ -316,3 +316,6 @@ create table if not exists store_group_members (
 alter table store_posts add column if not exists group_id uuid references store_groups(id) on delete cascade;
 alter table store_groups enable row level security;
 alter table store_group_members enable row level security;
+
+-- How a store shows up on Google: search title and description, site icon, address, phone and hours.
+alter table stores add column if not exists seo jsonb;

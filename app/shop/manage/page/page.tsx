@@ -5,6 +5,7 @@ import { usd, storeParts } from "@/lib/store"
 import { BUILT_IN, savedTemplates, forStore, fits, KINDS } from "@/lib/templates"
 import { ownerStore } from "../owner"
 import Frame from "../frame"
+import { designTabs } from "../tabs"
 
 export default async function Page() {
   const store = await ownerStore()
@@ -14,7 +15,7 @@ export default async function Page() {
   const templates = [...(await savedTemplates()), ...BUILT_IN].filter((t) => fits(t.studio, parts))
   const kinds = KINDS.filter(([k]) => templates.some((t) => t.kind === k))
   return (
-    <Frame kicker="Your store" title="Design" action={<span className="flex gap-2"><a href="/shop/manage/page/studio" className="inline-flex rounded-full border border-lxink px-5 py-2.5 text-[13.5px] text-lxink no-underline">Open Design Studio</a><a href={`/store/${store.slug}`} target="_blank" className="inline-flex rounded-full bg-lxink px-5 py-2.5 text-[13.5px] text-white no-underline">See my store</a></span>}>
+    <Frame kicker="Your store" title="Design" tabs={designTabs("Design")} action={<span className="flex gap-2"><a href="/shop/manage/page/studio" className="inline-flex rounded-full border border-lxink px-5 py-2.5 text-[13.5px] text-lxink no-underline">Open Design Studio</a><a href={`/store/${store.slug}`} target="_blank" className="inline-flex rounded-full bg-lxink px-5 py-2.5 text-[13.5px] text-white no-underline">See my store</a></span>}>
       {/* Templates first: pick a look, and it opens in the Design Studio ready to make your own. */}
       <section className="mb-8">
         <p className="m-0 text-[12px] uppercase tracking-[.18em] text-lxsoft">Start from a template</p>
