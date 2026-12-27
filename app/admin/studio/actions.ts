@@ -62,6 +62,18 @@ export async function setTemplate(form: FormData) {
   else if (what === "rename") {
     const kind = S(form, "kind")
     await db().from("studio_templates").update({ name: S(form, "name").slice(0, 60) || "Template", ...(KINDS.some(([k]) => k === kind) ? { kind } : {}) }).eq("id", id)
+  } else if (what === "replace") {
+    // This template takes the place of a built-in one in owners' gallery (once it's in the gallery).
+    const r = S(form, "replaces")
+    const { error } = await db().from("studio_templates").update({ replaces: BUILT_IN.some((b) => b.id === r) ? r : null }).eq("id", id)
+    if (error) redirect("/admin/studio?e=sql")
+  } else if (what === "upgrade") {
+    const t = BUILT_IN.find((x) => x.id === id)
+    if (t) {
+      const { data, error } = await db().from("studio_templates").insert({ name: t.name, kind: t.kind, studio: t.studio, published: false, replaces: t.id }).select("id").single()
+      if (error || !data) redirect("/admin/studio?e=sql")
+      fresh(); redirect(`/design-lab/${data.id}`)
+    }
   } else if (what === "copy") {
     const t = [...BUILT_IN, ...(await savedTemplates(true))].find((x) => x.id === id)
     if (t) { const { data } = await db().from("studio_templates").insert({ name: `${t.name} copy`, kind: t.kind, studio: t.studio, published: false }).select("id").single(); if (data) { fresh(); redirect(`/design-lab/${data.id}`) } }

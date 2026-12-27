@@ -3,7 +3,7 @@
 import { createAdminClient } from "@/lib/supabase/admin"
 import { newSection, cleanStudio, type Studio, type SectionType } from "@/lib/studio"
 
-export type Template = { id: string; name: string; kind: string; studio: Studio; from?: string | null; published?: boolean }
+export type Template = { id: string; name: string; kind: string; studio: Studio; from?: string | null; published?: boolean; replaces?: string | null }
 export const KINDS: [string, string][] = [["beauty", "Beauty and wellness"], ["coach", "Coaching and services"], ["shop", "Shop"], ["ministry", "Ministry and community"]]
 
 const build = (vibe: Studio["vibe"], types: SectionType[], f: Partial<Record<SectionType, Record<string, string>>>, extra: Partial<Studio> = {}): Studio => ({
@@ -48,17 +48,19 @@ const RAW: Template[] = [
   }) },
 ]
 
+// Built-in templates, minus any the team has upgraded: a saved template in the gallery that takes one's place.
+export const withUpgrades = (saved: Template[]) => BUILT_IN.filter((b) => !saved.some((t) => t.replaces === b.id && t.published !== false))
 export const BUILT_IN: Template[] = RAW.map((t) => ({ ...t, studio: withPhotos(t.studio, PHOTOS[t.id] ?? [A, B, C, D]) }))
 
 export async function savedTemplates(all = false): Promise<Template[]> {
   try {
     // Owners only see templates the team has put in the gallery; the team sees everything.
-    let q = createAdminClient().from("studio_templates").select("id,name,kind,studio,from_store,published").order("created_at", { ascending: false }).limit(200)
-    if (!all) q = q.neq("published", false)
-    const first = await q
-    let data: unknown[] | null = first.data
+    const pick = (cols: string) => { let q = createAdminClient().from("studio_templates").select(cols).order("created_at", { ascending: false }).limit(200); if (!all) q = q.neq("published", false); return q }
+    let first = await pick("id,name,kind,studio,from_store,published,replaces")
+    if (first.error) first = await pick("id,name,kind,studio,from_store,published")
+    let data: unknown[] | null = first.data as unknown[] | null
     if (first.error) data = (await createAdminClient().from("studio_templates").select("id,name,kind,studio,from_store").order("created_at", { ascending: false }).limit(100)).data
-    return ((data ?? []) as { id: string; name: string; kind: string; studio: Studio; from_store: string | null; published?: boolean }[]).map((t) => ({ id: t.id, name: t.name, kind: t.kind, studio: t.studio, from: t.from_store, published: t.published !== false }))
+    return ((data ?? []) as { id: string; name: string; kind: string; studio: Studio; from_store: string | null; published?: boolean; replaces?: string | null }[]).map((t) => ({ id: t.id, name: t.name, kind: t.kind, studio: t.studio, from: t.from_store, published: t.published !== false, replaces: t.replaces ?? null }))
   } catch { return [] }
 }
 
