@@ -18,8 +18,9 @@ export async function claimGift(id: string): Promise<{ ok: true; email: string }
   if (!store) return { ok: false, error: "This gift link isn't working. Ask the person who sent it for a new one." }
   const db = createAdminClient()
   const owner = (store.owner_email ?? "").toLowerCase()
-  if (owner && owner !== g.email) return { ok: false, error: "This website is already claimed. Sign in with the email it was sent to." }
-  if (!owner) {
+  // Once claimed, it's hers. Before that, the team may have used a stand-in email while building it: the gift's email takes over.
+  if (owner && owner !== g.email && g.claimed_at) return { ok: false, error: "This website is already claimed. Sign in with the email it was sent to." }
+  if (owner !== g.email) {
     const { data: taken } = await db.from("stores").select("id").eq("owner_email", g.email).neq("id", store.id).maybeSingle()
     if (taken) return { ok: false, error: "That email already runs another store. Write to team@marvberry.com and we'll sort it out." }
     await db.from("stores").update({ owner_email: g.email }).eq("id", store.id)
