@@ -397,6 +397,21 @@ function Water({ src }: { src: string }) {
 }
 
 // A photo fills its frame. She can move it so the right part shows, once for computers and once for phones.
+// A video in a photo spot: plays on its own, round and round, with no sound until a visitor taps the speaker.
+const isVideo = (v: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(v)
+function Clip({ src }: { src: string }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  const [sound, setSound] = useState(false)
+  return (
+    <>
+      <video ref={ref} className="ds-vid" src={src} autoPlay muted loop playsInline preload="metadata" />
+      <button type="button" className="ds-sound" aria-label={sound ? "Turn sound off" : "Turn sound on"} onClick={(e) => { e.stopPropagation(); const v = ref.current; if (!v) return; v.muted = sound; setSound(!sound); if (!sound) v.play().catch(() => {}) }}>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" />{sound ? <path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /> : <path d="M16 9.5l5 5M21 9.5l-5 5" />}</svg>
+      </button>
+    </>
+  )
+}
+
 function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?: Edit }) {
   const v = s.f[k]
   const [moving, setMoving] = useState(false)
@@ -413,8 +428,8 @@ function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?:
   }
   return (
     <div className={cls + (moving ? " ds-moving" : "") + (fx ? ` fx-${fx}` : "")} style={{ "--pos": pos, "--mpos": mpos } as React.CSSProperties}>
-      {v ? <img src={v} alt="" /> : <span className="ds-ph-empty" />}
-      {v && fx === "water" && <Water src={v} />}
+      {v ? (isVideo(v) ? <Clip src={v} /> : <img src={v} alt="" />) : <span className="ds-ph-empty" />}
+      {v && fx === "water" && !isVideo(v) && <Water src={v} />}
       {edit && moving && v && (
         <div className="ds-mover" onPointerDown={(e) => { down.current = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); at(e) }} onPointerMove={(e) => down.current && at(e)} onPointerUp={() => { down.current = false }}>
           <span>Drag to the part that should show{edit.phone ? " on phones" : " on computers"}</span>
@@ -422,9 +437,9 @@ function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?:
       )}
       {edit && (
         <div className="ds-ph-btns">
-          <button type="button" className="ds-ph-btn" onClick={() => edit.photo(s.id, k)}>{v ? "Change photo" : "Add a photo"}</button>
+          <button type="button" className="ds-ph-btn" onClick={() => edit.photo(s.id, k)}>{v ? (isVideo(v) ? "Change video" : "Change photo") : "Add a photo or video"}</button>
           {v && <button type="button" className="ds-ph-btn" onClick={() => setMoving((m) => !m)}>{moving ? "Done" : edit.phone ? "Move it for phones" : "Move it"}</button>}
-          {v && !moving && (
+          {v && !moving && !isVideo(v) && (
             <select className="ds-ph-btn ds-ph-fx" value={fx ?? ""} onChange={(e) => edit.set(s.id, `${k}_fx`, e.target.value)} aria-label="Photo motion">
               <option value="">Still photo</option><option value="zoom">Slow zoom</option><option value="drift">Gentle drift</option><option value="water">Water ripple</option>
             </select>
@@ -594,8 +609,10 @@ const CSS = `
 .ds-resize::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed transparent}
 .ds-resize span{opacity:0;background:#22201D;color:#fff;font:400 11px Jost,system-ui,sans-serif;padding:3px 10px;border-radius:999px;transition:opacity .2s;pointer-events:none}
 .ds-resize:hover::before{border-top-color:#8B867E}.ds-resize:hover span{opacity:1}
-.ds img{object-position:var(--pos,50% 50%)}
-@container ds (max-width:699px){.ds img{object-position:var(--mpos,var(--pos,50% 50%))}}
+.ds img,.ds video.ds-vid{object-position:var(--pos,50% 50%)}
+.ds video.ds-vid{display:block;width:100%;height:100%;object-fit:cover}
+.ds-sound{position:absolute;right:14px;bottom:14px;z-index:3;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:rgba(20,19,18,.55);color:#fff;cursor:pointer;backdrop-filter:blur(6px)}
+@container ds (max-width:699px){.ds img,.ds video.ds-vid{object-position:var(--mpos,var(--pos,50% 50%))}}
 .fx-zoom img{animation:ds-zoom 22s ease-in-out infinite alternate}
 .fx-drift img{animation:ds-drift 26s ease-in-out infinite alternate;scale:1.08}
 @keyframes ds-zoom{from{transform:scale(1)}to{transform:scale(1.12)}}

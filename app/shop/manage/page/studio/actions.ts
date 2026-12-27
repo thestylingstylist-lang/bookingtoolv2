@@ -38,3 +38,15 @@ export async function uploadStudioPhoto(form: FormData): Promise<{ url?: string;
   if (error) return { error: "That photo didn't upload. Please try again." }
   return { url: admin.storage.from("store-images").getPublicUrl(path).data.publicUrl }
 }
+
+// A video is too big to send through the page, so the browser sends it straight to storage.
+export async function studioVideoUrl(filename: string, type: string): Promise<{ url?: string; publicUrl?: string; error?: string }> {
+  const store = await ownerStore()
+  if (!/^video\//.test(type)) return { error: "That isn't a video." }
+  const ext = (filename.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "mp4"
+  const admin = createAdminClient()
+  const path = `${store.id}/studio-${crypto.randomUUID()}.${ext}`
+  const { data } = await admin.storage.from("store-images").createSignedUploadUrl(path)
+  if (!data) return { error: "That video didn't upload. Please try again." }
+  return { url: data.signedUrl, publicUrl: admin.storage.from("store-images").getPublicUrl(path).data.publicUrl }
+}
