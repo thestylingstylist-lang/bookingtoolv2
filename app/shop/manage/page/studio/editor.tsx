@@ -50,6 +50,8 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
 
   const change = (next: Studio) => { setStudio(next); setState("changed") }
   const set = (id: string, key: string, value: string) => change({ ...studio, sections: studio.sections.map((s) => (s.id === id ? { ...s, f: { ...s.f, [key]: value } } : s)) })
+  // A new photo in a spot that was removed brings the spot back.
+  const setPhoto = (id: string, key: string, url: string) => change({ ...studio, sections: studio.sections.map((s) => (s.id === id ? { ...s, f: { ...s.f, [key]: url, [`${key}_off`]: "" } } : s)) })
   // On the phone view, word changes are saved for phones only, so the computer page stays as she left it.
   const setP = (id: string, key: string, value: string) => {
     if (!phone || /^photo\d?$|^link$|^view$|_pos$|_mpos$|_fx$|_m$|_mxy$|_mink$|_bg$/.test(key)) return set(id, key, value)
@@ -138,14 +140,14 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
       if (!u.url || !u.publicUrl) { setMsg(u.error ?? "That video didn't upload."); return }
       const put = await fetch(u.url, { method: "PUT", headers: { "content-type": f.type }, body: f }).catch(() => null)
       if (!put?.ok) { setMsg("That video didn't upload. Please try again."); return }
-      set(at.id, at.key, u.publicUrl); setMsg("")
+      setPhoto(at.id, at.key, u.publicUrl); setMsg("")
       return
     }
     setMsg("Adding your photo…")
     const fd = new FormData()
     fd.set("file", f)
     const r = await doUpload(fd)
-    if (r.url) { set(at.id, at.key, r.url); setMsg("") } else setMsg(r.error ?? "That photo didn't upload.")
+    if (r.url) { setPhoto(at.id, at.key, r.url); setMsg("") } else setMsg(r.error ?? "That photo didn't upload.")
   }
 
   async function save(goLive = live) {

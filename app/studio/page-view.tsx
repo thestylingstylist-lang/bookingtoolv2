@@ -124,10 +124,11 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
     </span>
   ) : null)
   const pic = (key: string, cls: string) => <Photo s={s} k={key} cls={cls} edit={edit} />
+  const noPh = (key: string) => (s.f[`${key}_off`] === "1" || (!s.f[key] && !edit) ? " no-ph" : "")
   switch (s.type) {
     case "hero":
       return (
-        <section className="ds-hero">
+        <section className={"ds-hero" + noPh("photo")}>
           {pic("photo", "ds-hero-ph")}
           <div className="ds-hero-tx">{t("kicker", "span", "ds-k")}{t("title", "h1")}{t("line", "p", "ds-lead")}{btn("button")}</div>
         </section>
@@ -136,7 +137,7 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
       return <section className={`ds-words${s.f.view === "center" ? " center" : ""}`}>{t("kicker", "span", "ds-k")}{t("title", "h2")}{t("body", "p", "ds-body")}</section>
     case "split":
       return (
-        <section className={`ds-split${s.f.view === "right" ? " flip" : ""}${s.f.morder === "words" ? " m-words" : ""}`}>
+        <section className={`ds-split${s.f.view === "right" ? " flip" : ""}${s.f.morder === "words" ? " m-words" : ""}${noPh("photo")}`}>
           {pic("photo", "ds-split-ph")}
           <div>{t("kicker", "span", "ds-k")}{t("title", "h2")}{t("body", "p", "ds-body")}{btn("button")}</div>
         </section>
@@ -274,7 +275,9 @@ function Gallery({ s, edit, pic, t }: { s: Section; edit?: Edit; pic: (k: string
   const row = useRef<HTMLDivElement>(null)
   const paused = useRef(false)
   const keys = Array.from({ length: 8 }, (_, i) => `photo${i + 1}`)
-  const shown = edit ? keys : keys.filter((k) => s.f[k])
+  const off = (k: string) => s.f[`${k}_off`] === "1"
+  const shown = edit ? keys.filter((k) => !off(k)) : keys.filter((k) => s.f[k] && !off(k))
+  const back = edit ? keys.find(off) : undefined
   useEffect(() => {
     if (edit) return
     const id = setInterval(() => {
@@ -296,6 +299,7 @@ function Gallery({ s, edit, pic, t }: { s: Section; edit?: Edit; pic: (k: string
         </div>
         <button type="button" className="ds-arw next" aria-label="Forward" onClick={() => go(1)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 5l7 7-7 7" /></svg></button>
       </div>
+      {back && <button type="button" className="ds-ph-add" onClick={() => edit!.photo(s.id, back)}>+ Add photo</button>}
       {edit && <p className="ds-note" style={{ padding: "0 clamp(24px,5cqw,72px)" }}>Add up to eight photos. Empty spots don&rsquo;t show on your page. It moves by itself; the arrows go back and forward.</p>}
     </section>
   )
@@ -415,6 +419,7 @@ function Clip({ src }: { src: string }) {
 function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?: Edit }) {
   const v = s.f[k]
   const [moving, setMoving] = useState(false)
+  const [menu, setMenu] = useState(false)
   const down = useRef(false)
   const pos = s.f[`${k}_pos`] || "50% 50%"
   const mpos = s.f[`${k}_mpos`] || pos
@@ -426,6 +431,8 @@ function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?:
     const y = Math.round(Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100)))
     edit!.set(s.id, key, `${x}% ${y}%`)
   }
+  // Removed, or never filled: the spot isn't on her page at all. While editing, a small button brings it back.
+  if (s.f[`${k}_off`] === "1" || (!v && !edit)) return edit && s.f[`${k}_off`] === "1" ? <button type="button" className="ds-ph-add" onClick={() => edit.photo(s.id, k)}>+ Add photo</button> : null
   return (
     <div className={cls + (moving ? " ds-moving" : "") + (fx ? ` fx-${fx}` : "")} style={{ "--pos": pos, "--mpos": mpos } as React.CSSProperties}>
       {v ? (isVideo(v) ? <Clip src={v} /> : <img src={v} alt="" />) : <span className="ds-ph-empty" />}
@@ -437,14 +444,24 @@ function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?:
       )}
       {edit && (
         <div className="ds-ph-btns">
-          <button type="button" className="ds-ph-btn" onClick={() => edit.photo(s.id, k)}>{v ? (isVideo(v) ? "Change video" : "Change photo") : "Add a photo or video"}</button>
-          {v && !moving && <button type="button" className="ds-ph-btn" onClick={() => edit.set(s.id, k, "")}>Remove</button>}
-          {v && <button type="button" className="ds-ph-btn" onClick={() => setMoving((m) => !m)}>{moving ? "Done" : edit.phone ? "Move it for phones" : "Move it"}</button>}
-          {v && !moving && !isVideo(v) && (
-            <select className="ds-ph-btn ds-ph-fx" value={fx ?? ""} onChange={(e) => edit.set(s.id, `${k}_fx`, e.target.value)} aria-label="Photo motion">
-              <option value="">Still photo</option><option value="zoom">Slow zoom</option><option value="drift">Gentle drift</option><option value="water">Water ripple</option>
-            </select>
-          )}
+          {!v ? <button type="button" className="ds-ph-btn" onClick={() => edit.photo(s.id, k)}>Add a photo or video</button>
+            : moving ? <button type="button" className="ds-ph-btn" onClick={() => setMoving(false)}>Done</button>
+            : <>
+              <button type="button" className="ds-ph-btn" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>{isVideo(v) ? "Video" : "Photo"} <span aria-hidden>▾</span></button>
+              {menu && <>
+                <span className="ds-ph-shade" onClick={() => setMenu(false)} />
+                <div className="ds-ph-menu" role="menu">
+                  <button type="button" role="menuitem" onClick={() => { setMenu(false); edit.photo(s.id, k) }}>{isVideo(v) ? "Change video" : "Change photo"}</button>
+                  <button type="button" role="menuitem" onClick={() => { setMenu(false); setMoving(true) }}>{edit.phone ? "Move it for phones" : "Move it"}</button>
+                  {!isVideo(v) && <>
+                    <p>Motion</p>
+                    {([["", "Still photo"], ["zoom", "Slow zoom"], ["drift", "Gentle drift"], ["water", "Water ripple"]] as const).map(([val, label]) => (
+                      <button key={label} type="button" role="menuitem" className={(fx ?? "") === val ? "on" : ""} onClick={() => { setMenu(false); edit.set(s.id, `${k}_fx`, val) }}>{label}</button>))}
+                  </>}
+                  <button type="button" role="menuitem" className="rm" onClick={() => { setMenu(false); edit.set(s.id, `${k}_off`, "1") }}>Remove</button>
+                </div>
+              </>}
+            </>}
         </div>
       )}
     </div>
@@ -623,6 +640,21 @@ const CSS = `
 .ds-ph-fx{appearance:none;-webkit-appearance:none;padding-right:20px!important}
 .ds-ph-btns{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:8px;z-index:3}
 .ds-ph-btns .ds-ph-btn{position:static;transform:none}
+.ds-hero.no-ph,.v-cinematic .ds-hero.no-ph{grid-template-columns:1fr;min-height:0}
+.ds-hero.no-ph .ds-hero-tx{align-self:auto;text-shadow:none;max-width:900px}
+.v-cinematic .ds-hero.no-ph .ds-hero-tx{padding-bottom:var(--pad)}
+.ds-split.no-ph{grid-template-columns:1fr}
+.ds-split.no-ph > div:last-child{max-width:760px}
+.ds-ph-add{justify-self:start;align-self:start;margin:24px clamp(24px,5cqw,72px) 0;border:1px dashed color-mix(in srgb,var(--ink) 35%,transparent);background:transparent;color:var(--ink);border-radius:999px;padding:10px 18px;font:500 12px Jost,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer}
+.ds-split .ds-ph-add{margin:0}
+.ds-ph-shade{position:fixed;inset:0;z-index:4}
+.ds-ph-menu{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);z-index:5;min-width:190px;background:#fff;color:#22201D;border-radius:14px;padding:6px;box-shadow:0 12px 34px -10px rgba(0,0,0,.35);display:grid;text-align:left}
+.ds-ph-menu button{border:0;background:none;font:400 13.5px Jost,system-ui,sans-serif;color:#22201D;text-align:left;padding:10px 12px;border-radius:9px;cursor:pointer}
+.ds-ph-menu button:hover{background:#F3F0EB}
+.ds-ph-menu button.on{font-weight:500}
+.ds-ph-menu button.on::after{content:" ✓";font-size:11px}
+.ds-ph-menu button.rm{color:#A4453A;border-top:1px solid #EFEBE5;border-radius:0 0 9px 9px;margin-top:4px}
+.ds-ph-menu p{margin:6px 12px 2px;font:500 10px Jost,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#8B867E}
 .ds-mover{position:absolute;inset:0;z-index:2;cursor:crosshair;touch-action:none;background:rgba(0,0,0,.18);display:flex;align-items:flex-end;justify-content:center;padding-bottom:18px}
 .ds-mover span{background:rgba(20,19,18,.75);color:#fff;font:400 12px var(--body);padding:6px 12px;border-radius:999px}
 .ds-moving .ds-ph-btns{top:auto;bottom:56px;transform:translateX(-50%)}
