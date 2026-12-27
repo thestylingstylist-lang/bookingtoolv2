@@ -23,3 +23,7 @@ export const communityTabs = (on: string, _slug?: string): Tab[] => [
   { href: `${P}/community/emails`, label: "Communication", icon: "mail" },
   { href: `${P}/community/settings`, label: "Settings", icon: "tag" },
 ].map((t) => ({ ...t, on: t.label === on }))
+export const designTabs = (on: string): Tab[] => [
+  { href: `${P}/page`, label: "Design", icon: "tag" },
+  { href: `${P}/page/seo`, label: "SEO", icon: "chart" },
+].map((t) => ({ ...t, on: t.label === on }))

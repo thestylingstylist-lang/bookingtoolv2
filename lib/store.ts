@@ -34,6 +34,7 @@ export type Store = {
   quote_by?: string | null
   hero_front_url?: string | null
   hero_tagline?: string | null
+  seo?: import("./seo").Seo | null
 }
 
 export type StoreProduct = {
