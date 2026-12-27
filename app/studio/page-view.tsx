@@ -39,7 +39,8 @@ export default function StudioView({ studio, slug, name, logo, products, service
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("ds-in"); io.unobserve(e.target) } }), { threshold: 0.12, rootMargin: "0px 0px -6% 0px" })
     items.forEach((x) => io.observe(x))
     return () => io.disconnect()
-  }, [motion, studio.sections.map((x) => x.id + (x.m ?? "")).join()])
+  // A layout change can switch a section's motion on or off, so it counts too; otherwise the section stays faded out.
+  }, [motion, studio.sections.map((x) => x.id + (x.m ?? "") + (x.type === "services" ? x.f.view ?? "" : "")).join()])
   const href = { shop: `/store/${slug}/shop`, book: `/store/${slug}/book`, members: `/store/${slug}/members` }
   const best = parts.includes("booking") && (!parts.includes("shop") || services.length) ? "book" : parts.includes("shop") ? "shop" : "members"
   const go = (link: string | undefined) => {
