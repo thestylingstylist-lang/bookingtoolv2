@@ -14,6 +14,7 @@ const NAV = [
   { href: "/admin/cards", label: "Gift cards" },
   { href: "/admin/site", label: "Site" },
   { href: "/admin/stores", label: "Stores" },
+  { href: "/admin/studio", label: "Design" },
 ]
 
 export default function AdminNav({ unread = 0 }: { unread?: number }) {
