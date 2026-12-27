@@ -5,15 +5,16 @@
 import { useEffect, useRef, useState } from "react"
 import StudioView, { type StudioProduct, type StudioService } from "@/app/studio/page-view"
 import { SECTIONS, VIBES, LINKS, MOTIONS, VIEWS, cleanLink, cleanFoot, MENU_DEFAULT, HEAD_FONTS, BODY_FONTS, fontName, menuOf, newSection, type Studio, type SectionType, type Menu } from "@/lib/studio"
-import { saveStudio, uploadStudioPhoto } from "./actions"
+import { saveStudio, uploadStudioPhoto, studioVideoUrl } from "./actions"
 
-type Props = { initial: Studio; live: boolean; slug: string; name: string; logo: string | null; products: StudioProduct[]; services: StudioService[]; parts: string[]; templates?: { id: string; name: string; kind: string; studio: Studio }[]; undoTo?: Studio | null; team?: { back: string; saveAction: (json: string, live: boolean) => Promise<{ ok: boolean; error?: string }>; uploadAction: (form: FormData) => Promise<{ url?: string; error?: string }> } }
+type Props = { initial: Studio; live: boolean; slug: string; name: string; logo: string | null; products: StudioProduct[]; services: StudioService[]; parts: string[]; templates?: { id: string; name: string; kind: string; studio: Studio }[]; undoTo?: Studio | null; team?: { back: string; saveAction: (json: string, live: boolean) => Promise<{ ok: boolean; error?: string }>; uploadAction: (form: FormData) => Promise<{ url?: string; error?: string }>; videoAction: (filename: string, type: string) => Promise<{ url?: string; publicUrl?: string; error?: string }> } }
 const SWATCH = ["#FFFFFF", "#F6F3EE", "#EFE6DA", "#E9D8CF", "#DCE3D3", "#8E6A58", "#22201D", "#141312"]
 
 export default function StudioEditor({ initial, live: wasLive, slug, name, logo, products, services, parts, undoTo = null, team }: Props) {
   // The team edits templates with the same studio: saving goes to the template, "live" means it's in the owners' gallery.
   const doSave = team?.saveAction ?? saveStudio
   const doUpload = team?.uploadAction ?? uploadStudioPhoto
+  const doVideo = team?.videoAction ?? studioVideoUrl
   const T = team ? { see: null, on: "Take out of the gallery", off: "Put in the gallery", live: "Saved · In the owners' gallery", not: "Saved · Hidden from owners", back: team.back, backLabel: "← Templates" } : { see: `/store/${slug}`, on: "Take it off my store", off: "Make it my store's page", live: "Saved · Live on your store", not: "Saved · Not live yet", back: "/shop/manage/page", backLabel: "← Design" }
   const [studio, setStudio] = useState(initial)
   const [live, setLive] = useState(wasLive)
@@ -129,6 +130,17 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
     const at = want.current
     e.target.value = ""
     if (!f || !at) return
+    // A video plays on a loop with no sound to start; visitors can tap to hear it.
+    if (f.type.startsWith("video/")) {
+      if (f.size > 100 * 1024 * 1024) { setMsg("That video is too big. Please use one under 100 MB, ideally under 20 seconds."); return }
+      setMsg("Adding your video… this can take a minute.")
+      const u = await doVideo(f.name, f.type)
+      if (!u.url || !u.publicUrl) { setMsg(u.error ?? "That video didn't upload."); return }
+      const put = await fetch(u.url, { method: "PUT", headers: { "content-type": f.type }, body: f }).catch(() => null)
+      if (!put?.ok) { setMsg("That video didn't upload. Please try again."); return }
+      set(at.id, at.key, u.publicUrl); setMsg("")
+      return
+    }
     setMsg("Adding your photo…")
     const fd = new FormData()
     fd.set("file", f)
@@ -356,7 +368,7 @@ export default function StudioEditor({ initial, live: wasLive, slug, name, logo,
           <button type="button" className="sd-ghost" onClick={() => setAdding(true)}>+ Add a section</button>
         )}
       </div>
-      <input ref={file} type="file" accept="image/*" hidden onChange={pickPhoto} />
+      <input ref={file} type="file" accept="image/*,video/mp4,video/webm,video/quicktime" hidden onChange={pickPhoto} />
       <style>{CSS}</style>
     </div>
   )

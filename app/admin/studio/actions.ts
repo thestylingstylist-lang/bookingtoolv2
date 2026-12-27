@@ -68,3 +68,13 @@ export async function setTemplate(form: FormData) {
   }
   fresh()
 }
+
+export async function teamVideoUrl(filename: string, type: string): Promise<{ url?: string; publicUrl?: string; error?: string }> {
+  await team()
+  if (!/^video\//.test(type)) return { error: "That isn't a video." }
+  const ext = (filename.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "mp4"
+  const path = `templates/${crypto.randomUUID()}.${ext}`
+  const { data } = await db().storage.from("store-images").createSignedUploadUrl(path)
+  if (!data) return { error: "That video didn't upload." }
+  return { url: data.signedUrl, publicUrl: db().storage.from("store-images").getPublicUrl(path).data.publicUrl }
+}
