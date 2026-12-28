@@ -98,6 +98,18 @@ export async function saveRules(form: FormData) {
   redirect("/shop/manage/services?v=rules")
 }
 
+export async function savePlace(form: FormData) {
+  const store = await ownerStore()
+  const kind = ["place", "zoom", "phone", "client"].includes(S(form, "kind")) ? S(form, "kind") : ""
+  const link = S(form, "link", 500)
+  const place = JSON.stringify({ kind, address: S(form, "address", 300), link: link && !/^https?:\/\//i.test(link) ? `https://${link}` : link, note: S(form, "note", 500) })
+  const db = createAdminClient()
+  const { data } = await db.from("stores").select("page").eq("id", store.id).maybeSingle()
+  await db.from("stores").update({ page: { ...((data?.page as Record<string, string> | null) ?? {}), booking_place: place } }).eq("id", store.id)
+  refresh()
+  redirect("/shop/manage/services?v=rules")
+}
+
 // ── Team ──
 export async function saveStaff(id: string | null, form: FormData) {
   const store = await ownerStore()

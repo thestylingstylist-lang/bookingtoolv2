@@ -4,9 +4,9 @@ import Link from "next/link"
 import { ownerStore } from "../owner"
 import Frame, { panel, hint, btn } from "../frame"
 import { bookingTabs } from "../tabs"
-import { services, plans, supplies, supplyBuys, loyaltyOf, rulesOf, staff, DAYS, DEFAULT_HOURS, mins, CATEGORIES, type Service } from "@/lib/booking"
+import { services, plans, supplies, supplyBuys, loyaltyOf, rulesOf, placeOf, staff, DAYS, DEFAULT_HOURS, mins, CATEGORIES, type Service } from "@/lib/booking"
 import { storeProducts, usd, lowAt, storeParts } from "@/lib/store"
-import { saveService, deleteService, savePlan, deletePlan, saveLoyalty, saveRules, saveSupply, bumpSupply, deleteSupply, restock } from "../booking/actions"
+import { saveService, deleteService, savePlan, deletePlan, saveLoyalty, saveRules, savePlace, saveSupply, bumpSupply, deleteSupply, restock } from "../booking/actions"
 import SaveButton from "@/app/save-button"
 
 export const dynamic = "force-dynamic"
@@ -26,6 +26,7 @@ export default async function Services({ searchParams }: { searchParams: Promise
   const cats = [...new Set(all.map((s) => s.category))]
   const view = q.v === "plans" ? "plans" : q.v === "vip" ? "vip" : q.v === "supplies" ? "supplies" : q.v === "rules" ? "rules" : "menu"
   const R = rulesOf(store)
+  const P = placeOf(store)
   const crew = view === "rules" ? await staff(store) : []
   const cat = view === "menu" ? (q.c && cats.includes(q.c) ? q.c : cats[0]) : undefined
   const shown = all.filter((s) => s.category === cat)
@@ -217,6 +218,22 @@ export default async function Services({ searchParams }: { searchParams: Promise
                   <label className={lab}>Notice you need<div className="flex items-center gap-2"><select name="notice" defaultValue={String(R.notice)} className={field}>{[[0, "None"], [1, "1 hour"], [2, "2 hours"], [4, "4 hours"], [12, "12 hours"], [24, "1 day"], [48, "2 days"], [72, "3 days"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div></label>
                   <label className={lab}>Break between clients<div className="flex items-center gap-2"><select name="gap" defaultValue={String(R.gap)} className={field}>{[0, 5, 10, 15, 20, 30, 45, 60].map((v) => <option key={v} value={v}>{v ? `${v} minutes` : "No break"}</option>)}</select></div></label>
                 </div>
+                <div><SaveButton className={btn}>Save</SaveButton></div>
+              </form>
+              <form action={savePlace} className="grid gap-4 border-t border-[#ECE8E2] pt-6">
+                <div>
+                  <h3 className="m-0 font-lux text-[22px] font-normal">Where you meet</h3>
+                  <p className={hint + " mt-1"}>It isn&rsquo;t shown on your page. Clients get it in their booking email, once they&rsquo;ve booked.</p>
+                </div>
+                <div className="flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-lxink">
+                  {([["place", "At my place"], ["zoom", "On a video call"], ["phone", "By phone"], ["client", "At the client\u2019s place"]] as const).map(([k, l]) => (
+                    <label key={k} className="flex items-center gap-2"><input type="radio" name="kind" value={k} defaultChecked={P.kind === k || (!P.kind && k === "place")} />{l}</label>))}
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className={lab}>Address, if they come to you<input name="address" defaultValue={P.address} placeholder="Street, town, zip" className={field} /></label>
+                  <label className={lab}>Video link, if it&rsquo;s online<input name="link" defaultValue={P.link} placeholder="https://zoom.us/j/…" className={field} /></label>
+                </div>
+                <label className={lab}>Anything else they should know<input name="note" defaultValue={P.note} placeholder="Parking, which door, what to bring" className={field} /></label>
                 <div><SaveButton className={btn}>Save</SaveButton></div>
               </form>
               <div className="grid gap-3 border-t border-[#ECE8E2] pt-6">

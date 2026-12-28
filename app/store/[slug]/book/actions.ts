@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { storeBySlug, usd } from "@/lib/store"
 import { stripe } from "@/lib/stripe"
 import { sendEmail } from "@/lib/email"
-import { services, staff, appointments, clients, allAppointments, statsFor, priceFor, openTimes, tzOf, rulesOf, type Appointment } from "@/lib/booking"
+import { services, staff, appointments, clients, allAppointments, statsFor, priceFor, openTimes, tzOf, rulesOf, placeOf, placeLine, type Appointment } from "@/lib/booking"
 
 const origin = async () => { const h = await headers(); return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}` }
 
@@ -143,7 +143,13 @@ async function tell(store: NonNullable<Awaited<ReturnType<typeof storeBySlug>>>,
   const balance = Math.max(0, a.price_cents - a.paid_cents)
   const lines = [`${a.service_name}`, when, a.paid_cents ? `Deposit paid: ${usd(a.paid_cents)}. ${balance ? `${usd(balance)} at your visit.` : ""}` : `${usd(a.price_cents)}, paid at your visit.`]
   const reply = store.contact_email || store.owner_email || undefined
-  if (email) await sendEmail({ to: email, subject: `You're booked: ${a.service_name}, ${formatInTimeZone(new Date(a.starts_at), tz, "MMM d")}`, fromName: store.name, replyTo: reply, html: `<p>Hi ${name.split(" ")[0] || "there"},</p><p>You're booked with ${store.name}.</p><p><b>${lines[0]}</b><br>${lines[1]}<br>${lines[2]}</p><p>Need to change it? Just reply to this email.</p>`, text: `Hi ${name.split(" ")[0] || "there"},\n\nYou're booked with ${store.name}.\n\n${lines.join("\n")}\n\nNeed to change it? Just reply to this email.` }).catch(() => false)
+  const client = a.client_id ? (await clients(store.id)).find((x) => x.id === a.client_id) : null
+  const where = placeLine(placeOf(store), client?.phone)
+  const note = placeOf(store).note
+  const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+  const whereHtml = where ? `<p><b>${where[0]}</b><br>${where[2] ? `<a href="${esc(where[2])}">${esc(where[1])}</a>` : esc(where[1])}${note ? `<br>${esc(note)}` : ""}</p>` : ""
+  const whereText = where ? `\n\n${where[0]}: ${where[1]}${note ? `\n${note}` : ""}` : ""
+  if (email) await sendEmail({ to: email, subject: `You're booked: ${a.service_name}, ${formatInTimeZone(new Date(a.starts_at), tz, "MMM d")}`, fromName: store.name, replyTo: reply, html: `<p>Hi ${name.split(" ")[0] || "there"},</p><p>You're booked with ${store.name}.</p><p><b>${lines[0]}</b><br>${lines[1]}<br>${lines[2]}</p>${whereHtml}<p>Need to change it? Just reply to this email.</p>`, text: `Hi ${name.split(" ")[0] || "there"},\n\nYou're booked with ${store.name}.\n\n${lines.join("\n")}${whereText}\n\nNeed to change it? Just reply to this email.` }).catch(() => false)
   const owner = store.contact_email || store.owner_email
   if (owner) await sendEmail({ to: owner, subject: `New booking: ${a.service_name}, ${formatInTimeZone(new Date(a.starts_at), tz, "EEE MMM d, h:mm a")}`, fromName: "Marvberry", html: `<p>${name || "A client"} booked <b>${a.service_name}</b> for ${when}.</p><p>${lines[2]}</p><p>It's on your schedule in Marvberry.</p>`, text: `${name || "A client"} booked ${a.service_name} for ${when}.\n${lines[2]}\nIt's on your schedule in Marvberry.` }).catch(() => false)
 }

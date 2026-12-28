@@ -30,6 +30,22 @@ export const rulesOf = (store: Pick<Store, "page">): Rules => {
   const n = (v: unknown, d: number, lo: number, hi: number) => (typeof v === "number" && v >= lo && v <= hi ? v : d)
   return { ahead: n(r.ahead, 28, 1, 365), notice: n(r.notice, 2, 0, 336), gap: n(r.gap, 0, 0, 240), closed: Array.isArray(r.closed) ? (r.closed as unknown[]).filter((d): d is string => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(0, 200) : [] }
 }
+// Where clients meet her, told only once they've booked: an address, a video link, a phone call, or at the client's place.
+export type Place = { kind: "place" | "zoom" | "phone" | "client" | ""; address: string; link: string; note: string }
+export const placeOf = (store: Pick<Store, "page">): Place => {
+  let p: Partial<Place> = {}
+  try { p = JSON.parse(store.page?.booking_place ?? "{}") } catch {}
+  const kind = (["place", "zoom", "phone", "client"] as const).find((k) => k === p.kind) ?? ""
+  return { kind, address: String(p.address ?? "").slice(0, 300), link: String(p.link ?? "").slice(0, 500), note: String(p.note ?? "").slice(0, 500) }
+}
+// The words for the email: [label, plain text, link or null].
+export function placeLine(p: Place, clientPhone?: string | null): [string, string, string | null] | null {
+  if (p.kind === "place" && p.address) return ["Where", p.address, `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address)}`]
+  if (p.kind === "zoom" && p.link) return ["Join here", p.link, /^https?:\/\//.test(p.link) ? p.link : null]
+  if (p.kind === "phone") return ["By phone", clientPhone ? `We'll call you at ${clientPhone}.` : "We'll call you at the number you gave.", null]
+  if (p.kind === "client") return ["Where", "We come to you, at the address you gave.", null]
+  return null
+}
 export const seatsOf = (store: Pick<Store, "page">) => Math.max(1, parseInt(store.page?.team_seats ?? "1") || 1)
 export const loyaltyOf = (store: Pick<Store, "page">) => {
   let v: { vip?: number; regular?: number; days?: number; vip_off?: number } = {}
