@@ -4,7 +4,7 @@ import Link from "next/link"
 import { ownerStore } from "../owner"
 import Frame, { panel, hint, btn } from "../frame"
 import { bookingTabs } from "../tabs"
-import { services, plans, supplies, supplyBuys, loyaltyOf, rulesOf, placeOf, staff, DAYS, DEFAULT_HOURS, mins, CATEGORIES, type Service } from "@/lib/booking"
+import { services, plans, supplies, supplyBuys, loyaltyOf, rulesOf, placeOf, placesByService, PLACE_WORD, staff, DAYS, DEFAULT_HOURS, mins, CATEGORIES, type Service } from "@/lib/booking"
 import { storeProducts, usd, lowAt, storeParts } from "@/lib/store"
 import { saveService, deleteService, savePlan, deletePlan, saveLoyalty, saveRules, savePlace, saveSupply, bumpSupply, deleteSupply, restock } from "../booking/actions"
 import SaveButton from "@/app/save-button"
@@ -27,6 +27,7 @@ export default async function Services({ searchParams }: { searchParams: Promise
   const view = q.v === "plans" ? "plans" : q.v === "vip" ? "vip" : q.v === "supplies" ? "supplies" : q.v === "rules" ? "rules" : "menu"
   const R = rulesOf(store)
   const P = placeOf(store)
+  const PS = placesByService(store)
   const crew = view === "rules" ? await staff(store) : []
   const cat = view === "menu" ? (q.c && cats.includes(q.c) ? q.c : cats[0]) : undefined
   const shown = all.filter((s) => s.category === cat)
@@ -69,6 +70,16 @@ export default async function Services({ searchParams }: { searchParams: Promise
         </div>
       </div>
       <label className={lab}>Deposit to book <span className="text-[11px]">(0 = pay at visit)</span><input name="deposit" inputMode="decimal" defaultValue={s ? (s.deposit_cents / 100).toString() : ""} placeholder="$0" className={field} /></label>
+      <div className="grid gap-3 border-t border-[#ECE8E2] pt-4 sm:col-span-4 sm:grid-cols-3">
+        <label className={lab}>Where it happens<select name="where" defaultValue={(s && PS[s.id]?.kind) || ""} className={field}>
+          <option value="">Your usual place{P.kind ? ` (${PLACE_WORD[P.kind]})` : ""}</option>
+          {Object.entries(PLACE_WORD).map(([k, l]) => <option key={k} value={k}>{l}, just for this one</option>)}
+        </select></label>
+        <label className={lab}>Address, if different<input name="where_address" defaultValue={(s && PS[s.id]?.address) || ""} placeholder="Only if it's somewhere else" className={field} /></label>
+        <label className={lab}>Video link, if online<input name="where_link" defaultValue={(s && PS[s.id]?.link) || ""} placeholder="https://zoom.us/j/…" className={field} /></label>
+        <p className={hint + " m-0 sm:col-span-3"}>Most services follow your usual place, set in Booking rules. Pick something else only when this one is different. Clients see it after they book.</p>
+        <input type="hidden" name="where_note" value={(s && PS[s.id]?.note) || ""} />
+      </div>
       <label className="flex items-center gap-2 text-[13px] text-lxink sm:col-span-4"><input type="checkbox" name="active" value="on" defaultChecked={s?.active ?? true} className="h-4 w-4 accent-[#22201D]"/>Clients can book this online</label>
       <input type="hidden" name="active" value="off" />
       <div className="flex items-center gap-4 sm:col-span-4">
@@ -222,8 +233,8 @@ export default async function Services({ searchParams }: { searchParams: Promise
               </form>
               <form action={savePlace} className="grid gap-4 border-t border-[#ECE8E2] pt-6">
                 <div>
-                  <h3 className="m-0 font-lux text-[22px] font-normal">Where you meet</h3>
-                  <p className={hint + " mt-1"}>It isn&rsquo;t shown on your page. Clients get it in their booking email, once they&rsquo;ve booked.</p>
+                  <h3 className="m-0 font-lux text-[22px] font-normal">Where you usually meet</h3>
+                  <p className={hint + " mt-1"}>Your rule for every service. If one service is different, change it on that service. It isn&rsquo;t shown on your page: clients get it in their booking email, once they&rsquo;ve booked.</p>
                 </div>
                 <div className="flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-lxink">
                   {([["place", "At my place"], ["zoom", "On a video call"], ["phone", "By phone"], ["client", "At the client\u2019s place"]] as const).map(([k, l]) => (
