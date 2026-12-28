@@ -8,6 +8,8 @@ import { recentOrders, abandonedCarts } from "./overview"
 import { ownerStore } from "./owner"
 import { panel, hint } from "./frame"
 import WeekView, { addDays, type WeekItem } from "@/app/calendar/week-view"
+import StartHere, { type Step } from "./start/start-here"
+import { siteUrl } from "@/lib/stripe"
 
 const TZ = "America/New_York"
 const DAY = 86400000
@@ -62,6 +64,28 @@ export default async function Home() {
       { done: posts > 0, label: "Write a welcome post for new members", href: `/store/${store.slug}/community` },
     ] : []),
   ]
+  // Start here: how Marvberry works, shown until she's walked through it or hides it.
+  const did = new Set((store.page?.start_done ?? "").split(",").filter(Boolean))
+  let appts = 0, people = 0
+  if (parts.includes("booking")) {
+    const db = createAdminClient()
+    const [a, c] = await Promise.all([db.from("store_appointments").select("id", { count: "exact", head: true }).eq("store_id", store.id), db.from("store_clients").select("id", { count: "exact", head: true }).eq("store_id", store.id)])
+    appts = a.count ?? 0; people = c.count ?? 0
+  }
+  const link = `${siteUrl()}/store/${store.slug}`
+  const tour: Step[] = [
+    { key: "site", title: "This is your website", text: "It\u2019s live right now. This is exactly what your clients see when they open your link.", button: "Open my website", href: `/store/${store.slug}`, newTab: true, done: did.has("site") },
+    ...(parts.includes("booking") ? [
+      { key: "book", title: "How bookings come in", text: "Book yourself a test appointment, the way a client would. It lands on your schedule here, and you get the same email your clients get.", button: "Book a test appointment", href: `/store/${store.slug}/book`, newTab: true, done: did.has("book") || appts > 0 },
+      { key: "clients", title: "Where your clients live", text: "Everyone who books is saved in Clients, with their visits and notes. Bring your list over from your old booking tool so everyone is in one place.", button: "Bring my clients over", href: "/shop/manage/clients/import", done: did.has("clients") || people > 0 },
+    ] : []),
+    ...(parts.includes("shop") ? [{ key: "shop", title: "How orders come in", text: "Add what you sell. When someone buys, the order shows up here, and the receipt goes out by itself.", button: products.length ? "See my products" : "Add my first product", href: "/shop/manage/products", done: did.has("shop") || products.length > 0 }] : []),
+    ...(parts.includes("community") ? [{ key: "people", title: "Your community", text: "This is where your members gather. Write a short welcome so the first people who join know they\u2019re in the right place.", button: "Write a welcome post", href: `/store/${store.slug}/community`, newTab: true, done: did.has("people") || posts > 0 }] : []),
+    ...(!store.stripe_account_id && (parts.includes("shop") || parts.includes("community") || svcCount > 0) ? [{ key: "paid", title: "Get paid", text: "Connect your payments so deposits and orders go straight to your bank.", button: "Connect my payments", href: "/shop/manage/settings", done: did.has("paid") }] : []),
+    { key: "share", title: "Share your link", text: "Send your link to one client today. That\u2019s when it clicks: you\u2019ll watch their booking come in.", button: "Copy my link", copy: link, done: did.has("share") },
+  ]
+  const showTour = !did.has("hidden")
+
   const low = products.filter((p) => p.active && stockOf(p) != null && stockOf(p)! <= lowAt(p))
   const needCount = needs.length + low.length
   const first = (store.owner_email ? store.name : store.name).split(/\s+/)[0]
@@ -81,6 +105,8 @@ export default async function Home() {
             <div><b className="block font-lux text-[32px] font-normal">{activeWeek}</b><span className="text-[12px] text-[#8a857d]">active this week</span></div>
           </div>
         </div>
+
+        {showTour && <StartHere name={store.name} steps={tour} />}
 
         <section className={panel + " pb-8 pt-7"}>
           <div className="flex flex-wrap items-baseline justify-between gap-3">
