@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { storeBySlug, usd } from "@/lib/store"
 import { stripe } from "@/lib/stripe"
 import { sendEmail } from "@/lib/email"
-import { services, staff, appointments, clients, allAppointments, statsFor, priceFor, openTimes, tzOf, rulesOf, placeOf, placeLine, type Appointment } from "@/lib/booking"
+import { services, staff, appointments, clients, allAppointments, statsFor, priceFor, openTimes, tzOf, rulesOf, placeFor, placeLine, type Appointment } from "@/lib/booking"
 
 const origin = async () => { const h = await headers(); return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}` }
 
@@ -144,8 +144,9 @@ async function tell(store: NonNullable<Awaited<ReturnType<typeof storeBySlug>>>,
   const lines = [`${a.service_name}`, when, a.paid_cents ? `Deposit paid: ${usd(a.paid_cents)}. ${balance ? `${usd(balance)} at your visit.` : ""}` : `${usd(a.price_cents)}, paid at your visit.`]
   const reply = store.contact_email || store.owner_email || undefined
   const client = a.client_id ? (await clients(store.id)).find((x) => x.id === a.client_id) : null
-  const where = placeLine(placeOf(store), client?.phone)
-  const note = placeOf(store).note
+  const here = placeFor(store, a.service_id)
+  const where = placeLine(here, client?.phone)
+  const note = here.note
   const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
   const whereHtml = where ? `<p><b>${where[0]}</b><br>${where[2] ? `<a href="${esc(where[2])}">${esc(where[1])}</a>` : esc(where[1])}${note ? `<br>${esc(note)}` : ""}</p>` : ""
   const whereText = where ? `\n\n${where[0]}: ${where[1]}${note ? `\n${note}` : ""}` : ""

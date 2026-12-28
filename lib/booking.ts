@@ -38,6 +38,15 @@ export const placeOf = (store: Pick<Store, "page">): Place => {
   const kind = (["place", "zoom", "phone", "client"] as const).find((k) => k === p.kind) ?? ""
   return { kind, address: String(p.address ?? "").slice(0, 300), link: String(p.link ?? "").slice(0, 500), note: String(p.note ?? "").slice(0, 500) }
 }
+// One service can meet somewhere else than her usual place. Saved by service id; anything unset follows the rule.
+export function placesByService(store: Pick<Store, "page">): Record<string, Place> {
+  try { const m = JSON.parse(store.page?.service_places ?? "{}"); return m && typeof m === "object" ? m : {} } catch { return {} }
+}
+export const placeFor = (store: Pick<Store, "page">, serviceId: string | null | undefined): Place => {
+  const o = serviceId ? placesByService(store)[serviceId] : undefined
+  return o && o.kind ? { kind: o.kind, address: String(o.address ?? ""), link: String(o.link ?? ""), note: String(o.note ?? "") } : placeOf(store)
+}
+export const PLACE_WORD: Record<string, string> = { place: "At my place", zoom: "On a video call", phone: "By phone", client: "At the client\u2019s place" }
 // The words for the email: [label, plain text, link or null].
 export function placeLine(p: Place, clientPhone?: string | null): [string, string, string | null] | null {
   if (p.kind === "place" && p.address) return ["Where", p.address, `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address)}`]

@@ -37,8 +37,21 @@ export async function saveService(id: string | null, form: FormData) {
     const { error } = await db.storage.from("store-images").upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type })
     if (!error) image = { image_url: db.storage.from("store-images").getPublicUrl(path).data.publicUrl }
   }
+  let sid = id
   if (id) await db.from("store_services").update({ ...row, ...image }).eq("id", id).eq("store_id", store.id)
-  else await db.from("store_services").insert({ ...row, ...image })
+  else sid = ((await db.from("store_services").insert({ ...row, ...image }).select("id").single()).data?.id as string | undefined) ?? null
+  // Where this service meets, if it's not her usual place.
+  if (sid && form.has("where")) {
+    const kind = ["place", "zoom", "phone", "client"].includes(S(form, "where")) ? S(form, "where") : ""
+    const { data } = await db.from("stores").select("page").eq("id", store.id).maybeSingle()
+    const page = (data?.page as Record<string, string> | null) ?? {}
+    let map: Record<string, unknown> = {}
+    try { map = JSON.parse(page.service_places ?? "{}") } catch {}
+    const link = S(form, "where_link", 500)
+    if (kind) map[sid] = { kind, address: S(form, "where_address", 300), link: link && !/^https?:\/\//i.test(link) ? `https://${link}` : link, note: S(form, "where_note", 500) }
+    else delete map[sid]
+    await db.from("stores").update({ page: { ...page, service_places: JSON.stringify(map) } }).eq("id", store.id)
+  }
   refresh()
   redirect(`/shop/manage/services?c=${encodeURIComponent(row.category)}`)
 }

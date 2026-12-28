@@ -5,7 +5,7 @@ import "@fontsource/cormorant-garamond/400.css"
 import "@fontsource/jost/400.css"
 import { storeBySlug, usd } from "@/lib/store"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { tzOf, type Appointment, placeOf, placeLine } from "@/lib/booking"
+import { tzOf, type Appointment, placeFor, placeLine } from "@/lib/booking"
 import { confirmDeposit } from "../actions"
 import { BK_CSS } from "../book-css"
 
@@ -22,7 +22,7 @@ export default async function Done({ params, searchParams }: { params: Promise<{
   if (!a) notFound()
   const tz = tzOf(store)
   const ok = a.status === "confirmed" || a.status === "done"
-  const place = placeOf(store)
+  const place = placeFor(store, a.service_id)
   const where = placeLine(place)
   return (
     <div className="bkp">
