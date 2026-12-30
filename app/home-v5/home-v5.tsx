@@ -7,6 +7,7 @@ import "@fontsource/jost/400.css"
 import "@fontsource/jost/500.css"
 import Globe from "./globe"
 import Pricing, { type Tier } from "./pricing"
+import SiteNav from "./site-nav"
 
 const START = "/shop"
 
@@ -59,19 +60,7 @@ export default function HomeV5() {
   return (
     <div className="h5">
       <style>{CSS}</style>
-      <header className="h5-nav">
-        <a href="/" className="h5-logo" aria-label="Marvberry"><img src="/marvberry-wordmark.png" alt="Marvberry" /></a>
-        <nav aria-label="Main">
-          <a href="#what">What it is</a>
-          <a href="#how">How it works</a>
-          <a href="#price">Pricing</a>
-          <a href="#questions">Questions</a>
-        </nav>
-        <div className="h5-nav-r">
-          <a href="/login" className="h5-link">Sign in</a>
-          <a href={START} className="h5-btn">Hold my spot</a>
-        </div>
-      </header>
+      <SiteNav home start={START} />
 
       <section className="h5-hero">
         <p className="h5-kick">Business Jumpstart &middot; 20 spots at $9.99</p>
@@ -200,7 +189,7 @@ export default function HomeV5() {
   )
 }
 
-const CSS = `
+export const CSS = `
 .h5{--ink:#1C1B1A;--soft:#6F6A63;--line:#E3DFD9;--bg:#FBFAF8;--sand:#F1EEE9;--gold:#B39762;background:var(--bg);color:var(--ink);font:300 17px/1.6 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .h5 *{box-sizing:border-box}.h5 img{max-width:100%;height:auto;display:block}
 .h5 h1,.h5 h2,.h5 h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;margin:0;letter-spacing:-.01em}
