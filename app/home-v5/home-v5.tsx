@@ -247,8 +247,8 @@ const CSS = `
 .h5-num{font-size:13px;letter-spacing:.18em;color:var(--gold)}
 .h5-steps h3{font-size:32px;line-height:1.12;margin:14px 0 10px}.h5-steps p{margin:0;color:var(--soft)}
 .h5-plan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,5vw,80px);max-width:1040px;margin:0 auto;padding:clamp(32px,4vw,56px);border:1px solid var(--line);border-radius:28px;background:#fff}
-.h5-amt{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(64px,7vw,96px);line-height:1}
-.h5-amt span{font-family:Jost,sans-serif;font-size:17px;color:var(--soft)}
+.h5-amt{margin:0;font-family:Jost,system-ui,sans-serif;font-weight:300;font-size:clamp(54px,6vw,80px);line-height:1;letter-spacing:-.03em;font-variant-numeric:lining-nums tabular-nums}
+.h5-amt span{font-family:Jost,sans-serif;font-size:17px;letter-spacing:0;color:var(--soft)}
 .h5-note{margin:12px 0 28px;color:var(--soft);font-size:15px}
 .h5-plan ul{list-style:none;margin:0;padding:0;align-self:center}
 .h5-plan li{padding:14px 0 14px 30px;border-bottom:1px solid var(--line);position:relative}
@@ -269,8 +269,8 @@ const CSS = `
 .h5-tier.best{border:1.5px solid var(--ink)}
 .h5-best{position:absolute;top:-13px;left:clamp(28px,3vw,40px);margin:0;background:var(--ink);color:#fff;font-size:11.5px;letter-spacing:.08em;padding:5px 12px;border-radius:999px}
 .h5-tier h3{font-size:30px;line-height:1.1}
-.h5-tamt{margin:20px 0 0;font-family:"Cormorant Garamond",Georgia,serif;font-size:56px;line-height:1}
-.h5-tamt span{font-family:Jost,sans-serif;font-size:15px;color:var(--soft)}
+.h5-tamt{margin:20px 0 0;font-family:Jost,system-ui,sans-serif;font-weight:300;font-size:46px;line-height:1;letter-spacing:-.03em;font-variant-numeric:lining-nums tabular-nums}
+.h5-tamt span{font-family:Jost,sans-serif;font-size:15px;letter-spacing:0;color:var(--soft)}
 .h5-yr{margin:8px 0 0;font-size:13.5px;color:var(--soft)}
 .h5-tier ul{list-style:none;margin:24px 0 0;padding:0;border-top:1px solid var(--line)}
 .h5-tier li{padding:12px 0 12px 26px;border-bottom:1px solid var(--line);position:relative;font-size:15px}
