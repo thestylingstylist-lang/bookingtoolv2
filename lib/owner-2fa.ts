@@ -38,16 +38,23 @@ export const newSecret = () => authenticator.generateSecret()
 export const otpUrl = (email: string, secret: string) => authenticator.keyuri(email, "Marvberry Shop", secret)
 
 const ownerCookie = (st: string, e: string) => [OWNER_COOKIE, signToken({ st, e, x: Date.now() + 30 * 86400000 }), { httpOnly: true, secure: true, sameSite: "lax" as const, path: "/", maxAge: 30 * 86400 }] as const
-const pendingCookie = (st: string, e: string) => [PENDING_COOKIE, signToken({ st, e, x: Date.now() + 10 * 60000 }), { httpOnly: true, secure: true, sameSite: "lax" as const, path: "/", maxAge: 600 }] as const
+const pendingCookie = (st: string, e: string, a = false) => [PENDING_COOKIE, signToken({ st, e, ...(a ? { a: 1 } : {}), x: Date.now() + 10 * 60000 }), { httpOnly: true, secure: true, sameSite: "lax" as const, path: "/", maxAge: 600 }] as const
 
 // Where she goes after the first step: straight in, or to the code page if two-step sign-in is on.
-export async function afterFirstStep(storeId: string, email: string): Promise<{ to: string; cookie: readonly [string, string, Record<string, unknown>] }> {
+// Someone with more than one store lands on their stores, to pick one, unless they just picked it.
+export async function afterFirstStep(storeId: string, email: string, picked = false): Promise<{ to: string; cookie: readonly [string, string, Record<string, unknown>] }> {
   const { secret } = await ownerAuth(storeId)
-  return secret ? { to: "/shop/login/verify", cookie: pendingCookie(storeId, email) } : { to: "/shop/manage", cookie: ownerCookie(storeId, email) }
+  let many = false
+  if (!picked) {
+    const { storesFor } = await import("@/lib/my-stores")
+    many = (await storesFor(email)).length > 1
+  }
+  if (secret) return { to: "/shop/login/verify", cookie: pendingCookie(storeId, email, many) }
+  return { to: many ? "/shop/manage/stores" : "/shop/manage", cookie: ownerCookie(storeId, email) }
 }
 
-export async function pendingOwner(): Promise<{ st: string; e: string } | null> {
-  const t = readToken<{ st: string; e: string; x: number }>((await cookies()).get(PENDING_COOKIE)?.value ?? null)
-  return t?.st ? { st: t.st, e: t.e } : null
+export async function pendingOwner(): Promise<{ st: string; e: string; a: boolean } | null> {
+  const t = readToken<{ st: string; e: string; a?: number; x: number }>((await cookies()).get(PENDING_COOKIE)?.value ?? null)
+  return t?.st ? { st: t.st, e: t.e, a: t.a === 1 } : null
 }
 export { ownerCookie }

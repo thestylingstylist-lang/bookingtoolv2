@@ -67,8 +67,8 @@ export async function saveStore(id: string, form: FormData) {
     const { data: cur } = await createAdminClient().from("stores").select("owner_email").eq("id", id).maybeSingle()
     if (newEmail !== (cur?.owner_email ?? "").toLowerCase()) {
       const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail) && (!form.has("owner_email_again") || !S(form, "owner_email_again") || newEmail === S(form, "owner_email_again").toLowerCase())
-      const { data: taken } = await createAdminClient().from("stores").select("id").eq("owner_email", newEmail).neq("id", id).maybeSingle()
-      if (ok && !taken) update.owner_email = newEmail
+      // One person can run several stores under one email, so an email already in use is fine here.
+      if (ok) update.owner_email = newEmail
     }
   }
   // Region lives with the store's page settings, so no new column is needed.

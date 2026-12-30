@@ -22,8 +22,10 @@ export async function GET(req: Request) {
   const email = data.user?.email?.toLowerCase()
   await supabase.auth.signOut({ scope: "local" }).catch(() => null)
   if (error || !email) { console.error("[owner google]", error); return back("?e=google") }
-  const { data: store } = await createAdminClient().from("stores").select("id").eq("owner_email", email).maybeSingle()
+  const { storesFor } = await import("@/lib/my-stores")
+  const store = (await storesFor(email))[0]
   if (!store) return back("?e=nostore")
+  void createAdminClient
   const { afterFirstStep } = await import("@/lib/owner-2fa")
   const next = await afterFirstStep(store.id, email)
   const res = NextResponse.redirect(new URL(next.to, req.url), 303)
