@@ -6,6 +6,7 @@ import "@fontsource/jost/300.css"
 import "@fontsource/jost/400.css"
 import "@fontsource/jost/500.css"
 import Globe from "./globe"
+import Pricing, { type Tier } from "./pricing"
 
 const START = "/shop"
 
@@ -33,21 +34,21 @@ const KNOWS = [
 // What actually happens, from saying yes to the first booking.
 const STEPS = [
   ["Hold your spot", "Save your card in a minute. Nothing is charged until your store opens."],
-  ["We build it with you", "Someone from Marvberry reaches out and sets up your site, services and photos with you. Moving from Acuity, Wix, Squarespace or Shopify? We bring your menu over."],
+  ["Set it up", "For the first 20 stores, someone from Marvberry builds it with you. Moving from Acuity, Wix, Squarespace or Shopify? Your menu comes over with one link."],
   ["Claim it and walk through", "You get a link to your finished site. Start here shows you, step by step, how bookings, orders and clients come in."],
   ["Share one link", "Put it in your bio and your texts. People book, buy or join, and you watch it come in."],
 ]
 
 // Three stages, priced by where the business is. The first 20 stores start on Jumpstart.
-const TIERS = [
-  { n: "Starter", goal: "Make your first sales", m: "$29", y: "$289", save: "Save 17%", items: ["Your website, designed with you", "One part: booking, coaching, shop or community", "Payments straight to your bank", "Ready for Google and local search", "Every client's history and notes"] },
-  { n: "Growth", goal: "Make it steady", m: "$59", y: "$589", save: "Save 17%", best: true, items: ["Everything in Starter", "Two parts, working together", "VIPs, regulars and VIP prices", "Who's due back this week", "Session packages and memberships", "Unfinished checkouts, and why"] },
+const TIERS: Tier[] = [
+  { n: "Starter", goal: "Make your first sales", m: "$29", y: "$289", save: "Save $59", items: ["Your website, designed with you", "One part: booking, coaching, shop or community", "Payments straight to your bank", "Ready for Google and local search", "Every client's history and notes"] },
+  { n: "Growth", goal: "Make it steady", m: "$59", y: "$589", save: "Save $119", best: true, items: ["Everything in Starter", "Two parts, working together", "VIPs, regulars and VIP prices", "Who's due back this week", "Session packages and memberships", "Unfinished checkouts, and why"] },
   { n: "Scale", goal: "Grow without more hours", m: "$129", y: "$1,289", save: "Save $259", items: ["Everything in Growth", "All parts in one place", "Your team, each with their own hours", "Management tab: when it's time to hire (coming)", "Lessons on marketing and selling (coming)", "Contract templates and books basics (coming)"] },
 ]
 
 const FAQ = [
   ["What is Marvberry, exactly?", "It's where you run your business online. Your website, booking, shop and community live together, and the back office shows you who your best customers are and what to do next. Think of it as your website and a business partner in one."],
-  ["What happens after I hold my spot?", "Nothing is charged that day. When your spot opens, someone from Marvberry reaches out and builds your store with you. You get a link to claim it, and your first payment goes through then."],
+  ["What happens after I hold my spot?", "Nothing is charged that day. When your spot opens, you get your store and your first payment goes through. For the first 20 stores, someone from Marvberry reaches out and builds it with you, then sends you a link to claim it."],
   ["I already use Acuity, Wix, Squarespace or Shopify. Can I move?", "Yes. Paste your Acuity booking link and your services come over. Products come over from Shopify, Squarespace or Wix, and your client list comes over from a spreadsheet."],
   ["Do I need to be good with tech?", "No. If you can post on Instagram, you can do this. You tap what you want to change on your page, and it changes."],
   ["Where does my money go?", "Straight to your own bank. Marvberry never holds your sales."],
@@ -80,7 +81,7 @@ export default function HomeV5() {
           <a href={START} className="h5-btn h5-btn-lg">Hold my spot</a>
           <a href="#how" className="h5-ghost">See how it works</a>
         </div>
-        <p className="h5-fine">Nothing charged until your store opens. We build it with you.</p>
+        <p className="h5-fine">Nothing charged until your store opens. For the first 20 stores, we build it with you.</p>
         <div className="h5-shot">
           <img src="/home/hero-shot.webp" alt="A Marvberry store page on a computer and a phone, with the money report behind it" width={3200} height={1900} fetchPriority="high" />
         </div>
@@ -168,26 +169,7 @@ export default function HomeV5() {
           <p className="h5-kick">Pricing</p>
           <h2>Priced by where <em>your business is.</em></h2>
         </div>
-        <div className="h5-jump">
-          <div>
-            <p className="h5-tag">Business Jumpstart &middot; first 20 stores</p>
-            <p className="h5-amt">$9.99<span> a month</span></p>
-            <p className="h5-note">Or $109 a year. Everything in Starter, at the founding price. When the 20 spots are gone, Starter is $29.</p>
-          </div>
-          <a href={START} className="h5-btn h5-btn-lg">Hold my spot</a>
-        </div>
-        <div className="h5-tiers">
-          {TIERS.map((t) => (
-            <div key={t.n} className={"h5-tier" + (t.best ? " best" : "")}>
-              {t.best && <p className="h5-best">Best value</p>}
-              <p className="h5-tag">{t.n}</p>
-              <h3>{t.goal}</h3>
-              <p className="h5-tamt">{t.m}<span> a month</span></p>
-              <p className="h5-yr">or {t.y} a year &middot; {t.save}</p>
-              <ul>{t.items.map((i) => <li key={i}>{i}</li>)}</ul>
-            </div>
-          ))}
-        </div>
+        <Pricing tiers={TIERS} start={START} />
         <p className="h5-soon">Your own domain can be added to any plan. 30-day money back from your first payment.</p>
       </section>
 
@@ -205,7 +187,7 @@ export default function HomeV5() {
 
       <section className="h5-last">
         <h2>Build a business, <em>not just a website.</em></h2>
-        <p>20 spots at $9.99. We build your store with you.</p>
+        <p>20 spots at $9.99, and we build your store with you.</p>
         <a href={START} className="h5-btn h5-btn-lg h5-btn-light">Hold my spot</a>
       </section>
 
@@ -276,6 +258,9 @@ const CSS = `
 .h5-pillars h3{font-size:32px;margin-bottom:10px}.h5-pillars p{margin:0;color:var(--soft)}
 .h5-soon{margin:28px 0 0;text-align:center;font-size:14.5px;color:var(--soft)}
 .h5-steps.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.h5-sw{display:flex;gap:4px;width:max-content;margin:0 auto 28px;padding:4px;border-radius:999px;background:var(--sand)}
+.h5-sw button{border:0;border-radius:999px;padding:10px 22px;font:400 14px Jost,system-ui,sans-serif;color:var(--soft);background:transparent;cursor:pointer}
+.h5-sw button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(28,27,26,.08)}
 .h5-jump{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:28px;max-width:1240px;margin:0 auto 24px;padding:clamp(28px,4vw,48px);border-radius:28px;background:var(--ink);color:#F4F2EE}
 .h5-jump .h5-tag{color:#BDB8B0}.h5-jump .h5-amt span,.h5-jump .h5-note{color:#BDB8B0}.h5-jump .h5-note{margin:12px 0 0;max-width:560px}
 .h5-jump .h5-btn{background:#FBFAF8;color:var(--ink)!important}
