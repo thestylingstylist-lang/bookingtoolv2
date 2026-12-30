@@ -37,11 +37,13 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const products = await storeProducts(store.id, true)
   const rows = lines.map((li) => {
     const p = products.find((x) => x.stripe_price_id === li.price?.id) ?? products.find((x) => x.title === li.description)
-    return { title: li.description || p?.title || "Item", amount: li.amount_total, monthly: !!li.price?.recurring, image: p?.image_url ?? null, kind: p?.kind ?? (li.price?.recurring ? "gift" : "digital") }
+    const shipped = !!p && p.kind === "digital" && (p.stock != null || (p.variants?.length ?? 0) > 0)
+    return { id: p?.id ?? null, file: !!p?.file_path, shipped, title: li.description || p?.title || "Item", amount: li.amount_total, monthly: !!li.price?.recurring, image: p?.image_url ?? null, kind: p?.kind ?? (li.price?.recurring ? "gift" : "digital") }
   })
   const first = (cs.customer_details?.name ?? "").trim().split(/\s+/)[0]
   const member = rows.some((r) => r.kind === "membership")
-  const downloads = rows.some((r) => r.kind === "digital")
+  const files = rows.filter((r) => r.kind === "digital" && r.file && !r.shipped && r.id)
+  const downloads = files.length > 0
   const number = id.slice(-8).toUpperCase()
   const ready = [downloads && "your downloads are ready", member && "your membership is open"].filter(Boolean).join(", and ")
   const when = new Date((cs.created ?? Date.now() / 1000) * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
@@ -59,6 +61,17 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </h1>
           <p className="mute rise" style={{ margin: 0, animationDelay: ".85s" }}>Your receipt is on its way to {email}.</p>
         </div>
+        {downloads && (
+          <div className="rise" style={{ animationDelay: "1s", marginTop: 40, display: "grid", gap: 12, maxWidth: 640 }}>
+            {files.map((f) => (
+              <a key={f.id} href={`${home}/library/${f.id}`} style={{ display: "flex", alignItems: "center", gap: 16, padding: 14, borderRadius: 18, background: "#fff", color: "inherit", textDecoration: "none", border: "1px solid #E7E3DC" }}>
+                {f.image ? <img src={f.image} alt="" style={{ width: 56, height: 72, objectFit: "cover", borderRadius: 4 }} /> : <span style={{ width: 56, height: 72, borderRadius: 4, background: "#1F1E1C" }} />}
+                <span style={{ flex: 1 }}><b style={{ display: "block", fontWeight: 500 }}>{f.title}</b><small className="mute">Ready for you</small></span>
+                <span style={{ borderRadius: 999, background: "#1F1E1C", color: "#fff", padding: "10px 18px", fontSize: 13.5 }}>Get it</span>
+              </a>
+            ))}
+          </div>
+        )}
         <div className="foot rise" style={{ animationDelay: "1.1s" }}>
           <p>{ready ? `${ready[0].toUpperCase()}${ready.slice(1)}. ` : ""}Everything you bought waits for you in the members&rsquo; area, any time you sign in with this email.</p>
           <div className="acts">
@@ -75,7 +88,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         {rows.map((r, n) => (
           <div className="mi" key={n}>
             {r.image ? <img src={r.image} alt="" /> : <span className="ph" />}
-            <div><b>{r.title}</b><small>{r.monthly ? "Monthly" : "Download"}</small></div>
+            <div><b>{r.title}</b><small>{r.monthly ? "Monthly" : r.kind === "membership" ? "Membership" : r.shipped ? "Shipped to you" : r.kind === "digital" ? "Download" : ""}</small></div>
             <span>{money(r.amount)}</span>
           </div>
         ))}

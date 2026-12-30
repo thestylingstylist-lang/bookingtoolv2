@@ -14,7 +14,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       if (error) console.error("[member confirm]", error)
     }
   }
-  const res = NextResponse.redirect(new URL(t.to === "account" ? `/store/${slug}/account` : `/store/${slug}/members${t.h ? "?welcome=1" : ""}`, req.url), 303)
+  // to: "account", or "lib:<product id>" to land on that download.
+  const lib = t.to?.startsWith("lib:") && /^[0-9a-f-]{36}$/i.test(t.to.slice(4)) ? `/store/${slug}/library/${t.to.slice(4)}` : null
+  const res = NextResponse.redirect(new URL(lib ?? (t.to === "account" ? `/store/${slug}/account` : `/store/${slug}/members${t.h ? "?welcome=1" : ""}`), req.url), 303)
   res.cookies.set(memberCookie(slug), signToken({ s: slug, e: t.e, x: Date.now() + 30 * 86400000 }), { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 30 * 86400 })
   return res
 }

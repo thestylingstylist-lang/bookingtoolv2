@@ -47,8 +47,8 @@ export default async function Members({ params, searchParams }: { params: Promis
     ...(membership ? [{ id: membership.id, title: membership.title, image: membership.image_url ?? photo, open: owned.member, status: owned.member ? "Yours · Enter" : `${price(membership)} · Join`, href: owned.member ? `/store/${slug}/community` : `/store/${slug}#circle`, out: false }] : []),
     ...products.filter((p) => p.active && p.kind !== "membership").map((p) => {
       const open = p.kind === "external" || owned.productIds.has(p.id)
-      const status = p.kind === "external" ? "On Amazon" : open ? (p.file_path ? "Yours · Download" : "Yours · Coming soon") : `${price(p)} · Unlock`
-      return { id: p.id, title: p.title, image: p.image_url, open, status, href: p.kind === "external" ? p.external_url ?? "#" : open ? (p.file_path ? `/store/${slug}/download/${p.id}` : "#") : `/store/${slug}#journals`, out: p.kind === "external" }
+      const status = p.kind === "external" ? "On Amazon" : open ? (p.file_path ? "Yours · Open" : "Yours · Coming soon") : `${price(p)} · Unlock`
+      return { id: p.id, title: p.title, image: p.image_url, open, status, href: p.kind === "external" ? p.external_url ?? "#" : open ? (p.file_path ? `/store/${slug}/library/${p.id}` : "#") : `/store/${slug}#journals`, out: p.kind === "external" }
     }),
   ]
   const yours = items.filter((i) => i.open).length

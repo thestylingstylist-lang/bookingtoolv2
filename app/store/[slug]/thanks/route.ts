@@ -38,19 +38,23 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       const rows = items.data.map((li) => {
         const p = products.find((x) => x.stripe_price_id === li.price?.id) ?? products.find((x) => x.title === li.description)
         const monthly = !!li.price?.recurring
-        return { title: li.description || p?.title || "Item", amount: li.amount_total, monthly, kind: p?.kind }
+        return { title: li.description || p?.title || "Item", amount: li.amount_total, monthly, kind: p?.kind, id: p?.id, image: p?.image_url ?? null, file: !!p?.file_path && p.kind === "digital" && p.stock == null && !(p.variants?.length) }
       })
       const member = rows.some((r) => r.kind === "membership" || r.monthly)
       const t = signToken({ s: slug, e: email, x: Date.now() + 7 * 86400000 })
       const enter = `${url.origin}/store/${slug}/members/enter?t=${encodeURIComponent(t)}`
       const first = (cs.customer_details?.name ?? "").split(" ")[0]
       const money = (c: number) => `$${(c / 100).toFixed(2)}`
+      // Each download gets its own card in the email, with its cover and a button that signs them straight in to it.
+      const files = rows.filter((r) => r.file && r.id)
+      const getIt = (pid: string) => `${url.origin}/store/${slug}/members/enter?t=${encodeURIComponent(signToken({ s: slug, e: email, x: Date.now() + 7 * 86400000, to: `lib:${pid}` }))}`
+      const fileCards = files.map((r) => `<table style="width:100%;max-width:440px;border-collapse:collapse;margin:0 0 12px;background:#F6F4F0;border-radius:14px"><tr>${r.image ? `<td style="padding:14px;width:64px"><img src="${esc(r.image)}" alt="" width="56" style="display:block;width:56px;border-radius:4px"></td>` : ""}<td style="padding:14px"><b>${esc(r.title)}</b><br><span style="color:#888;font-size:13px">Ready for you</span></td><td style="padding:14px;text-align:right"><a href="${getIt(r.id!)}" style="display:inline-block;background:#1F1E1C;color:#fff;padding:9px 16px;border-radius:999px;text-decoration:none;font-size:13px">Get it</a></td></tr></table>`).join("")
       const table = `<table style="width:100%;max-width:440px;border-collapse:collapse;margin:18px 0">${rows.map((r) => `<tr><td style="padding:8px 0;border-bottom:1px solid #eee">${esc(r.title)}${r.monthly ? ` <span style="color:#888">monthly</span>` : ""}</td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right">${money(r.amount)}</td></tr>`).join("")}<tr><td style="padding:10px 0"><b>Total</b></td><td style="padding:10px 0;text-align:right"><b>${money(cs.amount_total ?? 0)}</b></td></tr></table>`
       await sendEmail({
         to: email,
         subject: `Thank you for your order from ${store.name}`,
-        html: `<p>${first ? `Hi ${esc(first)},` : "Hi,"}</p><p>${store.emails?.thanks ? esc(store.emails.thanks).replace(/\n/g, "<br>") : "Thank you for your order. Here&rsquo;s your receipt."}</p>${table}<p>${member ? "Your membership and anything you downloaded are" : "Everything you bought is"} waiting in the members&rsquo; area.</p><p><a href="${enter}" style="display:inline-block;background:#1F1E1C;color:#fff;padding:11px 22px;border-radius:999px;text-decoration:none">Open the members&rsquo; area</a></p><p style="color:#888;font-size:13px">Next time, sign in at ${members} with this email address.${member ? " You can cancel your membership any time from the members' area." : ""}</p>`,
-        text: `${store.emails?.thanks ?? "Thank you for your order. Here's your receipt."}\n\n${rows.map((r) => `${r.title}${r.monthly ? " (monthly)" : ""}  ${money(r.amount)}`).join("\n")}\nTotal  ${money(cs.amount_total ?? 0)}\n\nOpen the members' area: ${enter}\n\nNext time, sign in at ${members} with this email address.`,
+        html: `<p>${first ? `Hi ${esc(first)},` : "Hi,"}</p><p>${store.emails?.thanks ? esc(store.emails.thanks).replace(/\n/g, "<br>") : "Thank you for your order. Here&rsquo;s your receipt."}</p>${table}${fileCards ? `<p style="margin:22px 0 10px"><b>Your download${files.length > 1 ? "s" : ""}</b></p>${fileCards}` : ""}<p>${member ? "Your membership and anything you downloaded are" : "Everything you bought is"} waiting in the members&rsquo; area.</p><p><a href="${enter}" style="display:inline-block;background:#1F1E1C;color:#fff;padding:11px 22px;border-radius:999px;text-decoration:none">Open the members&rsquo; area</a></p><p style="color:#888;font-size:13px">Next time, sign in at ${members} with this email address.${member ? " You can cancel your membership any time from the members' area." : ""}</p>`,
+        text: `${store.emails?.thanks ?? "Thank you for your order. Here's your receipt."}\n\n${rows.map((r) => `${r.title}${r.monthly ? " (monthly)" : ""}  ${money(r.amount)}`).join("\n")}\nTotal  ${money(cs.amount_total ?? 0)}${files.map((r) => `\n\n${r.title}: ${getIt(r.id!)}`).join("")}\n\nOpen the members' area: ${enter}\n\nNext time, sign in at ${members} with this email address.`,
         fromName: store.name,
         ...(store.contact_email || store.owner_email ? { replyTo: (store.contact_email || store.owner_email)! } : {}),
       })
