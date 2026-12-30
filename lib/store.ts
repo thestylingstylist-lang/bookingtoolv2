@@ -222,9 +222,23 @@ export async function ownedBy(store: Store, email: string): Promise<Owned> {
 }
 
 // A short-lived link to a digital product's file.
-export async function fileLink(path: string, filename?: string): Promise<string | null> {
-  const { data } = await db().storage.from("store-files").createSignedUrl(path, 120, filename ? { download: filename } : undefined)
+export async function fileLink(path: string, filename?: string, view = false): Promise<string | null> {
+  const { data } = await db().storage.from("store-files").createSignedUrl(path, 120, filename && !view ? { download: filename } : undefined)
   return data?.signedUrl ?? null
+}
+
+// What a download is, for the buyer: its type and size, read from storage.
+export async function fileInfo(path: string): Promise<{ type: string; size: string } | null> {
+  try {
+    const dir = path.split("/").slice(0, -1).join("/"), name = path.split("/").pop()!
+    const { data } = await db().storage.from("store-files").list(dir, { search: name, limit: 5 })
+    const f = data?.find((x) => x.name === name)
+    const bytes = Number((f?.metadata as { size?: number } | undefined)?.size ?? 0)
+    const ext = (name.split(".").pop() ?? "").toUpperCase()
+    const TYPE: Record<string, string> = { PDF: "PDF", EPUB: "eBook", ZIP: "Zip file", MP3: "Audio", M4A: "Audio", WAV: "Audio", MP4: "Video", MOV: "Video", PNG: "Image", JPG: "Image", JPEG: "Image", DOCX: "Word file", XLSX: "Spreadsheet", PPTX: "Slides", KEY: "Keynote", PSD: "Photoshop file", AI: "Illustrator file", CSV: "Spreadsheet" }
+    const size = bytes ? (bytes > 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`) : ""
+    return { type: TYPE[ext] ?? (ext ? `${ext} file` : "File"), size }
+  } catch { return null }
 }
 
 // Shop owners sign in by email link; this cookie remembers which store they run.
