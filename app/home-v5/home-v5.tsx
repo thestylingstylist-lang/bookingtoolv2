@@ -1,5 +1,5 @@
-// Marvberry home page, v5: a clean SaaS layout. Menu, hero with the product, what's inside, the back office,
-// the Design Studio, how it works, one price, questions, and a last call. v4 stays in ./home-v4.
+// Marvberry home page, v5: what Marvberry is, what you can sell, the difference, Design Studio, how it works
+// (hold, we build, claim, share), pricing by stage with Jumpstart for the first 20, questions, last call. v4 stays in ./home-v4.
 import "@fontsource/cormorant-garamond/400.css"
 import "@fontsource/cormorant-garamond/400-italic.css"
 import "@fontsource/jost/300.css"
@@ -9,11 +9,18 @@ import Globe from "./globe"
 
 const START = "/shop"
 
+// What it is, in three plain ideas.
+const PILLARS = [
+  ["Sell what you do", "Services, products, sessions or memberships. Your website, booking, shop and checkout, all in one place."],
+  ["Keep your customers", "Every client's history, who comes most, and who's due back. So one visit turns into many."],
+  ["Run it like a business", "See what's making you money and what to do next. Built by sales and business people, not tech people."],
+]
+
 const PARTS = [
-  { k: "Website", t: "A site that looks designed", d: "Pick a template, add your photos, and move anything with your finger. Fonts, colours, motion. No designer, no code." },
-  { k: "Booking", t: "Clients book themselves", d: "Your services, your hours, your rules. Deposits taken up front, reminders sent the day before." },
-  { k: "Shop", t: "Sell what you make", d: "Products, stock and checkout in the same place. The money goes straight to your bank." },
-  { k: "Community", t: "Keep your people close", d: "Members, posts and live sessions, so the people who love you have somewhere to gather." },
+  { k: "Booking", t: "Clients book themselves", d: "Your services, hours and rules. Deposits paid up front, and your address only goes out once they've booked." },
+  { k: "Coaching", t: "Sell your sessions", d: "One-to-one calls on Zoom or in person, session packages, and notes on every client." },
+  { k: "Shop", t: "Sell what you make", d: "Products, sizes, stock and a checkout that slides open right on the page. The money goes to your bank." },
+  { k: "Community", t: "Keep your people close", d: "Members, posts, groups and live events, so the people who love you have somewhere to gather." },
 ]
 
 const KNOWS = [
@@ -23,27 +30,28 @@ const KNOWS = [
   ["What you actually keep", "Money in, minus what your supplies cost you. Week, month or year."],
 ]
 
+// What actually happens, from saying yes to the first booking.
 const STEPS = [
-  ["Pick a template", "Start from a page made for your kind of business. Preview it first, on a computer and on a phone."],
-  ["Add what you sell", "Your services, products or membership. Prices, deposits and photos, in plain words."],
-  ["Send one link", "Put it in your bio, your texts, your cards. People book, buy or join from there."],
+  ["Hold your spot", "Save your card in a minute. Nothing is charged until your store opens."],
+  ["We build it with you", "Someone from Marvberry reaches out and sets up your site, services and photos with you. Moving from Acuity, Wix, Squarespace or Shopify? We bring your menu over."],
+  ["Claim it and walk through", "You get a link to your finished site. Start here shows you, step by step, how bookings, orders and clients come in."],
+  ["Share one link", "Put it in your bio and your texts. People book, buy or join, and you watch it come in."],
 ]
 
-const PLAN = [
-  "Your website and Design Studio",
-  "Booking with deposits and reminders",
-  "Your shop and checkout",
-  "Members and live sessions",
-  "Client insights and money reports",
-  "Help from a real person",
+// Three stages, priced by where the business is. The first 20 stores start on Jumpstart.
+const TIERS = [
+  { n: "Starter", goal: "Make your first sales", m: "$29", y: "$289", save: "Save 17%", items: ["Your website, designed with you", "One part: booking, coaching, shop or community", "Payments straight to your bank", "Ready for Google and local search", "Every client's history and notes"] },
+  { n: "Growth", goal: "Make it steady", m: "$59", y: "$589", save: "Save 17%", best: true, items: ["Everything in Starter", "Two parts, working together", "VIPs, regulars and VIP prices", "Who's due back this week", "Session packages and memberships", "Unfinished checkouts, and why"] },
+  { n: "Scale", goal: "Grow without more hours", m: "$129", y: "$1,289", save: "Save $259", items: ["Everything in Growth", "All parts in one place", "Your team, each with their own hours", "Management tab: when it's time to hire (coming)", "Lessons on marketing and selling (coming)", "Contract templates and books basics (coming)"] },
 ]
 
 const FAQ = [
-  ["Do I need to be good with tech?", "No. If you can post on Instagram, you can build your page. You tap what you want to change, and it changes."],
+  ["What is Marvberry, exactly?", "It's where you run your business online. Your website, booking, shop and community live together, and the back office shows you who your best customers are and what to do next. Think of it as your website and a business partner in one."],
+  ["What happens after I hold my spot?", "Nothing is charged that day. When your spot opens, someone from Marvberry reaches out and builds your store with you. You get a link to claim it, and your first payment goes through then."],
+  ["I already use Acuity, Wix, Squarespace or Shopify. Can I move?", "Yes. Paste your Acuity booking link and your services come over. Products come over from Shopify, Squarespace or Wix, and your client list comes over from a spreadsheet."],
+  ["Do I need to be good with tech?", "No. If you can post on Instagram, you can do this. You tap what you want to change on your page, and it changes."],
   ["Where does my money go?", "Straight to your own bank. Marvberry never holds your sales."],
-  ["Can I take deposits?", "Yes. Set a deposit on any service. Clients see the full price and the deposit before they book."],
-  ["Will it look good on phones?", "Yes. You can even fine-tune the phone version on its own, without touching your computer version."],
-  ["Can I cancel?", "Anytime. No contract, no setup fee."],
+  ["What if it's not for me?", "You have 30 days from your first payment to ask for your money back. After 30 days, payments aren't refundable. You can cancel anytime."],
 ]
 
 export default function HomeV5() {
@@ -53,26 +61,26 @@ export default function HomeV5() {
       <header className="h5-nav">
         <a href="/" className="h5-logo" aria-label="Marvberry"><img src="/marvberry-wordmark.png" alt="Marvberry" /></a>
         <nav aria-label="Main">
-          <a href="#inside">What&rsquo;s inside</a>
-          <a href="#studio">Design Studio</a>
+          <a href="#what">What it is</a>
+          <a href="#how">How it works</a>
           <a href="#price">Pricing</a>
           <a href="#questions">Questions</a>
         </nav>
         <div className="h5-nav-r">
           <a href="/login" className="h5-link">Sign in</a>
-          <a href={START} className="h5-btn">Get your business online</a>
+          <a href={START} className="h5-btn">Hold my spot</a>
         </div>
       </header>
 
       <section className="h5-hero">
-        <p className="h5-kick">Marvberry Shop &middot; $9.99 a month</p>
-        <h1>2027 is the year<br /><em>your business goes online.</em></h1>
-        <p className="h5-sub">Your website, booking, shop and community in one place, built by business people to help you sell more. Send one link, and people book, buy or join.</p>
+        <p className="h5-kick">Business Jumpstart &middot; 20 spots at $9.99</p>
+        <h1>Build a business,<br /><em>not just a website.</em></h1>
+        <p className="h5-sub">Marvberry gives you your website, booking, shop and community in one place. Then it helps you grow: who your best clients are, who&rsquo;s due back, and what to do next.</p>
         <div className="h5-ctas">
-          <a href={START} className="h5-btn h5-btn-lg">Get your business online</a>
+          <a href={START} className="h5-btn h5-btn-lg">Hold my spot</a>
           <a href="#how" className="h5-ghost">See how it works</a>
         </div>
-        <p className="h5-fine">No designer. No code. Cancel anytime.</p>
+        <p className="h5-fine">Nothing charged until your store opens. We build it with you.</p>
         <div className="h5-shot">
           <img src="/home/hero-shot.webp" alt="A Marvberry store page on a computer and a phone, with the money report behind it" width={3200} height={1900} fetchPriority="high" />
         </div>
@@ -80,9 +88,19 @@ export default function HomeV5() {
 
       <Globe />
 
+      <section className="h5-sec" id="what">
+        <div className="h5-head">
+          <p className="h5-kick">What it is</p>
+          <h2>Most tools get you online. <em>Marvberry helps you run what comes after.</em></h2>
+        </div>
+        <ol className="h5-pillars">
+          {PILLARS.map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}
+        </ol>
+      </section>
+
       <section className="h5-sec" id="inside">
         <div className="h5-head">
-          <p className="h5-kick">What&rsquo;s inside</p>
+          <p className="h5-kick">What you can sell</p>
           <h2>Everything your business needs, <em>in one link.</em></h2>
         </div>
         <div className="h5-parts">
@@ -94,13 +112,14 @@ export default function HomeV5() {
             </div>
           ))}
         </div>
+        <p className="h5-soon">Courses are coming next.</p>
       </section>
 
       <section className="h5-sec h5-split">
         <div className="h5-copy">
-          <p className="h5-kick">The back office</p>
-          <h2>See what&rsquo;s actually <em>making you money.</em></h2>
-          <p className="h5-lead">Most tools stop at the calendar. Marvberry was built by sales people, so it shows you the numbers that grow a business.</p>
+          <p className="h5-kick">The difference</p>
+          <h2>Every booking is a sale. <em>We keep working the client.</em></h2>
+          <p className="h5-lead">Most booking tools stop once the appointment is made. Marvberry treats every booking as a sale and keeps working the client afterwards.</p>
           <ul className="h5-knows">
             {KNOWS.map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}
           </ul>
@@ -135,9 +154,9 @@ export default function HomeV5() {
       <section className="h5-sec" id="how">
         <div className="h5-head">
           <p className="h5-kick">How it works</p>
-          <h2>Online this week, <em>not someday.</em></h2>
+          <h2>From yes <em>to your first booking.</em></h2>
         </div>
-        <ol className="h5-steps">
+        <ol className="h5-steps four">
           {STEPS.map(([t, d], i) => (
             <li key={t}><span className="h5-num">0{i + 1}</span><h3>{t}</h3><p>{d}</p></li>
           ))}
@@ -147,17 +166,29 @@ export default function HomeV5() {
       <section className="h5-sec h5-price" id="price">
         <div className="h5-head">
           <p className="h5-kick">Pricing</p>
-          <h2>One plan. <em>Everything in it.</em></h2>
+          <h2>Priced by where <em>your business is.</em></h2>
         </div>
-        <div className="h5-plan">
+        <div className="h5-jump">
           <div>
-            <p className="h5-tag">Marvberry Shop</p>
+            <p className="h5-tag">Business Jumpstart &middot; first 20 stores</p>
             <p className="h5-amt">$9.99<span> a month</span></p>
-            <p className="h5-note">New Year&rsquo;s price. No setup fee. Cancel anytime.</p>
-            <a href={START} className="h5-btn h5-btn-lg">Get your business online</a>
+            <p className="h5-note">Or $109 a year. Everything in Starter, at the founding price. When the 20 spots are gone, Starter is $29.</p>
           </div>
-          <ul>{PLAN.map((p) => <li key={p}>{p}</li>)}</ul>
+          <a href={START} className="h5-btn h5-btn-lg">Hold my spot</a>
         </div>
+        <div className="h5-tiers">
+          {TIERS.map((t) => (
+            <div key={t.n} className={"h5-tier" + (t.best ? " best" : "")}>
+              {t.best && <p className="h5-best">Best value</p>}
+              <p className="h5-tag">{t.n}</p>
+              <h3>{t.goal}</h3>
+              <p className="h5-tamt">{t.m}<span> a month</span></p>
+              <p className="h5-yr">or {t.y} a year &middot; {t.save}</p>
+              <ul>{t.items.map((i) => <li key={i}>{i}</li>)}</ul>
+            </div>
+          ))}
+        </div>
+        <p className="h5-soon">Your own domain can be added to any plan. 30-day money back from your first payment.</p>
       </section>
 
       <section className="h5-sec h5-faq" id="questions">
@@ -173,9 +204,9 @@ export default function HomeV5() {
       </section>
 
       <section className="h5-last">
-        <h2>Your business, <em>online by next week.</em></h2>
-        <p>One link for your website, booking, shop and community.</p>
-        <a href={START} className="h5-btn h5-btn-lg h5-btn-light">Get your business online</a>
+        <h2>Build a business, <em>not just a website.</em></h2>
+        <p>20 spots at $9.99. We build your store with you.</p>
+        <a href={START} className="h5-btn h5-btn-lg h5-btn-light">Hold my spot</a>
       </section>
 
       <footer className="h5-foot">
@@ -232,7 +263,7 @@ const CSS = `
 .h5-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3vw,48px)}
 .h5-steps li{border-top:1px solid var(--ink);padding-top:24px}
 .h5-num{font-size:13px;letter-spacing:.18em;color:var(--gold)}
-.h5-steps h3{font-size:32px;margin:14px 0 10px}.h5-steps p{margin:0;color:var(--soft)}
+.h5-steps h3{font-size:32px;line-height:1.12;margin:14px 0 10px}.h5-steps p{margin:0;color:var(--soft)}
 .h5-plan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,5vw,80px);max-width:1040px;margin:0 auto;padding:clamp(32px,4vw,56px);border:1px solid var(--line);border-radius:28px;background:#fff}
 .h5-amt{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(64px,7vw,96px);line-height:1}
 .h5-amt span{font-family:Jost,sans-serif;font-size:17px;color:var(--soft)}
@@ -240,6 +271,25 @@ const CSS = `
 .h5-plan ul{list-style:none;margin:0;padding:0;align-self:center}
 .h5-plan li{padding:14px 0 14px 30px;border-bottom:1px solid var(--line);position:relative}
 .h5-plan li:before{content:"";position:absolute;left:4px;top:23px;width:12px;height:6px;border-left:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);transform:rotate(-45deg)}
+.h5-pillars{list-style:none;margin:0 auto;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3vw,48px);max-width:1240px}
+.h5-pillars li{border-top:1px solid var(--ink);padding-top:24px}
+.h5-pillars h3{font-size:32px;margin-bottom:10px}.h5-pillars p{margin:0;color:var(--soft)}
+.h5-soon{margin:28px 0 0;text-align:center;font-size:14.5px;color:var(--soft)}
+.h5-steps.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.h5-jump{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:28px;max-width:1240px;margin:0 auto 24px;padding:clamp(28px,4vw,48px);border-radius:28px;background:var(--ink);color:#F4F2EE}
+.h5-jump .h5-tag{color:#BDB8B0}.h5-jump .h5-amt span,.h5-jump .h5-note{color:#BDB8B0}.h5-jump .h5-note{margin:12px 0 0;max-width:560px}
+.h5-jump .h5-btn{background:#FBFAF8;color:var(--ink)!important}
+.h5-tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;max-width:1240px;margin:0 auto}
+.h5-tier{position:relative;background:#fff;border:1px solid var(--line);border-radius:28px;padding:clamp(28px,3vw,40px)}
+.h5-tier.best{border:1.5px solid var(--ink)}
+.h5-best{position:absolute;top:-13px;left:clamp(28px,3vw,40px);margin:0;background:var(--ink);color:#fff;font-size:11.5px;letter-spacing:.08em;padding:5px 12px;border-radius:999px}
+.h5-tier h3{font-size:30px;line-height:1.1}
+.h5-tamt{margin:20px 0 0;font-family:"Cormorant Garamond",Georgia,serif;font-size:56px;line-height:1}
+.h5-tamt span{font-family:Jost,sans-serif;font-size:15px;color:var(--soft)}
+.h5-yr{margin:8px 0 0;font-size:13.5px;color:var(--soft)}
+.h5-tier ul{list-style:none;margin:24px 0 0;padding:0;border-top:1px solid var(--line)}
+.h5-tier li{padding:12px 0 12px 26px;border-bottom:1px solid var(--line);position:relative;font-size:15px}
+.h5-tier li:before{content:"";position:absolute;left:3px;top:19px;width:10px;height:5px;border-left:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);transform:rotate(-45deg)}
 .h5-qs{max-width:860px;margin:0 auto;border-top:1px solid var(--line)}
 .h5-qs details{border-bottom:1px solid var(--line)}
 .h5-qs summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:24px;padding:24px 0;font-family:"Cormorant Garamond",Georgia,serif;font-size:26px}
@@ -260,7 +310,8 @@ const CSS = `
   .h5-split,.h5-phone,.h5-plan{grid-template-columns:1fr}
   .h5-flip .h5-copy{order:0}
   .h5-phone .h5-copy{justify-self:start}.h5-pic-phone{justify-self:center}
-  .h5-steps{grid-template-columns:1fr}
+  .h5-steps,.h5-steps.four,.h5-pillars,.h5-tiers{grid-template-columns:1fr}
+  .h5-tiers{gap:32px}
 }
 @media (max-width:640px){
   .h5-nav{gap:12px}.h5-link{display:none}.h5-nav .h5-btn{padding:9px 16px;font-size:13px}
