@@ -13,5 +13,5 @@ export async function verifyOwnerCode(_prev: unknown, form: FormData): Promise<{
   const jar = await cookies()
   jar.set(...ownerCookie(who.st, who.e))
   jar.delete(PENDING_COOKIE)
-  redirect("/shop/manage")
+  redirect(who.a ? "/shop/manage/stores" : "/shop/manage")
 }

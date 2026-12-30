@@ -22,7 +22,7 @@ const Icon = ({ k }: { k: string }) => (
 const SHOP = ["/orders", "/products", "/customers", "/emails"].map((x) => P + x)
 const BOOK = ["/booking", "/calendar", "/sessions", "/clients", "/services", "/team", "/insights"].map((x) => P + x)
 
-export default function ShopShell({ name, slug, logo, parts = ["shop", "community", "booking"], children }: { name: string; slug: string; logo: string | null; parts?: string[]; children: React.ReactNode }) {
+export default function ShopShell({ name, slug, logo, parts = ["shop", "community", "booking"], stores = 0, children }: { name: string; slug: string; logo: string | null; parts?: string[]; stores?: number; children: React.ReactNode }) {
   const path = usePathname()
   const [open, setOpen] = useState(false)
   const [help, setHelp] = useState(false)
@@ -45,7 +45,7 @@ export default function ShopShell({ name, slug, logo, parts = ["shop", "communit
       <div className={"flex items-start " + (small ? "flex-col items-center gap-4" : "justify-between px-2")}>
         {small
           ? <a href={P} className="font-lux text-[22px] italic leading-none text-lxgold no-underline" aria-label="marvberry">mb</a>
-          : <div className="min-w-0"><a href={P} className="block font-lux text-[26px] leading-none tracking-[.04em] text-lxgold no-underline">marvberry</a><div className="mt-5 border-t border-[rgba(194,164,107,.45)] pt-4"><p className="m-0 truncate font-lux text-[17px] font-medium leading-tight text-lxink">{name}</p></div></div>}
+          : <div className="min-w-0"><a href={P} className="block font-lux text-[26px] leading-none tracking-[.04em] text-lxgold no-underline">marvberry</a><div className="mt-5 border-t border-[rgba(194,164,107,.45)] pt-4"><p className="m-0 truncate font-lux text-[17px] font-medium leading-tight text-lxink">{name}</p>{stores > 0 && <Link href={`${P}/stores`} className={"mt-1.5 inline-block text-[12.5px] no-underline " + (path.startsWith(`${P}/stores`) ? "text-lxink" : "text-lxsoft hover:text-lxink")}>{stores > 1 ? `Switch store · ${stores}` : "Your stores"}</Link>}</div></div>}
         {foldable && <button onClick={fold} aria-label={small ? "Open the menu" : "Fold the menu"} title={small ? "Open the menu" : "Fold the menu"} className="grid h-8 w-8 place-items-center rounded-lg text-lxsoft hover:bg-white/70 hover:text-lxink"><Icon k="fold" /></button>}
       </div>
       <nav className={"flex flex-1 flex-col " + (small ? "mt-8 items-center gap-3" : "mt-8 gap-1")}>

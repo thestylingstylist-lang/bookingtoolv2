@@ -21,8 +21,7 @@ export async function claimGift(id: string): Promise<{ ok: true; email: string }
   // Once claimed, it's hers. Before that, the team may have used a stand-in email while building it: the gift's email takes over.
   if (owner && owner !== g.email && g.claimed_at) return { ok: false, error: "This website is already claimed. Sign in with the email it was sent to." }
   if (owner !== g.email) {
-    const { data: taken } = await db.from("stores").select("id").eq("owner_email", g.email).neq("id", store.id).maybeSingle()
-    if (taken) return { ok: false, error: "That email already runs another store. Write to team@marvberry.com and we'll sort it out." }
+    // Someone who already has a store simply gets this one beside it, under the same sign-in.
     await db.from("stores").update({ owner_email: g.email }).eq("id", store.id)
   }
   if (!g.claimed_at) {
