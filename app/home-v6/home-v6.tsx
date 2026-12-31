@@ -8,14 +8,15 @@ import "@fontsource/jost/500.css"
 import HeroWords from "./hero-words"
 import Globe6 from "./globe6"
 import Plans, { type Plan } from "./plans"
+import ProductTabs, { type Tab } from "./product-tabs"
 
 const START = "/shop"
 
-const PRODUCTS = [
-  { k: "Shop", lead: "Bring your products to more customers.", body: "Sell physical products and digital downloads, manage your inventory and give customers a seamless shopping experience.", img: "shop-grid", alt: "The Maison Ivy Studio shop, with its favourite products" },
-  { k: "Booking", lead: "Turn your time into revenue.", body: "Let clients explore your services, book appointments and pay deposits directly from your website. Know who\u2019s coming in and who\u2019s due back.", img: "book", alt: "Booking a service at Maison Ivy Studio" },
-  { k: "Coaching", lead: "Build a business around what you know.", body: "Turn your expertise into paid programs, private sessions and group coaching. Manage your clients and get paid before your sessions begin.", img: "tpl-c-coach", alt: "A coaching page made with Marvberry" },
-  { k: "Community", lead: "Give your customers a reason to stay.", body: "Create a members-only space where people can connect, access exclusive content and become part of your brand through paid memberships.", img: "tpl-m-gather", alt: "A community page made with Marvberry" },
+const TABS: Tab[] = [
+  { k: "Shop", h: "Give your customers something to take home.", line: "The products you recommend and the guides you\u2019ve made, in a shop that feels like part of your business.", img: "shop-grid", alt: "The Maison Ivy Studio shop, with its products" },
+  { k: "Booking", h: "Turn your time into revenue.", line: "Let clients explore your services, book appointments and pay deposits directly from your website. Know who\u2019s coming in and who\u2019s due back.", img: "book", alt: "Booking a service at Maison Ivy Studio" },
+  { k: "Coaching", h: "Build a business around what you know.", line: "Turn your expertise into paid programs, private sessions and group coaching. Manage your clients and get paid before your sessions begin.", img: "tpl-c-coach", alt: "A coaching page made with Marvberry" },
+  { k: "Community", h: "Give your customers a reason to stay.", line: "Create a members-only space where people can connect, access exclusive content and become part of your brand through paid memberships.", img: "tpl-m-gather", alt: "A community page made with Marvberry" },
 ]
 
 const KNOW = [
@@ -66,28 +67,13 @@ export default function HomeV6() {
         <Globe6 />
 
         {/* 02 Products */}
-        <div className="h6-band">
-        <section className="h6-sec" id="products">
+        <section className="h6-sec h6-what" id="products">
           <div className="h6-head">
-            <h2>One business. <em>More ways to earn.</em></h2>
-            <p className="h6-lead">You don&rsquo;t need a separate platform for every way you make money. Sell products, offer services, share your expertise and build a paid community, all under your own brand.</p>
+            <h2>What else could you <em>be selling?</em></h2>
+            <p className="h6-lead">You don&rsquo;t have to start another business to earn more. Add something new whenever you&rsquo;re ready.</p>
           </div>
-          {PRODUCTS.map((p, i) => (
-            <article key={p.k} className={"h6-spread" + (i % 2 ? " flip" : "")}>
-              <div className="h6-spread-pics">
-                <Shot src={p.img} alt={p.alt} className={p.img.startsWith("tpl") ? "tall" : ""} />
-                {"inset" in p && p.inset ? <Shot src={String(p.inset)} alt="" className="inset" /> : null}
-              </div>
-              <div className="h6-spread-copy">
-                <p className="h6-kick">{p.k}</p>
-                <h3>{p.lead}</h3>
-                <p>{p.body}</p>
-              </div>
-            </article>
-          ))}
+          <ProductTabs tabs={TABS} />
         </section>
-
-        </div>
 
         {/* 03 Product demonstration */}
         <section className="h6-sec h6-tour" id="tour">
@@ -218,8 +204,19 @@ const CSS = `
 .h6-word{display:inline-block;white-space:nowrap}
 .h6-caret{display:inline-block;width:2px;height:.82em;margin-left:.06em;vertical-align:-.04em;background:var(--ink);animation:h6blink 1s steps(1) infinite}
 @keyframes h6blink{50%{opacity:0}}
-.h6-band{background:#F4F1EC;padding-bottom:clamp(40px,6vw,96px)}
-.h6-band .h6-spread:last-child{margin-bottom:0}
+.h6-what{--deep:#1F4A3A}
+.h6-tabs{display:flex;justify-content:space-between;max-width:900px;margin:0 auto clamp(56px,7vw,96px);padding:0 clamp(0px,2vw,24px)}
+.h6-tabs button{font:inherit;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(22px,2.2vw,32px);color:var(--soft);background:none;border:0;padding:0 0 10px;cursor:pointer;border-bottom:1.5px solid transparent;transition:color .2s,border-color .2s}
+.h6-tabs button:hover{color:var(--ink)}
+.h6-tabs button.on{color:var(--ink);border-bottom-color:var(--deep)}
+.h6-tab-panel{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(40px,6vw,104px);align-items:center;animation:h6fade .5s ease both}
+@keyframes h6fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.h6-tab-copy h3{font-size:clamp(32px,3.2vw,50px);line-height:1.08;margin-bottom:22px}
+.h6-tab-copy p{margin:0;font-size:clamp(17px,1.4vw,20px);color:var(--ink)}
+.h6-tab-pic{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}
+.h6-tab-pic[src*="shop-grid"]{aspect-ratio:auto}
+@media (max-width:900px){.h6-tab-panel{grid-template-columns:1fr}.h6-tabs button{font-size:20px}}
+@media (prefers-reduced-motion:reduce){.h6-tab-panel{animation:none}}
 .h6-globe{position:relative;height:300vh}
 .h6-globe-pin{position:sticky;top:0;height:100vh;overflow:hidden}
 .h6-globe-stage{position:absolute;inset:0;bottom:12vh;perspective:2000px;perspective-origin:50% 40%;display:flex;align-items:center;justify-content:center}
