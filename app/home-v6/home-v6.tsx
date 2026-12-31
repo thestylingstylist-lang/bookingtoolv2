@@ -27,10 +27,9 @@ const KNOW = [
 ]
 
 const PLANS: Plan[] = [
-  { n: "Business Jumpstart", m: "$9.99", y: "$109", note: "First 20 stores only", items: ["Everything in Starter, at the founding price", "We build your store with you", "When the 20 spots are gone, Starter is $29"] },
-  { n: "Starter", m: "$29", y: "$289", save: "$59", items: ["Your website, designed with you", "One part: booking, coaching, shop or community", "Payments straight to your bank", "Every client\u2019s history and notes"] },
-  { n: "Growth", m: "$59", y: "$589", save: "$119", note: "Best value", items: ["Everything in Starter", "Two parts, working together", "VIPs, regulars and VIP prices", "Who\u2019s due back this week", "Unfinished checkouts"] },
-  { n: "Scale", m: "$129", y: "$1,289", save: "$259", items: ["Everything in Growth", "All parts in one place", "Your team, each with their own hours"] },
+  { n: "Starter", goal: "Make your first sales", m: "$29", y: "$289", save: "Save $59", items: ["Your website, designed with you", "One part: booking, coaching, shop or community", "Payments straight to your bank", "Ready for Google and local search", "Every client\u2019s history and notes"] },
+  { n: "Growth", goal: "Make it steady", m: "$59", y: "$589", save: "Save $119", best: true, items: ["Everything in Starter", "Two parts, working together", "VIPs, regulars and VIP prices", "Who\u2019s due back this week", "Session packages and memberships", "Unfinished checkouts, and why"] },
+  { n: "Scale", goal: "Grow without more hours", m: "$129", y: "$1,289", save: "Save $259", items: ["Everything in Growth", "All parts in one place", "Your team, each with their own hours", "Management tab: when it\u2019s time to hire (coming)", "Lessons on marketing and selling (coming)", "Contract templates and books basics (coming)"] },
 ]
 
 const FAQ = [
@@ -77,7 +76,7 @@ export default function HomeV6() {
         </section>
 
         {/* 03 Product demonstration */}
-        <section className="h6-sec h6-tour" id="tour">
+        <section className="h6-sec h6-tour bg-charcoal" id="tour">
           <div className="h6-head">
             <h2>See how your next sale <em>comes together.</em></h2>
             <p className="h6-lead">From adding your first product to receiving your first payment, see how everything works together in one place.</p>
@@ -91,7 +90,7 @@ export default function HomeV6() {
         </section>
 
         {/* 04 Business intelligence */}
-        <section className="h6-sec" id="insights">
+        <section className="h6-sec bg-ivory" id="insights">
           <div className="h6-head wide">
             <h2>Knowing how much you&rsquo;ve made is one thing. <em>Knowing where your next sale could come from is another.</em></h2>
           </div>
@@ -105,7 +104,7 @@ export default function HomeV6() {
         </section>
 
         {/* 05 Business growth */}
-        <section className="h6-sec h6-grow">
+        <section className="h6-sec h6-grow bg-white">
           <h2>You&rsquo;re good at what you do. <em>Let&rsquo;s grow the business behind it.</em></h2>
           <div className="h6-grow-cols">
             <p>You started your business because you had something valuable to offer. But growing it requires more than being great at what you do.</p>
@@ -121,21 +120,18 @@ export default function HomeV6() {
         <section className="h6-sec h6-move" id="move">
           <h2>Bring your business <em>with you.</em></h2>
           <div className="h6-move-body">
-            <p className="h6-lead">You&rsquo;ve already put time into building your business. You shouldn&rsquo;t have to start over to grow it.</p>
-            <p>Moving from Shopify or Acuity? Bring your products, services and customer information into Marvberry, and continue building from where you left off.</p>
-            <p>Upload your Shopify product file, share your Acuity link and import your customer list.</p>
-            <p className="h6-move-days">Be ready to sell in five business days.</p>
+            <p className="h6-lead">Coming from Shopify, Acuity or Wix? Bring your products, services, descriptions and prices over with ease.</p>
             <a href={START} className="h6-btn h6-btn-lg">Move to Marvberry</a>
           </div>
         </section>
 
         {/* 08 Pricing */}
-        <section className="h6-sec" id="pricing">
+        <section className="h6-sec bg-ivory" id="pricing">
           <div className="h6-head">
             <h2>A plan for where your business <em>is today.</em></h2>
             <p className="h6-lead">Choose the plan that&rsquo;s right for you.</p>
             <p className="h6-guarantee">100% money-back guarantee.</p>
-            <p className="h6-jump">Get started at $9.99 with one of our first 20 introductory spots.</p>
+            <p className="h6-jump-line">Get started at $9.99 with one of our first 20 introductory spots.</p>
           </div>
           <Plans plans={PLANS} start={START} />
         </section>
@@ -151,14 +147,14 @@ export default function HomeV6() {
         </section>
 
         {/* 10 Closing */}
-        <section className="h6-close">
+        <section className="h6-close bg-charcoal">
           <h2>Ready for your <em>next way to earn?</em></h2>
           <p>There&rsquo;s more revenue in the business you&rsquo;ve already built.</p>
           <a href={START} className="h6-btn h6-btn-lg">Start selling</a>
         </section>
       </main>
 
-      <footer className="h6-foot">
+      <footer className="h6-foot bg-charcoal">
         <img src="/marvberry-wordmark.png" alt="Marvberry" />
         <nav aria-label="Footer"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/shop/login">Sign in</a></nav>
         <p>&copy; 2026 Marvberry</p>
@@ -168,11 +164,22 @@ export default function HomeV6() {
 }
 
 const CSS = `
-.h6{--ink:#1C1B1A;--soft:#5E5A54;--line:#ECE9E4;--green:#FCFC04;--green-ink:#1C1B1A;overflow-x:clip;background:#fff;color:var(--ink);font:300 17px/1.65 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.h6{--ink:#1A1A1A;--soft:#6B655C;--line:#ECE9E4;--green:#9BD63A;--green-ink:#1A1A1A;overflow-x:clip;background:#fff;color:var(--ink);font:300 17px/1.65 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.h6{--ivory:#F7F4EF;--charcoal:#1C1B19}
+.h6-sec{padding-bottom:clamp(88px,12vw,168px)}
+.bg-ivory,.bg-charcoal{box-shadow:0 0 0 100vmax var(--b);clip-path:inset(0 -100vmax);background:var(--b)}
+.bg-ivory{--b:var(--ivory)}
+.bg-charcoal{--b:var(--charcoal);color:#fff}
+.bg-charcoal h2,.bg-charcoal h3,.bg-charcoal p{color:#fff!important}
+.bg-charcoal em{color:var(--green)!important}
+.bg-charcoal .h6-lead,.bg-charcoal.h6-foot,.bg-charcoal.h6-foot a{color:#CFC9BF!important}
+.h6-foot.bg-charcoal{border-top:0}.h6-foot.bg-charcoal img{filter:brightness(0) invert(1)}
+.h6-close.bg-charcoal{padding-bottom:clamp(96px,12vw,180px)}
+.h6-globe,.h6-ps{background:var(--ivory)}
 .h6 *{box-sizing:border-box}.h6 img{display:block;max-width:100%;height:auto}
 .h6 a{color:inherit;text-decoration:none}
 .h6 h1,.h6 h2,.h6 h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;margin:0;letter-spacing:-.012em}
-.h6 em,.h6-word{font-style:italic;color:var(--ink)}
+.h6 em,.h6-word{font-style:italic;color:var(--green)}
 .h6-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .h6-kick{margin:0 0 14px;font-size:12px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--soft)}
 .h6-btn{display:inline-flex;align-items:center;justify-content:center;background:var(--green);color:var(--ink)!important;border-radius:999px;padding:12px 24px;font-size:14.5px;font-weight:400;letter-spacing:.01em;transition:transform .2s,filter .2s}
@@ -189,7 +196,7 @@ const CSS = `
 .h6-word{display:inline-block;white-space:nowrap}
 .h6-caret{display:inline-block;width:2px;height:.82em;margin-left:.06em;vertical-align:-.04em;background:var(--ink);animation:h6blink 1s steps(1) infinite}
 @keyframes h6blink{50%{opacity:0}}
-.h6-what{--deep:#1F4A3A}
+.h6-what{--deep:var(--green)}
 .h6-tabs{display:flex;justify-content:space-between;max-width:900px;margin:0 auto clamp(56px,7vw,96px);padding:0 clamp(0px,2vw,24px)}
 .h6-tabs button{font:inherit;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(22px,2.2vw,32px);color:var(--soft);background:none;border:0;padding:0 0 10px;cursor:pointer;border-bottom:1.5px solid transparent;transition:color .2s,border-color .2s}
 .h6-tabs button:hover{color:var(--ink)}
@@ -283,20 +290,25 @@ const CSS = `
 .h6-move h2{font-size:clamp(28px,3vw,46px)}
 .h6-move-body .h6-lead{margin:0 0 22px;max-width:none}.h6-move-body p{margin:0 0 18px;color:var(--soft)}
 .h6-move-days{font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(26px,2.5vw,34px);color:var(--ink)!important;margin:30px 0 30px!important}
-.h6-jump{margin:20px 0 0;font-size:15px;color:var(--ink)}
+.h6-jump-line{margin:20px 0 0;font-size:15px;color:var(--ink)}
 .h6-sw{display:flex;width:max-content;margin:0 auto 48px;padding:4px;border:1px solid var(--line);border-radius:999px}
 .h6-sw button{font:inherit;font-size:14.5px;border:0;background:none;color:var(--soft);padding:10px 24px;border-radius:999px;cursor:pointer}
 .h6-sw button[aria-pressed=true]{background:var(--ink);color:#fff}
-.h6-plans{list-style:none;margin:0 auto;padding:0;max-width:1180px;border-top:1px solid var(--ink)}
-.h6-plan{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,5fr) minmax(0,3fr);gap:clamp(20px,4vw,56px);align-items:start;padding:clamp(28px,3.5vw,44px) 0;border-bottom:1px solid var(--line)}
-.h6-plan h3{font-size:clamp(28px,2.6vw,38px);line-height:1.1}
-.h6-plan-note{margin:8px 0 0;font-size:13px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--green-ink)}
-.h6-plan-items{margin:6px 0 0;padding:0;list-style:none;color:var(--soft);font-size:16px}
-.h6-plan-items li{padding:3px 0}
-.h6-plan-price{text-align:right}
-.h6-amt{margin:0;font-family:Jost,system-ui,sans-serif;font-weight:300;font-size:clamp(34px,3.4vw,48px);line-height:1;font-variant-numeric:lining-nums tabular-nums}
-.h6-amt span{font-size:15px;color:var(--soft);margin-left:4px}
-.h6-save{margin:10px 0 18px;font-size:14px;color:var(--green-ink)}
+.h6-jump{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:28px;max-width:1240px;margin:0 auto 24px;padding:clamp(28px,4vw,48px);border-radius:28px;background:var(--charcoal);color:#fff}
+.h6-jump .h6-tag,.h6-jump .h6-amt span,.h6-jump-note{color:#CFC9BF}.h6-jump-note{margin:12px 0 0;max-width:560px}
+.h6-tag{margin:0;font-size:12px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--soft)}
+.h6-tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;max-width:1240px;margin:0 auto}
+.h6-tier{position:relative;background:#fff;border:1px solid var(--line);border-radius:28px;padding:clamp(28px,3vw,40px)}
+.h6-tier.best{border:1.5px solid var(--ink)}
+.h6-best{position:absolute;top:-13px;left:clamp(28px,3vw,40px);margin:0;background:var(--ink);color:#fff;font-size:11.5px;letter-spacing:.08em;padding:5px 12px;border-radius:999px}
+.h6-tier h3{font-size:30px;line-height:1.1;margin-top:10px}
+.h6-amt{margin:20px 0 0;font-family:Jost,system-ui,sans-serif;font-weight:300;font-size:46px;line-height:1;letter-spacing:-.03em;font-variant-numeric:lining-nums tabular-nums}
+.h6-amt span{font-size:15px;letter-spacing:0;color:var(--soft)}
+.h6-yr{margin:8px 0 0;font-size:13.5px;color:var(--soft)}
+.h6-tier ul{list-style:none;margin:24px 0 0;padding:0;border-top:1px solid var(--line)}
+.h6-tier li{padding:12px 0 12px 26px;border-bottom:1px solid var(--line);position:relative;font-size:15px}
+.h6-tier li:before{content:"";position:absolute;left:3px;top:19px;width:10px;height:5px;border-left:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);transform:rotate(-45deg)}
+@media (max-width:900px){.h6-tiers{grid-template-columns:1fr;gap:32px}}
 .h6-guarantee{margin:14px 0 0;font-size:13px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--ink)}
 .h6-faq{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(40px,7vw,120px);align-items:start}
 .h6-qs{border-top:1px solid var(--ink)}
@@ -316,7 +328,6 @@ const CSS = `
   .h6-spread,.h6-spread.flip,.h6-move,.h6-faq{grid-template-columns:1fr}.h6-spread.flip .h6-spread-pics{order:0}
   .h6-spread-copy,.h6-spread.flip .h6-spread-copy{margin:-18% 0 0;text-align:left;padding-left:6%}
   .h6-know,.h6-ways,.h6-grow-cols{grid-template-columns:1fr}
-  .h6-plan{grid-template-columns:1fr}.h6-plan-price{text-align:left}
   .h6-know-pics .h6-shot.big{width:92%}
   .h6-shot.inset,.h6-spread.flip .h6-shot.inset{right:0;left:auto;width:46%}
 }

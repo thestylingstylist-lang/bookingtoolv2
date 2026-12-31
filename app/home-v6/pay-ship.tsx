@@ -5,8 +5,8 @@
 import { useEffect, useRef, useState } from "react"
 
 const STEPS = [
-  { h: "Let them choose how to pay.", line: "Apple Pay, Google Pay, Klarna or card. Pay in full, or split it.", img: "pay", alt: "A Maison Ivy Studio checkout for lavender body oil, with Apple Pay, Google Pay, Klarna and card" },
-  { h: "Let them choose how to receive it.", line: "Live rates from USPS, UPS, DHL and more, at home or overseas.", img: "ship", alt: "Delivery options at checkout, with live rates from USPS, UPS, DHL and FedEx" },
+  { h: "Payments.", line: "Apple Pay, Google Pay, Klarna or card. Pay in full, or split it.", img: "pay", alt: "A Maison Ivy Studio checkout for lavender body oil, with Apple Pay, Google Pay, Klarna and card" },
+  { h: "Shipping.", line: "Live rates from USPS, UPS and FedEx, right at checkout.", img: "ship", alt: "Delivery options at checkout, with live rates from USPS, UPS, DHL and FedEx" },
 ]
 
 export default function PayShip() {
