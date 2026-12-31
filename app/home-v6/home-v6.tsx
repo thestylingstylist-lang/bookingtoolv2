@@ -77,7 +77,7 @@ export default function HomeV6() {
         </section>
 
         {/* 03 Product demonstration */}
-        <section className="h6-sec h6-tour" id="tour">
+        <section className="h6-sec h6-tour bg-charcoal" id="tour">
           <div className="h6-head">
             <h2>See how your next sale <em>comes together.</em></h2>
             <p className="h6-lead">From adding your first product to receiving your first payment, see how everything works together in one place.</p>
@@ -91,7 +91,7 @@ export default function HomeV6() {
         </section>
 
         {/* 04 Business intelligence */}
-        <section className="h6-sec" id="insights">
+        <section className="h6-sec bg-ivory" id="insights">
           <div className="h6-head wide">
             <h2>Knowing how much you&rsquo;ve made is one thing. <em>Knowing where your next sale could come from is another.</em></h2>
           </div>
@@ -130,7 +130,7 @@ export default function HomeV6() {
         </section>
 
         {/* 08 Pricing */}
-        <section className="h6-sec" id="pricing">
+        <section className="h6-sec bg-ivory" id="pricing">
           <div className="h6-head">
             <h2>A plan for where your business <em>is today.</em></h2>
             <p className="h6-lead">Choose the plan that&rsquo;s right for you.</p>
@@ -151,14 +151,14 @@ export default function HomeV6() {
         </section>
 
         {/* 10 Closing */}
-        <section className="h6-close">
+        <section className="h6-close bg-charcoal">
           <h2>Ready for your <em>next way to earn?</em></h2>
           <p>There&rsquo;s more revenue in the business you&rsquo;ve already built.</p>
           <a href={START} className="h6-btn h6-btn-lg">Start selling</a>
         </section>
       </main>
 
-      <footer className="h6-foot">
+      <footer className="h6-foot bg-charcoal">
         <img src="/marvberry-wordmark.png" alt="Marvberry" />
         <nav aria-label="Footer"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/shop/login">Sign in</a></nav>
         <p>&copy; 2026 Marvberry</p>
@@ -169,6 +169,16 @@ export default function HomeV6() {
 
 const CSS = `
 .h6{--ink:#1C1B1A;--soft:#5E5A54;--line:#ECE9E4;--green:#FCFC04;--green-ink:#1C1B1A;overflow-x:clip;background:#fff;color:var(--ink);font:300 17px/1.65 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.h6{--ivory:#F7F4EF;--charcoal:#1F1E1C}
+.h6-sec{padding-bottom:clamp(88px,12vw,168px)}
+.bg-ivory,.bg-charcoal{box-shadow:0 0 0 100vmax var(--b);clip-path:inset(0 -100vmax);background:var(--b)}
+.bg-ivory{--b:var(--ivory)}
+.bg-charcoal{--b:var(--charcoal);color:var(--ivory)}
+.bg-charcoal h2,.bg-charcoal h3,.bg-charcoal em,.bg-charcoal p,.bg-charcoal .h6-lead{color:var(--ivory)!important}
+.bg-charcoal .h6-lead,.bg-charcoal.h6-foot{color:#BDB7AE}
+.h6-foot.bg-charcoal{border-top-color:#33312E}.h6-foot.bg-charcoal img{filter:brightness(0) invert(1)}
+.h6-close.bg-charcoal{padding-bottom:clamp(96px,12vw,180px)}
+.h6-globe,.h6-ps{background:var(--ivory)}
 .h6 *{box-sizing:border-box}.h6 img{display:block;max-width:100%;height:auto}
 .h6 a{color:inherit;text-decoration:none}
 .h6 h1,.h6 h2,.h6 h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;margin:0;letter-spacing:-.012em}
