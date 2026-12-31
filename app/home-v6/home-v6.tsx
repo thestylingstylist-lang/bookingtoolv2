@@ -166,7 +166,7 @@ export default function HomeV6() {
 const CSS = `
 .h6{--ink:#1A1A1A;--soft:#6B655C;--line:#ECE9E4;--green:#FCFC04;--green-ink:#1A1A1A;overflow-x:clip;background:#fff;color:var(--ink);font:300 17px/1.65 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .h6{--ivory:#F7F4EF;--charcoal:#1C1B19}
-.h6-sec{padding-bottom:clamp(88px,12vw,168px)}
+.h6-sec{padding-bottom:clamp(120px,14vw,208px)}
 .bg-ivory,.bg-charcoal{box-shadow:0 0 0 100vmax var(--b);clip-path:inset(0 -100vmax);background:var(--b)}
 .bg-ivory{--b:var(--ivory)}
 .bg-charcoal{--b:var(--charcoal);color:#fff}
@@ -174,7 +174,7 @@ const CSS = `
 .bg-charcoal em{color:var(--green)!important}
 .bg-charcoal .h6-lead,.bg-charcoal.h6-foot,.bg-charcoal.h6-foot a{color:#CFC9BF!important}
 .h6-foot.bg-charcoal{border-top:0}.h6-foot.bg-charcoal img{filter:brightness(0) invert(1)}
-.h6-close.bg-charcoal{padding-bottom:clamp(96px,12vw,180px)}
+
 .h6-ps{background:var(--ivory)}
 .h6-globe{background:linear-gradient(#fff 0,#fff 30vh,var(--ivory) 30vh)}
 .h6 *{box-sizing:border-box}.h6 img{display:block;max-width:100%;height:auto}
@@ -319,7 +319,7 @@ const CSS = `
 .h6-qs summary::after{content:"+";font-family:Jost,sans-serif;font-weight:300;color:var(--soft)}
 .h6-qs details[open] summary::after{content:"\\2212"}
 .h6-qs details p{margin:12px 0 0;color:var(--soft);max-width:640px}
-.h6-close{text-align:center;padding:clamp(120px,15vw,220px) clamp(20px,5vw,80px)}
+.h6-close{text-align:center;padding:clamp(120px,15vw,220px) clamp(20px,5vw,80px) clamp(150px,18vw,260px)}
 .h6-close h2{font-size:clamp(28px,3.2vw,48px);line-height:1.1}
 .h6-close p{margin:28px 0 40px;font-size:clamp(18px,1.6vw,23px);color:var(--ink)}
 .h6-foot{display:flex;align-items:center;gap:32px;padding:32px clamp(20px,4vw,64px);border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
