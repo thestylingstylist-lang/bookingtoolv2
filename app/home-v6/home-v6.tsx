@@ -164,7 +164,7 @@ export default function HomeV6() {
 }
 
 const CSS = `
-.h6{--ink:#1A1A1A;--soft:#6B655C;--line:#ECE9E4;--green:#9BD63A;--green-ink:#1A1A1A;overflow-x:clip;background:#fff;color:var(--ink);font:300 17px/1.65 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.h6{--ink:#1A1A1A;--soft:#6B655C;--line:#ECE9E4;--green:#FCFC04;--green-ink:#1A1A1A;overflow-x:clip;background:#fff;color:var(--ink);font:300 17px/1.65 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .h6{--ivory:#F7F4EF;--charcoal:#1C1B19}
 .h6-sec{padding-bottom:clamp(88px,12vw,168px)}
 .bg-ivory,.bg-charcoal{box-shadow:0 0 0 100vmax var(--b);clip-path:inset(0 -100vmax);background:var(--b)}
@@ -180,7 +180,7 @@ const CSS = `
 .h6 *{box-sizing:border-box}.h6 img{display:block;max-width:100%;height:auto}
 .h6 a{color:inherit;text-decoration:none}
 .h6 h1,.h6 h2,.h6 h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;margin:0;letter-spacing:-.012em}
-.h6 em,.h6-word{font-style:italic;color:var(--green)}
+.h6 em,.h6-word{font-style:italic;color:var(--ink)}
 .h6-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .h6-kick{margin:0 0 14px;font-size:12px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--soft)}
 .h6-btn{display:inline-flex;align-items:center;justify-content:center;background:var(--green);color:var(--ink)!important;border-radius:999px;padding:12px 24px;font-size:14.5px;font-weight:400;letter-spacing:.01em;transition:transform .2s,filter .2s}
