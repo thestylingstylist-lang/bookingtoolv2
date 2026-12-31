@@ -51,7 +51,7 @@ export default function HomeV6() {
       <header className="h6-nav">
         <a href="/" className="h6-logo" aria-label="Marvberry home"><img src="/marvberry-wordmark.png" alt="Marvberry" /></a>
         <nav aria-label="Main"><a href="#products">Products</a><a href="#pricing">Pricing</a><a href="#questions">Questions</a></nav>
-        <div className="h6-nav-r"><a href="/shop/login" className="h6-link">Sign in</a><a href={START} className="h6-btn h6-btn-sm">Start selling</a></div>
+        <div className="h6-nav-r"><a href="/shop/login" className="h6-link">Sign in</a><a href={START} className="h6-btn h6-btn-sm h6-btn-ink">Start selling</a></div>
       </header>
 
       <main>
@@ -203,6 +203,7 @@ const CSS = `
 .h6-kick{margin:0 0 14px;font-size:12px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--soft)}
 .h6-btn{display:inline-flex;align-items:center;justify-content:center;background:var(--green);color:var(--ink)!important;border-radius:999px;padding:12px 24px;font-size:14.5px;font-weight:400;letter-spacing:.01em;transition:transform .2s,filter .2s}
 .h6-btn:hover{filter:brightness(.95);transform:translateY(-1px)}
+.h6-btn-ink{background:var(--ink);color:#fff!important}
 .h6-btn-lg{padding:20px 46px;font-size:15px;font-weight:500;letter-spacing:.16em;text-transform:uppercase}.h6-btn-sm{padding:10px 20px;font-size:14px}
 .h6-nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:36px;padding:16px clamp(20px,4vw,64px);background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .h6-logo img{height:26px;width:auto}
