@@ -9,6 +9,7 @@ import HeroWords from "./hero-words"
 import Globe6 from "./globe6"
 import Plans, { type Plan } from "./plans"
 import ProductTabs, { type Tab } from "./product-tabs"
+import PayShip from "./pay-ship"
 
 const START = "/shop"
 
@@ -114,23 +115,7 @@ export default function HomeV6() {
         </section>
 
         {/* 06 Payments and shipping */}
-        <section className="h6-sec" id="payments">
-          <div className="h6-head">
-            <h2>Make it easier for your customers <em>to buy.</em></h2>
-          </div>
-          <div className="h6-ways">
-            <div>
-              <p className="h6-names">Apple Pay <i>·</i> Google Pay <i>·</i> Klarna <i>·</i> Card</p>
-              <h3>More ways to pay.</h3>
-              <p>Let customers check out with Apple Pay, Google Pay, Klarna or their preferred card. Give them the flexibility to pay in full or split eligible purchases into installments.</p>
-            </div>
-            <div>
-              <p className="h6-names">USPS <i>·</i> UPS <i>·</i> FedEx</p>
-              <h3>More ways to deliver.</h3>
-              <p>Offer live shipping rates from USPS, UPS and FedEx, giving your customers the freedom to choose how quickly their orders arrive and how much they pay for delivery.</p>
-            </div>
-          </div>
-        </section>
+        <PayShip />
 
         {/* 07 Switching */}
         <section className="h6-sec h6-move" id="move">
@@ -273,6 +258,23 @@ const CSS = `
 .h6-grow-cols{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,4vw,64px);text-align:left;max-width:960px;margin:clamp(48px,6vw,80px) auto 0;font-size:clamp(18px,1.5vw,21px);color:var(--ink)}
 .h6-grow-cols p{margin:0}
 .h6-grow-end{margin:clamp(48px,6vw,72px) 0 0;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(26px,2.6vw,36px);line-height:1.25}
+.h6-ps{position:relative;height:300vh}
+.h6-ps.still{height:auto;padding:clamp(88px,12vw,168px) 0 0;display:grid;gap:clamp(72px,9vw,128px)}
+.h6-ps-pin{position:sticky;top:0;height:100vh;display:flex;align-items:center;overflow:hidden}
+.h6-ps-row{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(40px,6vw,104px);align-items:center;width:100%;max-width:1440px;margin:0 auto;padding:0 clamp(20px,5vw,80px)}
+.h6-ps-copy{position:relative;min-height:12em}
+.h6-ps-words{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+.h6-ps-words.on{opacity:1;transform:none}
+.h6-ps.still .h6-ps-copy{min-height:0}
+.h6-ps-copy h2{font-size:clamp(36px,3.8vw,60px)!important;line-height:1.06;margin-bottom:22px}
+.h6-ps-copy p{margin:0;font-size:clamp(17px,1.4vw,20px);color:var(--ink);max-width:420px}
+.h6-ps-stack{position:relative;aspect-ratio:3/2}
+.h6-print{position:absolute;inset:0;background:#fff;padding:clamp(8px,1vw,14px);box-shadow:0 1px 2px rgba(28,27,26,.08),0 22px 44px -20px rgba(28,27,26,.32);transform-origin:50% 60%;will-change:transform,opacity}
+.h6-print img{width:100%;height:100%;object-fit:cover}
+.h6-print.top{transform:rotate(-2.5deg);z-index:2;backface-visibility:hidden}
+.h6-print.under{transform:translate3d(3%,4%,0) rotate(3deg) scale(.95);z-index:1}
+.h6-ps.still .h6-print{position:relative;transform:rotate(-1.5deg)}
+@media (max-width:900px){.h6-ps-row{grid-template-columns:1fr;gap:28px}.h6-ps-copy{min-height:9em;text-align:center}.h6-ps-copy p{margin:0 auto}.h6-ps-stack{width:88%;margin:0 auto}}
 .h6-ways{display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,7vw,120px);max-width:1180px;margin:0 auto}
 .h6-names{margin:0 0 28px;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(30px,3.4vw,52px);line-height:1.1;padding-bottom:28px;border-bottom:1px solid var(--line)}
 .h6-names i{font-style:normal;color:var(--soft)}
