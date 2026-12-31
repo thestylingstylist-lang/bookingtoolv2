@@ -31,7 +31,11 @@ export async function memberSignIn(slug: string, _prev: State, form: FormData): 
   if (!okEmail(email) || !pw) return { error: "Enter your email and password." }
   const { data, error } = await db().from("store_members").select("password_hash").eq("store_id", store.id).eq("email", email).maybeSingle()
   if (error) console.error("[member sign-in]", error)
-  if (!checkPassword(pw, (data as { password_hash?: string } | null)?.password_hash)) return { error: "That email and password don't match. Try again, or use \u201cForgot password\u201d." }
+  const hash = (data as { password_hash?: string } | null)?.password_hash
+  // People who joined with Google, or who were added when they paid at checkout, have no password.
+  // Tell them plainly how to get in, instead of saying the password is wrong.
+  if (data && !hash) return { error: "This email doesn\u2019t have a password. If you joined with Google, tap \u201cContinue with Google\u201d. Otherwise tap \u201cForgot password\u201d and we\u2019ll email you a link to get in." }
+  if (!checkPassword(pw, hash)) return { error: "That email and password don't match. Try again, or use \u201cForgot password\u201d." }
   await signMemberIn(slug, email)
   redirect(where(slug, form))
 }
