@@ -1,33 +1,39 @@
 "use client"
-// Pricing with one Monthly / Yearly switch. Monthly shows the month price only; Yearly shows the year price and the dollars saved.
+// Pricing laid out like the live homepage: one Monthly / Yearly switch, the Jumpstart offer across
+// the top, then the three plans side by side. Only one price shows at a time; the saving shows on Yearly.
 import { useState } from "react"
 
-export type Plan = { n: string; m: string; y: string; save?: string; note?: string; items: string[] }
+export type Plan = { n: string; goal: string; m: string; y: string; save: string; best?: boolean; items: string[] }
 
 export default function Plans({ plans, start }: { plans: Plan[]; start: string }) {
   const [yearly, setYearly] = useState(false)
+  const per = yearly ? " a year" : " a month"
   return (
     <>
       <div className="h6-sw" role="group" aria-label="Billing">
         <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)}>Monthly</button>
         <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)}>Yearly</button>
       </div>
-      <ol className="h6-plans">
-        {plans.map((p) => (
-          <li key={p.n} className="h6-plan">
-            <div className="h6-plan-name">
-              <h3>{p.n}</h3>
-              {p.note && <p className="h6-plan-note">{p.note}</p>}
-            </div>
-            <ul className="h6-plan-items">{p.items.map((i) => <li key={i}>{i}</li>)}</ul>
-            <div className="h6-plan-price">
-              <p className="h6-amt">{yearly ? p.y : p.m}<span>{yearly ? " a year" : " a month"}</span></p>
-              <p className="h6-save" aria-live="polite">{yearly && p.save ? `You save ${p.save}` : "\u00a0"}</p>
-              <a href={start} className="h6-btn">Start selling</a>
-            </div>
-          </li>
+      <div className="h6-jump">
+        <div>
+          <p className="h6-tag">Business Jumpstart &middot; first 20 stores</p>
+          <p className="h6-amt">{yearly ? "$109" : "$9.99"}<span>{per}</span></p>
+          <p className="h6-jump-note">Everything in Starter, at the founding price, and we build your store with you. When the 20 spots are gone, Starter is $29.</p>
+        </div>
+        <a href={start} className="h6-btn h6-btn-lg">Hold my spot</a>
+      </div>
+      <div className="h6-tiers">
+        {plans.map((t) => (
+          <div key={t.n} className={"h6-tier" + (t.best ? " best" : "")}>
+            {t.best && <p className="h6-best">Best value</p>}
+            <p className="h6-tag">{t.n}</p>
+            <h3>{t.goal}</h3>
+            <p className="h6-amt">{yearly ? t.y : t.m}<span>{per}</span></p>
+            <p className="h6-yr" aria-live="polite">{yearly ? t.save : "\u00a0"}</p>
+            <ul>{t.items.map((i) => <li key={i}>{i}</li>)}</ul>
+          </div>
         ))}
-      </ol>
+      </div>
     </>
   )
 }
