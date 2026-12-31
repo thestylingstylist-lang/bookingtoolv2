@@ -5,8 +5,8 @@
 import { useEffect, useRef, useState } from "react"
 
 const STEPS = [
-  { h: "Let them choose how to pay.", line: "Apple Pay, Google Pay, Klarna or card. Pay in full, or split it.", img: "pay", alt: "A Maison Ivy Studio checkout for lavender body oil, with Apple Pay, Google Pay, Klarna and card" },
-  { h: "Let them choose how to receive it.", line: "Live rates from USPS, UPS, DHL and more, at home or overseas.", img: "ship", alt: "Delivery options at checkout, with live rates from USPS, UPS, DHL and FedEx" },
+  { h: "Payments.", line: "", img: "pay", alt: "A Maison Ivy Studio checkout for lavender body oil, with Apple Pay, Google Pay, Klarna and card" },
+  { h: "Shipping.", line: "", img: "ship", alt: "Delivery options at checkout, with live rates from USPS, UPS, DHL and FedEx" },
 ]
 
 export default function PayShip() {
@@ -46,7 +46,7 @@ export default function PayShip() {
       <section className="h6-ps still" id="payments">
         {STEPS.map((s) => (
           <div className="h6-ps-row" key={s.img}>
-            <div className="h6-ps-copy"><h2>{s.h}</h2><p>{s.line}</p></div>
+            <div className="h6-ps-copy"><h2>{s.h}</h2></div>
             <div className="h6-ps-stack"><div className="h6-print"><img src={`/home/v6/${s.img}.webp`} alt={s.alt} width={1536} height={1024} /></div></div>
           </div>
         ))}
@@ -61,7 +61,7 @@ export default function PayShip() {
           <div className="h6-ps-copy" aria-live="polite">
             {STEPS.map((s, i) => (
               <div key={s.img} className={"h6-ps-words" + (i === step ? " on" : "")} aria-hidden={i !== step}>
-                <h2>{s.h}</h2><p>{s.line}</p>
+                <h2>{s.h}</h2>
               </div>
             ))}
           </div>

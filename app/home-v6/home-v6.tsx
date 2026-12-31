@@ -105,7 +105,7 @@ export default function HomeV6() {
         </section>
 
         {/* 05 Business growth */}
-        <section className="h6-sec h6-grow">
+        <section className="h6-sec h6-grow bg-white">
           <h2>You&rsquo;re good at what you do. <em>Let&rsquo;s grow the business behind it.</em></h2>
           <div className="h6-grow-cols">
             <p>You started your business because you had something valuable to offer. But growing it requires more than being great at what you do.</p>
@@ -121,10 +121,7 @@ export default function HomeV6() {
         <section className="h6-sec h6-move" id="move">
           <h2>Bring your business <em>with you.</em></h2>
           <div className="h6-move-body">
-            <p className="h6-lead">You&rsquo;ve already put time into building your business. You shouldn&rsquo;t have to start over to grow it.</p>
-            <p>Moving from Shopify or Acuity? Bring your products, services and customer information into Marvberry, and continue building from where you left off.</p>
-            <p>Upload your Shopify product file, share your Acuity link and import your customer list.</p>
-            <p className="h6-move-days">Be ready to sell in five business days.</p>
+            <p className="h6-lead">Coming from Shopify, Acuity or Wix? Bring your products, services, descriptions and prices over with ease.</p>
             <a href={START} className="h6-btn h6-btn-lg">Move to Marvberry</a>
           </div>
         </section>
@@ -168,21 +165,22 @@ export default function HomeV6() {
 }
 
 const CSS = `
-.h6{--ink:#1C1B1A;--soft:#5E5A54;--line:#ECE9E4;--green:#FCFC04;--green-ink:#1C1B1A;overflow-x:clip;background:#fff;color:var(--ink);font:300 17px/1.65 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-.h6{--ivory:#F7F4EF;--charcoal:#1F1E1C}
+.h6{--ink:#1A1A1A;--soft:#6B655C;--line:#ECE9E4;--green:#9BD63A;--green-ink:#1A1A1A;overflow-x:clip;background:#fff;color:var(--ink);font:300 17px/1.65 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.h6{--ivory:#F7F4EF;--charcoal:#1C1B19}
 .h6-sec{padding-bottom:clamp(88px,12vw,168px)}
 .bg-ivory,.bg-charcoal{box-shadow:0 0 0 100vmax var(--b);clip-path:inset(0 -100vmax);background:var(--b)}
 .bg-ivory{--b:var(--ivory)}
-.bg-charcoal{--b:var(--charcoal);color:var(--ivory)}
-.bg-charcoal h2,.bg-charcoal h3,.bg-charcoal em,.bg-charcoal p,.bg-charcoal .h6-lead{color:var(--ivory)!important}
-.bg-charcoal .h6-lead,.bg-charcoal.h6-foot{color:#BDB7AE}
-.h6-foot.bg-charcoal{border-top-color:#33312E}.h6-foot.bg-charcoal img{filter:brightness(0) invert(1)}
+.bg-charcoal{--b:var(--charcoal);color:#fff}
+.bg-charcoal h2,.bg-charcoal h3,.bg-charcoal p{color:#fff!important}
+.bg-charcoal em{color:var(--green)!important}
+.bg-charcoal .h6-lead,.bg-charcoal.h6-foot,.bg-charcoal.h6-foot a{color:#CFC9BF!important}
+.h6-foot.bg-charcoal{border-top:0}.h6-foot.bg-charcoal img{filter:brightness(0) invert(1)}
 .h6-close.bg-charcoal{padding-bottom:clamp(96px,12vw,180px)}
 .h6-globe,.h6-ps{background:var(--ivory)}
 .h6 *{box-sizing:border-box}.h6 img{display:block;max-width:100%;height:auto}
 .h6 a{color:inherit;text-decoration:none}
 .h6 h1,.h6 h2,.h6 h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;margin:0;letter-spacing:-.012em}
-.h6 em,.h6-word{font-style:italic;color:var(--ink)}
+.h6 em,.h6-word{font-style:italic;color:var(--green)}
 .h6-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .h6-kick{margin:0 0 14px;font-size:12px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--soft)}
 .h6-btn{display:inline-flex;align-items:center;justify-content:center;background:var(--green);color:var(--ink)!important;border-radius:999px;padding:12px 24px;font-size:14.5px;font-weight:400;letter-spacing:.01em;transition:transform .2s,filter .2s}
@@ -199,7 +197,7 @@ const CSS = `
 .h6-word{display:inline-block;white-space:nowrap}
 .h6-caret{display:inline-block;width:2px;height:.82em;margin-left:.06em;vertical-align:-.04em;background:var(--ink);animation:h6blink 1s steps(1) infinite}
 @keyframes h6blink{50%{opacity:0}}
-.h6-what{--deep:#1F4A3A}
+.h6-what{--deep:var(--green)}
 .h6-tabs{display:flex;justify-content:space-between;max-width:900px;margin:0 auto clamp(56px,7vw,96px);padding:0 clamp(0px,2vw,24px)}
 .h6-tabs button{font:inherit;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(22px,2.2vw,32px);color:var(--soft);background:none;border:0;padding:0 0 10px;cursor:pointer;border-bottom:1.5px solid transparent;transition:color .2s,border-color .2s}
 .h6-tabs button:hover{color:var(--ink)}
