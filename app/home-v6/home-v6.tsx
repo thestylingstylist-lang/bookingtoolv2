@@ -159,11 +159,11 @@ export default function HomeV6() {
         <section className="h6-sec" id="pricing">
           <div className="h6-head">
             <h2>A plan for where your business <em>is today.</em></h2>
-            <p className="h6-lead">Whether you&rsquo;re introducing a new way to earn or bringing your entire business together, choose a plan that supports your next stage of growth.</p>
+            <p className="h6-lead">Choose the plan that&rsquo;s right for you.</p>
+            <p className="h6-guarantee">100% money-back guarantee.</p>
             <p className="h6-jump">Get started at $9.99 with one of our first 20 introductory spots.</p>
           </div>
           <Plans plans={PLANS} start={START} />
-          <p className="h6-guarantee">Every plan includes a 30-day money-back guarantee.</p>
         </section>
 
         {/* 09 Questions */}
@@ -280,7 +280,7 @@ const CSS = `
 .h6-amt{margin:0;font-family:Jost,system-ui,sans-serif;font-weight:300;font-size:clamp(34px,3.4vw,48px);line-height:1;font-variant-numeric:lining-nums tabular-nums}
 .h6-amt span{font-size:15px;color:var(--soft);margin-left:4px}
 .h6-save{margin:10px 0 18px;font-size:14px;color:var(--green-ink)}
-.h6-guarantee{text-align:center;margin:40px 0 0;color:var(--soft)}
+.h6-guarantee{margin:14px 0 0;font-size:13px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--ink)}
 .h6-faq{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(40px,7vw,120px);align-items:start}
 .h6-qs{border-top:1px solid var(--ink)}
 .h6-qs details{border-bottom:1px solid var(--line);padding:22px 0}
