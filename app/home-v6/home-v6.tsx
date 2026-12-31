@@ -6,16 +6,18 @@ import "@fontsource/jost/300.css"
 import "@fontsource/jost/400.css"
 import "@fontsource/jost/500.css"
 import HeroWords from "./hero-words"
-import Reel from "./reel"
+import Globe6 from "./globe6"
 import Plans, { type Plan } from "./plans"
+import ProductTabs, { type Tab } from "./product-tabs"
+import PayShip from "./pay-ship"
 
 const START = "/shop"
 
-const PRODUCTS = [
-  { k: "Shop", lead: "Bring your products to more customers.", body: "Sell physical products and digital downloads, manage your inventory and give customers a seamless shopping experience.", img: "tpl-s-shop", alt: "The Maison Ivy Studio shop, with its favourite products", inset: "library", insetAlt: "A digital download, delivered on its own page" },
-  { k: "Booking", lead: "Turn your time into revenue.", body: "Let clients explore your services, book appointments and pay deposits directly from your website. Know who\u2019s coming in and who\u2019s due back.", img: "book", alt: "Booking a service at Maison Ivy Studio", inset: "booking-home", insetAlt: "The booking home in the back office" },
-  { k: "Coaching", lead: "Build a business around what you know.", body: "Turn your expertise into paid programs, private sessions and group coaching. Manage your clients and get paid before your sessions begin.", img: "tpl-c-coach", alt: "A coaching page made with Marvberry" },
-  { k: "Community", lead: "Give your customers a reason to stay.", body: "Create a members-only space where people can connect, access exclusive content and become part of your brand through paid memberships.", img: "tpl-m-gather", alt: "A community page made with Marvberry" },
+const TABS: Tab[] = [
+  { k: "Shop", h: "Give your customers something to take home.", line: "The products you recommend and the guides you\u2019ve made, in a shop that feels like part of your business.", img: "shop-grid", alt: "The Maison Ivy Studio shop, with its products" },
+  { k: "Booking", h: "Turn your time into revenue.", line: "Let clients explore your services, book appointments and pay deposits directly from your website. Know who\u2019s coming in and who\u2019s due back.", img: "book", alt: "Booking a service at Maison Ivy Studio" },
+  { k: "Coaching", h: "Build a business around what you know.", line: "Turn your expertise into paid programs, private sessions and group coaching. Manage your clients and get paid before your sessions begin.", img: "tpl-c-coach", alt: "A coaching page made with Marvberry" },
+  { k: "Community", h: "Give your customers a reason to stay.", line: "Create a members-only space where people can connect, access exclusive content and become part of your brand through paid memberships.", img: "tpl-m-gather", alt: "A community page made with Marvberry" },
 ]
 
 const KNOW = [
@@ -51,7 +53,7 @@ export default function HomeV6() {
       <header className="h6-nav">
         <a href="/" className="h6-logo" aria-label="Marvberry home"><img src="/marvberry-wordmark.png" alt="Marvberry" /></a>
         <nav aria-label="Main"><a href="#products">Products</a><a href="#pricing">Pricing</a><a href="#questions">Questions</a></nav>
-        <div className="h6-nav-r"><a href="/shop/login" className="h6-link">Sign in</a><a href={START} className="h6-btn h6-btn-sm">Start selling</a></div>
+        <div className="h6-nav-r"><a href="/shop/login" className="h6-link">Sign in</a><a href={START} className="h6-btn h6-btn-sm h6-btn-ink">Start selling</a></div>
       </header>
 
       <main>
@@ -62,28 +64,16 @@ export default function HomeV6() {
           <a href={START} className="h6-btn h6-btn-lg">Start selling</a>
         </section>
 
-        {/* Template scroll */}
-        <Reel />
+        {/* Store pages on a turning half globe */}
+        <Globe6 />
 
         {/* 02 Products */}
-        <section className="h6-sec" id="products">
+        <section className="h6-sec h6-what" id="products">
           <div className="h6-head">
-            <h2>One business. <em>More ways to earn.</em></h2>
-            <p className="h6-lead">You don&rsquo;t need a separate platform for every way you make money. Sell products, offer services, share your expertise and build a paid community, all under your own brand.</p>
+            <h2>What else could you <em>be selling?</em></h2>
+            <p className="h6-lead">You don&rsquo;t have to start another business to earn more. Add something new whenever you&rsquo;re ready.</p>
           </div>
-          {PRODUCTS.map((p, i) => (
-            <article key={p.k} className={"h6-spread" + (i % 2 ? " flip" : "")}>
-              <div className="h6-spread-pics">
-                <Shot src={p.img} alt={p.alt} className={p.img.startsWith("tpl") ? "tall" : ""} />
-                {p.inset && <Shot src={p.inset} alt={p.insetAlt!} className="inset" />}
-              </div>
-              <div className="h6-spread-copy">
-                <p className="h6-kick">{p.k}</p>
-                <h3>{p.lead}</h3>
-                <p>{p.body}</p>
-              </div>
-            </article>
-          ))}
+          <ProductTabs tabs={TABS} />
         </section>
 
         {/* 03 Product demonstration */}
@@ -125,23 +115,7 @@ export default function HomeV6() {
         </section>
 
         {/* 06 Payments and shipping */}
-        <section className="h6-sec" id="payments">
-          <div className="h6-head">
-            <h2>Make it easier for your customers <em>to buy.</em></h2>
-          </div>
-          <div className="h6-ways">
-            <div>
-              <p className="h6-names">Apple Pay <i>·</i> Google Pay <i>·</i> Klarna <i>·</i> Card</p>
-              <h3>More ways to pay.</h3>
-              <p>Let customers check out with Apple Pay, Google Pay, Klarna or their preferred card. Give them the flexibility to pay in full or split eligible purchases into installments.</p>
-            </div>
-            <div>
-              <p className="h6-names">USPS <i>·</i> UPS <i>·</i> FedEx</p>
-              <h3>More ways to deliver.</h3>
-              <p>Offer live shipping rates from USPS, UPS and FedEx, giving your customers the freedom to choose how quickly their orders arrive and how much they pay for delivery.</p>
-            </div>
-          </div>
-        </section>
+        <PayShip />
 
         {/* 07 Switching */}
         <section className="h6-sec h6-move" id="move">
@@ -198,11 +172,12 @@ const CSS = `
 .h6 *{box-sizing:border-box}.h6 img{display:block;max-width:100%;height:auto}
 .h6 a{color:inherit;text-decoration:none}
 .h6 h1,.h6 h2,.h6 h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;margin:0;letter-spacing:-.012em}
-.h6 em,.h6-word{font-style:italic;color:var(--ink);background:linear-gradient(transparent 60%,var(--green) 60%,var(--green) 90%,transparent 90%);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 .06em}
+.h6 em,.h6-word{font-style:italic;color:var(--ink)}
 .h6-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .h6-kick{margin:0 0 14px;font-size:12px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--soft)}
 .h6-btn{display:inline-flex;align-items:center;justify-content:center;background:var(--green);color:var(--ink)!important;border-radius:999px;padding:12px 24px;font-size:14.5px;font-weight:400;letter-spacing:.01em;transition:transform .2s,filter .2s}
 .h6-btn:hover{filter:brightness(.95);transform:translateY(-1px)}
+.h6-btn-ink{background:var(--ink);color:#fff!important}
 .h6-btn-lg{padding:20px 46px;font-size:15px;font-weight:500;letter-spacing:.16em;text-transform:uppercase}.h6-btn-sm{padding:10px 20px;font-size:14px}
 .h6-nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:36px;padding:16px clamp(20px,4vw,64px);background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .h6-logo img{height:26px;width:auto}
@@ -211,7 +186,32 @@ const CSS = `
 .h6-hero{min-height:calc(100vh - 64px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px clamp(20px,4vw,64px) 72px}
 .h6-hero h1{font-size:clamp(30px,3.6vw,56px);line-height:1.1;max-width:none;text-wrap:balance}
 .h6-words{display:block;position:relative;font-size:2.5em;line-height:1.05;height:1.18em;overflow:hidden;margin-top:.04em}
-.h6-word{display:inline-block;animation:h6drop .7s cubic-bezier(.2,.8,.2,1) both}
+.h6-word{display:inline-block;white-space:nowrap}
+.h6-caret{display:inline-block;width:2px;height:.82em;margin-left:.06em;vertical-align:-.04em;background:var(--ink);animation:h6blink 1s steps(1) infinite}
+@keyframes h6blink{50%{opacity:0}}
+.h6-what{--deep:#1F4A3A}
+.h6-tabs{display:flex;justify-content:space-between;max-width:900px;margin:0 auto clamp(56px,7vw,96px);padding:0 clamp(0px,2vw,24px)}
+.h6-tabs button{font:inherit;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(22px,2.2vw,32px);color:var(--soft);background:none;border:0;padding:0 0 10px;cursor:pointer;border-bottom:1.5px solid transparent;transition:color .2s,border-color .2s}
+.h6-tabs button:hover{color:var(--ink)}
+.h6-tabs button.on{color:var(--ink);border-bottom-color:var(--deep)}
+.h6-tab-panel{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(40px,6vw,104px);align-items:center;animation:h6fade .5s ease both}
+@keyframes h6fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.h6-tab-copy h3{font-size:clamp(32px,3.2vw,50px);line-height:1.08;margin-bottom:22px}
+.h6-tab-copy p{margin:0;font-size:clamp(17px,1.4vw,20px);color:var(--ink)}
+.h6-tab-pic{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}
+.h6-tab-pic[src*="shop-grid"]{aspect-ratio:auto}
+@media (max-width:900px){.h6-tab-panel{grid-template-columns:1fr}.h6-tabs button{font-size:20px}}
+@media (prefers-reduced-motion:reduce){.h6-tab-panel{animation:none}}
+.h6-globe{position:relative;height:300vh}
+.h6-globe-pin{position:sticky;top:0;height:100vh;overflow:hidden}
+.h6-globe-stage{position:absolute;inset:0;bottom:12vh;perspective:2000px;perspective-origin:50% 40%;display:flex;align-items:center;justify-content:center}
+.h6-globe-ball{position:relative;width:0;height:0;scale:.74;transform-style:preserve-3d;will-change:transform}
+.h6-globe-tile{position:absolute;left:-430px;top:-269px;width:860px;height:538px;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:10px;overflow:hidden;box-shadow:0 18px 40px -18px rgba(28,27,26,.35);background:#EEEAE4}
+.h6-globe-tile img{display:block;width:100%;height:100%;object-fit:cover}
+.h6-globe-track{position:absolute;left:clamp(20px,4vw,64px);right:clamp(20px,4vw,64px);bottom:8vh;height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+.h6-globe-line{height:100%;background:var(--green);transform-origin:left;transform:scaleX(0)}
+@media (max-width:1000px){.h6-globe-ball{scale:.56}}
+@media (max-width:640px){.h6-globe{height:260vh}.h6-globe-ball{scale:.36}}
 @keyframes h6drop{from{opacity:0;transform:translateY(-.55em)}to{opacity:1;transform:none}}
 .h6-hero-sub{max-width:760px;margin:30px auto 40px;font-size:clamp(18px,1.7vw,24px);line-height:1.55;color:var(--ink)}
 .h6-reel{position:relative;height:280vh}
@@ -258,6 +258,23 @@ const CSS = `
 .h6-grow-cols{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,4vw,64px);text-align:left;max-width:960px;margin:clamp(48px,6vw,80px) auto 0;font-size:clamp(18px,1.5vw,21px);color:var(--ink)}
 .h6-grow-cols p{margin:0}
 .h6-grow-end{margin:clamp(48px,6vw,72px) 0 0;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(26px,2.6vw,36px);line-height:1.25}
+.h6-ps{position:relative;height:300vh}
+.h6-ps.still{height:auto;padding:clamp(88px,12vw,168px) 0 0;display:grid;gap:clamp(72px,9vw,128px)}
+.h6-ps-pin{position:sticky;top:0;height:100vh;display:flex;align-items:center;overflow:hidden}
+.h6-ps-row{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(40px,6vw,104px);align-items:center;width:100%;max-width:1440px;margin:0 auto;padding:0 clamp(20px,5vw,80px)}
+.h6-ps-copy{position:relative;min-height:12em}
+.h6-ps-words{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+.h6-ps-words.on{opacity:1;transform:none}
+.h6-ps.still .h6-ps-copy{min-height:0}
+.h6-ps-copy h2{font-size:clamp(36px,3.8vw,60px)!important;line-height:1.06;margin-bottom:22px}
+.h6-ps-copy p{margin:0;font-size:clamp(17px,1.4vw,20px);color:var(--ink);max-width:420px}
+.h6-ps-stack{position:relative;aspect-ratio:3/2}
+.h6-print{position:absolute;inset:0;background:#fff;padding:clamp(8px,1vw,14px);box-shadow:0 1px 2px rgba(28,27,26,.08),0 22px 44px -20px rgba(28,27,26,.32);transform-origin:50% 60%;will-change:transform,opacity}
+.h6-print img{width:100%;height:100%;object-fit:cover}
+.h6-print.top{transform:rotate(-2.5deg);z-index:2;backface-visibility:hidden}
+.h6-print.under{transform:translate3d(3%,4%,0) rotate(3deg) scale(.95);z-index:1}
+.h6-ps.still .h6-print{position:relative;transform:rotate(-1.5deg)}
+@media (max-width:900px){.h6-ps-row{grid-template-columns:1fr;gap:28px}.h6-ps-copy{min-height:9em;text-align:center}.h6-ps-copy p{margin:0 auto}.h6-ps-stack{width:88%;margin:0 auto}}
 .h6-ways{display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,7vw,120px);max-width:1180px;margin:0 auto}
 .h6-names{margin:0 0 28px;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(30px,3.4vw,52px);line-height:1.1;padding-bottom:28px;border-bottom:1px solid var(--line)}
 .h6-names i{font-style:normal;color:var(--soft)}
@@ -304,5 +321,5 @@ const CSS = `
   .h6-shot.inset,.h6-spread.flip .h6-shot.inset{right:0;left:auto;width:46%}
 }
 @media (max-width:560px){.h6-nav-r .h6-link{display:none}.h6-reel{height:240vh}.h6-reel-page{height:56vh}.h6-foot{flex-wrap:wrap}.h6-foot p{margin:0}}
-@media (prefers-reduced-motion:reduce){.h6-word{animation:none}.h6-btn{transition:none}}
+@media (prefers-reduced-motion:reduce){.h6-caret{display:none}.h6-btn{transition:none}}
 `
