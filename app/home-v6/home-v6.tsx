@@ -198,7 +198,7 @@ const CSS = `
 .h6 *{box-sizing:border-box}.h6 img{display:block;max-width:100%;height:auto}
 .h6 a{color:inherit;text-decoration:none}
 .h6 h1,.h6 h2,.h6 h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;margin:0;letter-spacing:-.012em}
-.h6 em,.h6-word{font-style:italic;color:var(--ink);background:linear-gradient(transparent 60%,var(--green) 60%,var(--green) 90%,transparent 90%);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 .06em}
+.h6 em,.h6-word{font-style:italic;color:var(--ink)}
 .h6-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .h6-kick{margin:0 0 14px;font-size:12px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--soft)}
 .h6-btn{display:inline-flex;align-items:center;justify-content:center;background:var(--green);color:var(--ink)!important;border-radius:999px;padding:12px 24px;font-size:14.5px;font-weight:400;letter-spacing:.01em;transition:transform .2s,filter .2s}
