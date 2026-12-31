@@ -166,7 +166,7 @@ export default function HomeV6() {
 const CSS = `
 .h6{--ink:#1A1A1A;--soft:#6B655C;--line:#ECE9E4;--green:#FCFC04;--green-ink:#1A1A1A;overflow-x:clip;background:#fff;color:var(--ink);font:300 17px/1.65 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .h6{--ivory:#F7F4EF;--charcoal:#1C1B19}
-.h6-sec{padding-bottom:clamp(88px,12vw,168px)}
+.h6-sec{padding-bottom:clamp(128px,15vw,232px)}
 .bg-ivory,.bg-charcoal{box-shadow:0 0 0 100vmax var(--b);clip-path:inset(0 -100vmax);background:var(--b)}
 .bg-ivory{--b:var(--ivory)}
 .bg-charcoal{--b:var(--charcoal);color:#fff}
@@ -230,8 +230,8 @@ const CSS = `
 .h6-reel-page::after{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(rgba(255,255,255,0),#fff 92%)}
 .h6-reel-track{margin:0 clamp(20px,4vw,64px);height:3px;background:var(--line);border-radius:2px;overflow:hidden}
 .h6-reel-line{height:100%;background:var(--green);transform-origin:left;transform:scaleX(0)}
-.h6-sec{padding:clamp(88px,12vw,168px) clamp(20px,5vw,80px) 0;max-width:1440px;margin:0 auto}
-.h6-head{max-width:980px;margin:0 auto clamp(56px,7vw,96px);text-align:center}.h6-head.wide{max-width:1100px}
+.h6-sec{padding:clamp(128px,15vw,232px) clamp(20px,5vw,80px) 0;max-width:1440px;margin:0 auto}
+.h6-head{max-width:980px;margin:0 auto clamp(72px,9vw,128px);text-align:center}.h6-head.wide{max-width:1100px}
 .h6 h2{font-size:clamp(26px,2.6vw,40px);line-height:1.15;text-wrap:balance}
 .h6 h2 em{display:table;margin:.06em auto 0;font-size:2.1em;line-height:1.02}
 .h6-move h2 em,.h6-faq h2 em{margin-left:0}
@@ -319,7 +319,7 @@ const CSS = `
 .h6-qs summary::after{content:"+";font-family:Jost,sans-serif;font-weight:300;color:var(--soft)}
 .h6-qs details[open] summary::after{content:"\\2212"}
 .h6-qs details p{margin:12px 0 0;color:var(--soft);max-width:640px}
-.h6-close{text-align:center;padding:clamp(120px,15vw,220px) clamp(20px,5vw,80px)}
+.h6-close{text-align:center;padding:clamp(150px,18vw,280px) clamp(20px,5vw,80px)}
 .h6-close h2{font-size:clamp(28px,3.2vw,48px);line-height:1.1}
 .h6-close p{margin:28px 0 40px;font-size:clamp(18px,1.6vw,23px);color:var(--ink)}
 .h6-foot{display:flex;align-items:center;gap:32px;padding:32px clamp(20px,4vw,64px);border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
