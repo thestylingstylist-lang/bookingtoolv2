@@ -1,7 +1,7 @@
 "use client"
 // Right under the hero: real Marvberry pages, sliding sideways as the visitor scrolls down.
-// Each page also scrolls inside its frame, so it reads as a whole site, not just a header.
-// A thin green line underneath grows with the scroll.
+// Only a glimpse of each page shows, fading out, so the full design stays for paying stores.
+// A thin line in the accent colour underneath grows with the scroll.
 import { useEffect, useRef } from "react"
 
 const PAGES = ["b-salon", "s-shop", "c-coach", "b-studio", "m-gather", "s-shop", "b-salon", "c-coach"]
@@ -22,13 +22,6 @@ export default function Reel() {
       const travel = Math.max(0, r.scrollWidth - window.innerWidth)
       r.style.transform = `translate3d(${-p * travel}px,0,0)`
       ln.style.transform = `scaleX(${p})`
-      // Each page scrolls inside its frame a little behind the row, staggered so they don't move in step.
-      r.querySelectorAll<HTMLImageElement>("img").forEach((img, k) => {
-        const frame = img.parentElement!
-        const room = Math.max(0, img.offsetHeight - frame.offsetHeight)
-        const q = Math.min(1, Math.max(0, p * 1.25 - (k % 3) * 0.08))
-        img.style.transform = `translate3d(0,${-q * room}px,0)`
-      })
     }
     const ask = () => { if (!raf) raf = requestAnimationFrame(draw) }
     draw()
@@ -43,7 +36,7 @@ export default function Reel() {
         <div className="h6-reel-row" ref={row}>
           {PAGES.map((t, i) => (
             <div className="h6-reel-page" key={i}>
-              <img src={`/home/v6/tpl-${t}.webp`} alt={i === 0 ? "A Marvberry store page for Maison Ivy Studio" : ""} width={760} height={1625} loading={i < 3 ? "eager" : "lazy"} />
+              <img src={`/home/v6/tpl-${t}.webp`} alt={i === 0 ? "A Marvberry store page for Maison Ivy Studio" : ""} width={760} height={950} loading={i < 3 ? "eager" : "lazy"} />
             </div>
           ))}
         </div>

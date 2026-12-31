@@ -12,7 +12,7 @@ import Plans, { type Plan } from "./plans"
 const START = "/shop"
 
 const PRODUCTS = [
-  { k: "Shop", lead: "Bring your products to more customers.", body: "Sell physical products and digital downloads, manage your inventory and give customers a seamless shopping experience.", img: "store", alt: "The Maison Ivy Studio shop", inset: "library", insetAlt: "A digital download, delivered on its own page" },
+  { k: "Shop", lead: "Bring your products to more customers.", body: "Sell physical products and digital downloads, manage your inventory and give customers a seamless shopping experience.", img: "tpl-s-shop", alt: "The Maison Ivy Studio shop, with its favourite products", inset: "library", insetAlt: "A digital download, delivered on its own page" },
   { k: "Booking", lead: "Turn your time into revenue.", body: "Let clients explore your services, book appointments and pay deposits directly from your website. Know who\u2019s coming in and who\u2019s due back.", img: "book", alt: "Booking a service at Maison Ivy Studio", inset: "booking-home", insetAlt: "The booking home in the back office" },
   { k: "Coaching", lead: "Build a business around what you know.", body: "Turn your expertise into paid programs, private sessions and group coaching. Manage your clients and get paid before your sessions begin.", img: "tpl-c-coach", alt: "A coaching page made with Marvberry" },
   { k: "Community", lead: "Give your customers a reason to stay.", body: "Create a members-only space where people can connect, access exclusive content and become part of your brand through paid memberships.", img: "tpl-m-gather", alt: "A community page made with Marvberry" },
@@ -93,7 +93,7 @@ export default function HomeV6() {
             <p className="h6-lead">From adding your first product to receiving your first payment, see how everything works together in one place.</p>
           </div>
           <div className="h6-tour-frame">
-            <Shot src="store" alt="The Maison Ivy Studio store, where the tour starts" />
+            <Shot src="products" alt="Products in the Maison Ivy Studio back office, where the tour starts" />
             <a href="#tour" className="h6-play" aria-label="Watch the 1-minute tour"><span aria-hidden /></a>
           </div>
           <p className="h6-tour-line">One minute. A real store. A real checkout. A real sale.</p>
@@ -194,38 +194,41 @@ export default function HomeV6() {
 }
 
 const CSS = `
-.h6{--ink:#1C1B1A;--soft:#5E5A54;--line:#ECE9E4;--green:#9BD63A;--green-ink:#4A7A10;overflow-x:clip;background:#fff;color:var(--ink);font:300 17px/1.65 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.h6{--ink:#1C1B1A;--soft:#5E5A54;--line:#ECE9E4;--green:#FCFC04;--green-ink:#1C1B1A;overflow-x:clip;background:#fff;color:var(--ink);font:300 17px/1.65 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .h6 *{box-sizing:border-box}.h6 img{display:block;max-width:100%;height:auto}
 .h6 a{color:inherit;text-decoration:none}
 .h6 h1,.h6 h2,.h6 h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;margin:0;letter-spacing:-.012em}
-.h6 em{font-style:italic;color:var(--green-ink)}
+.h6 em,.h6-word{font-style:italic;color:var(--ink);background:linear-gradient(transparent 60%,var(--green) 60%,var(--green) 90%,transparent 90%);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 .06em}
 .h6-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .h6-kick{margin:0 0 14px;font-size:12px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--soft)}
 .h6-btn{display:inline-flex;align-items:center;justify-content:center;background:var(--green);color:var(--ink)!important;border-radius:999px;padding:12px 24px;font-size:14.5px;font-weight:400;letter-spacing:.01em;transition:transform .2s,filter .2s}
 .h6-btn:hover{filter:brightness(.95);transform:translateY(-1px)}
-.h6-btn-lg{padding:17px 34px;font-size:16px}.h6-btn-sm{padding:10px 20px;font-size:14px}
+.h6-btn-lg{padding:20px 46px;font-size:15px;font-weight:500;letter-spacing:.16em;text-transform:uppercase}.h6-btn-sm{padding:10px 20px;font-size:14px}
 .h6-nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:36px;padding:16px clamp(20px,4vw,64px);background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .h6-logo img{height:26px;width:auto}
 .h6-nav nav{display:flex;gap:28px;font-size:14.5px;color:var(--soft)}.h6-nav nav a:hover{color:var(--ink)}
 .h6-nav-r{margin-left:auto;display:flex;align-items:center;gap:22px}.h6-link{font-size:14.5px;color:var(--soft)}
 .h6-hero{min-height:calc(100vh - 64px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px clamp(20px,4vw,64px) 72px}
-.h6-hero h1{font-size:clamp(40px,6.2vw,96px);line-height:1.04;max-width:none;text-wrap:balance}
-.h6-words{display:block;position:relative;height:1.12em;overflow:hidden}
-.h6-word{display:block;font-style:italic;color:var(--green-ink);animation:h6drop .7s cubic-bezier(.2,.8,.2,1) both}
+.h6-hero h1{font-size:clamp(30px,3.6vw,56px);line-height:1.1;max-width:none;text-wrap:balance}
+.h6-words{display:block;position:relative;font-size:2.5em;line-height:1.05;height:1.18em;overflow:hidden;margin-top:.04em}
+.h6-word{display:inline-block;animation:h6drop .7s cubic-bezier(.2,.8,.2,1) both}
 @keyframes h6drop{from{opacity:0;transform:translateY(-.55em)}to{opacity:1;transform:none}}
-.h6-hero-sub{max-width:620px;margin:28px auto 36px;font-size:clamp(16px,1.35vw,19px);color:var(--soft)}
+.h6-hero-sub{max-width:760px;margin:30px auto 40px;font-size:clamp(18px,1.7vw,24px);line-height:1.55;color:var(--ink)}
 .h6-reel{position:relative;height:280vh}
 .h6-reel-pin{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:clamp(28px,4vh,44px)}
 .h6-reel-row{display:flex;gap:clamp(18px,2vw,32px);padding:0 clamp(20px,4vw,64px);width:max-content;will-change:transform}
-.h6-reel-page{flex:none;height:min(74vh,760px);aspect-ratio:3/5;overflow:hidden;border-radius:10px;background:#F4F2EF;box-shadow:0 30px 60px -34px rgba(28,27,26,.45),0 0 0 1px rgba(28,27,26,.05)}
-.h6-reel-page img{width:100%;will-change:transform}
-.h6-reel-track{margin:0 clamp(20px,4vw,64px);height:2px;background:var(--line);border-radius:2px;overflow:hidden}
+.h6-reel-page{position:relative;flex:none;height:min(66vh,640px);aspect-ratio:4/5;overflow:hidden;border-radius:10px;background:#F4F2EF;box-shadow:0 30px 60px -34px rgba(28,27,26,.45),0 0 0 1px rgba(28,27,26,.05)}
+.h6-reel-page img{width:100%;height:100%;object-fit:cover;object-position:top}
+.h6-reel-page::after{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(rgba(255,255,255,0),#fff 92%)}
+.h6-reel-track{margin:0 clamp(20px,4vw,64px);height:3px;background:var(--line);border-radius:2px;overflow:hidden}
 .h6-reel-line{height:100%;background:var(--green);transform-origin:left;transform:scaleX(0)}
 .h6-sec{padding:clamp(88px,12vw,168px) clamp(20px,5vw,80px) 0;max-width:1440px;margin:0 auto}
-.h6-head{max-width:820px;margin:0 auto clamp(56px,7vw,96px);text-align:center}.h6-head.wide{max-width:1100px}
-.h6 h2{font-size:clamp(38px,5vw,72px);line-height:1.06;text-wrap:balance}
+.h6-head{max-width:980px;margin:0 auto clamp(56px,7vw,96px);text-align:center}.h6-head.wide{max-width:1100px}
+.h6 h2{font-size:clamp(26px,2.6vw,40px);line-height:1.15;text-wrap:balance}
+.h6 h2 em{display:table;margin:.06em auto 0;font-size:2.1em;line-height:1.02}
+.h6-move h2 em,.h6-faq h2 em{margin-left:0}
 .h6 h3,.h6-lead{text-wrap:pretty}
-.h6-lead{margin:24px auto 0;max-width:640px;font-size:clamp(17px,1.4vw,20px);color:var(--soft)}
+.h6-lead{margin:28px auto 0;max-width:720px;font-size:clamp(18px,1.6vw,23px);line-height:1.55;color:var(--ink)}
 .h6-spread{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(32px,6vw,104px);align-items:center;margin-bottom:clamp(88px,11vw,160px)}
 .h6-spread.flip{grid-template-columns:minmax(0,4fr) minmax(0,7fr)}.h6-spread.flip .h6-spread-pics{order:2}
 .h6-spread-pics{position:relative;padding-bottom:clamp(28px,5vw,72px)}
@@ -234,7 +237,9 @@ const CSS = `
 .h6-shot.tall{aspect-ratio:16/11}.h6-shot.tall img{height:100%;object-fit:cover;object-position:top}
 .h6-shot.inset{position:absolute;width:44%;right:-4%;bottom:0}
 .h6-spread.flip .h6-shot.inset{right:auto;left:-4%}
-.h6-spread-copy h3{font-size:clamp(28px,2.8vw,42px);line-height:1.12;margin-bottom:18px}
+.h6-spread-copy{position:relative;z-index:2;margin-left:-9%}.h6-spread.flip .h6-spread-copy{margin-left:0;margin-right:-9%;text-align:right}
+.h6-spread-copy h3{font-size:clamp(34px,3.6vw,58px);line-height:1.04;margin-bottom:22px}
+.h6-spread-copy p{font-size:clamp(17px,1.4vw,20px);color:var(--ink)!important}
 .h6-spread-copy p{margin:0;color:var(--soft)}.h6-spread-copy .h6-kick{color:var(--green-ink)}
 .h6-tour{text-align:center}
 .h6-tour-frame{position:relative;max-width:1180px;margin:0 auto}
@@ -249,16 +254,16 @@ const CSS = `
 .h6-know h3{font-size:clamp(24px,2.1vw,30px);margin-bottom:12px;padding-top:22px;border-top:1px solid var(--ink)}
 .h6-know p{margin:0;color:var(--soft)}
 .h6-grow{text-align:center;max-width:1100px}
-.h6-grow h2{font-size:clamp(42px,6vw,88px)}
-.h6-grow-cols{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,4vw,64px);text-align:left;max-width:900px;margin:clamp(48px,6vw,80px) auto 0;font-size:clamp(17px,1.4vw,19px);color:var(--soft)}
+.h6-grow h2{font-size:clamp(28px,3vw,46px)}
+.h6-grow-cols{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,4vw,64px);text-align:left;max-width:960px;margin:clamp(48px,6vw,80px) auto 0;font-size:clamp(18px,1.5vw,21px);color:var(--ink)}
 .h6-grow-cols p{margin:0}
 .h6-grow-end{margin:clamp(48px,6vw,72px) 0 0;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(26px,2.6vw,36px);line-height:1.25}
 .h6-ways{display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,7vw,120px);max-width:1180px;margin:0 auto}
 .h6-names{margin:0 0 28px;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(30px,3.4vw,52px);line-height:1.1;padding-bottom:28px;border-bottom:1px solid var(--line)}
-.h6-names i{font-style:normal;color:var(--green)}
+.h6-names i{font-style:normal;color:var(--soft)}
 .h6-ways h3{font-size:clamp(24px,2.1vw,30px);margin-bottom:12px}.h6-ways p:not(.h6-names){margin:0;color:var(--soft)}
 .h6-move{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(40px,7vw,120px);align-items:start}
-.h6-move h2{font-size:clamp(44px,6vw,92px)}
+.h6-move h2{font-size:clamp(28px,3vw,46px)}
 .h6-move-body .h6-lead{margin:0 0 22px;max-width:none}.h6-move-body p{margin:0 0 18px;color:var(--soft)}
 .h6-move-days{font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(26px,2.5vw,34px);color:var(--ink)!important;margin:30px 0 30px!important}
 .h6-jump{margin:20px 0 0;font-size:15px;color:var(--ink)}
@@ -285,18 +290,19 @@ const CSS = `
 .h6-qs details[open] summary::after{content:"\\2212"}
 .h6-qs details p{margin:12px 0 0;color:var(--soft);max-width:640px}
 .h6-close{text-align:center;padding:clamp(120px,15vw,220px) clamp(20px,5vw,80px)}
-.h6-close h2{font-size:clamp(44px,6.4vw,96px);line-height:1.04}
-.h6-close p{margin:24px 0 40px;font-size:clamp(17px,1.4vw,20px);color:var(--soft)}
+.h6-close h2{font-size:clamp(28px,3.2vw,48px);line-height:1.1}
+.h6-close p{margin:28px 0 40px;font-size:clamp(18px,1.6vw,23px);color:var(--ink)}
 .h6-foot{display:flex;align-items:center;gap:32px;padding:32px clamp(20px,4vw,64px);border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
 .h6-foot img{height:22px;width:auto}.h6-foot nav{display:flex;gap:24px}.h6-foot p{margin:0 0 0 auto}
 @media (max-width:900px){
   .h6-nav nav{display:none}
   .h6-spread,.h6-spread.flip,.h6-move,.h6-faq{grid-template-columns:1fr}.h6-spread.flip .h6-spread-pics{order:0}
+  .h6-spread-copy,.h6-spread.flip .h6-spread-copy{margin:-18% 0 0;text-align:left;padding-left:6%}
   .h6-know,.h6-ways,.h6-grow-cols{grid-template-columns:1fr}
   .h6-plan{grid-template-columns:1fr}.h6-plan-price{text-align:left}
   .h6-know-pics .h6-shot.big{width:92%}
   .h6-shot.inset,.h6-spread.flip .h6-shot.inset{right:0;left:auto;width:46%}
 }
-@media (max-width:560px){.h6-nav-r .h6-link{display:none}.h6-reel{height:240vh}.h6-reel-page{height:62vh}.h6-foot{flex-wrap:wrap}.h6-foot p{margin:0}}
+@media (max-width:560px){.h6-nav-r .h6-link{display:none}.h6-reel{height:240vh}.h6-reel-page{height:56vh}.h6-foot{flex-wrap:wrap}.h6-foot p{margin:0}}
 @media (prefers-reduced-motion:reduce){.h6-word{animation:none}.h6-btn{transition:none}}
 `
