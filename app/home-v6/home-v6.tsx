@@ -6,14 +6,14 @@ import "@fontsource/jost/300.css"
 import "@fontsource/jost/400.css"
 import "@fontsource/jost/500.css"
 import HeroWords from "./hero-words"
-import Reel from "./reel"
+import Globe6 from "./globe6"
 import Plans, { type Plan } from "./plans"
 
 const START = "/shop"
 
 const PRODUCTS = [
-  { k: "Shop", lead: "Bring your products to more customers.", body: "Sell physical products and digital downloads, manage your inventory and give customers a seamless shopping experience.", img: "tpl-s-shop", alt: "The Maison Ivy Studio shop, with its favourite products", inset: "library", insetAlt: "A digital download, delivered on its own page" },
-  { k: "Booking", lead: "Turn your time into revenue.", body: "Let clients explore your services, book appointments and pay deposits directly from your website. Know who\u2019s coming in and who\u2019s due back.", img: "book", alt: "Booking a service at Maison Ivy Studio", inset: "booking-home", insetAlt: "The booking home in the back office" },
+  { k: "Shop", lead: "Bring your products to more customers.", body: "Sell physical products and digital downloads, manage your inventory and give customers a seamless shopping experience.", img: "shop-grid", alt: "The Maison Ivy Studio shop, with its favourite products" },
+  { k: "Booking", lead: "Turn your time into revenue.", body: "Let clients explore your services, book appointments and pay deposits directly from your website. Know who\u2019s coming in and who\u2019s due back.", img: "book", alt: "Booking a service at Maison Ivy Studio" },
   { k: "Coaching", lead: "Build a business around what you know.", body: "Turn your expertise into paid programs, private sessions and group coaching. Manage your clients and get paid before your sessions begin.", img: "tpl-c-coach", alt: "A coaching page made with Marvberry" },
   { k: "Community", lead: "Give your customers a reason to stay.", body: "Create a members-only space where people can connect, access exclusive content and become part of your brand through paid memberships.", img: "tpl-m-gather", alt: "A community page made with Marvberry" },
 ]
@@ -62,10 +62,11 @@ export default function HomeV6() {
           <a href={START} className="h6-btn h6-btn-lg">Start selling</a>
         </section>
 
-        {/* Template scroll */}
-        <Reel />
+        {/* Store pages on a turning half globe */}
+        <Globe6 />
 
         {/* 02 Products */}
+        <div className="h6-band">
         <section className="h6-sec" id="products">
           <div className="h6-head">
             <h2>One business. <em>More ways to earn.</em></h2>
@@ -75,7 +76,7 @@ export default function HomeV6() {
             <article key={p.k} className={"h6-spread" + (i % 2 ? " flip" : "")}>
               <div className="h6-spread-pics">
                 <Shot src={p.img} alt={p.alt} className={p.img.startsWith("tpl") ? "tall" : ""} />
-                {p.inset && <Shot src={p.inset} alt={p.insetAlt!} className="inset" />}
+                {"inset" in p && p.inset ? <Shot src={String(p.inset)} alt="" className="inset" /> : null}
               </div>
               <div className="h6-spread-copy">
                 <p className="h6-kick">{p.k}</p>
@@ -85,6 +86,8 @@ export default function HomeV6() {
             </article>
           ))}
         </section>
+
+        </div>
 
         {/* 03 Product demonstration */}
         <section className="h6-sec h6-tour" id="tour">
@@ -212,7 +215,21 @@ const CSS = `
 .h6-hero{min-height:calc(100vh - 64px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px clamp(20px,4vw,64px) 72px}
 .h6-hero h1{font-size:clamp(30px,3.6vw,56px);line-height:1.1;max-width:none;text-wrap:balance}
 .h6-words{display:block;position:relative;font-size:2.5em;line-height:1.05;height:1.18em;overflow:hidden;margin-top:.04em}
-.h6-word{display:inline-block;animation:h6drop .7s cubic-bezier(.2,.8,.2,1) both}
+.h6-word{display:inline-block;white-space:nowrap}
+.h6-caret{display:inline-block;width:2px;height:.82em;margin-left:.06em;vertical-align:-.04em;background:var(--ink);animation:h6blink 1s steps(1) infinite}
+@keyframes h6blink{50%{opacity:0}}
+.h6-band{background:#F4F1EC;padding-bottom:clamp(40px,6vw,96px)}
+.h6-band .h6-spread:last-child{margin-bottom:0}
+.h6-globe{position:relative;height:300vh}
+.h6-globe-pin{position:sticky;top:0;height:100vh;overflow:hidden}
+.h6-globe-stage{position:absolute;inset:0;bottom:12vh;perspective:2000px;perspective-origin:50% 40%;display:flex;align-items:center;justify-content:center}
+.h6-globe-ball{position:relative;width:0;height:0;scale:.74;transform-style:preserve-3d;will-change:transform}
+.h6-globe-tile{position:absolute;left:-430px;top:-269px;width:860px;height:538px;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:10px;overflow:hidden;box-shadow:0 18px 40px -18px rgba(28,27,26,.35);background:#EEEAE4}
+.h6-globe-tile img{display:block;width:100%;height:100%;object-fit:cover}
+.h6-globe-track{position:absolute;left:clamp(20px,4vw,64px);right:clamp(20px,4vw,64px);bottom:8vh;height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+.h6-globe-line{height:100%;background:var(--green);transform-origin:left;transform:scaleX(0)}
+@media (max-width:1000px){.h6-globe-ball{scale:.56}}
+@media (max-width:640px){.h6-globe{height:260vh}.h6-globe-ball{scale:.36}}
 @keyframes h6drop{from{opacity:0;transform:translateY(-.55em)}to{opacity:1;transform:none}}
 .h6-hero-sub{max-width:760px;margin:30px auto 40px;font-size:clamp(18px,1.7vw,24px);line-height:1.55;color:var(--ink)}
 .h6-reel{position:relative;height:280vh}
@@ -305,5 +322,5 @@ const CSS = `
   .h6-shot.inset,.h6-spread.flip .h6-shot.inset{right:0;left:auto;width:46%}
 }
 @media (max-width:560px){.h6-nav-r .h6-link{display:none}.h6-reel{height:240vh}.h6-reel-page{height:56vh}.h6-foot{flex-wrap:wrap}.h6-foot p{margin:0}}
-@media (prefers-reduced-motion:reduce){.h6-word{animation:none}.h6-btn{transition:none}}
+@media (prefers-reduced-motion:reduce){.h6-caret{display:none}.h6-btn{transition:none}}
 `
