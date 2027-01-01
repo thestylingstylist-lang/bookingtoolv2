@@ -21,7 +21,7 @@ export default function TaskCard({ task }: { task: Task }) {
       )}
       <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={Math.min(14, body.split("\n").length + 2)} className="mt-3 w-full resize-y rounded-lg border border-[#16151a]/12 px-3 py-2 text-sm leading-relaxed outline-none focus:border-[#16151a]/50" />
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <button disabled={busy} onClick={() => start(async () => setNote(await approveTask(task.id, task.to, subject, body)))} className="rounded-full bg-[#16151a] px-5 py-2 text-sm font-medium text-white disabled:opacity-50">{busy ? "Sending…" : "Approve and send"}</button>
+        <button disabled={busy} onClick={() => start(async () => setNote(await approveTask(task.id, task.to, subject, body, task.body)))} className="rounded-full bg-[#16151a] px-5 py-2 text-sm font-medium text-white disabled:opacity-50">{busy ? "Sending…" : "Approve and send"}</button>
         {task.who === "Camille" && <button disabled={busy} onClick={() => start(async () => { await skipTask(task.id); setNote({ ok: true, message: "Set aside for 5 days." }) })} className="text-sm text-[#16151a]/55 underline underline-offset-2">Not now</button>}
         {note && !note.ok && <span className="text-sm text-[#b42318]">{note.message}</span>}
       </div>

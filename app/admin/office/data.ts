@@ -7,6 +7,7 @@ import { siteUrl } from "@/lib/stripe"
 import { shopPlan } from "@/app/shop/manage/settings/billing"
 import { giftFreeUntil } from "@/lib/gifts"
 import { askClaude } from "@/lib/ai"
+import { lessons, lessonText } from "@/lib/office-lessons"
 
 export type Task = {
   id: string // kind:target, also the key that hides it once sent or skipped
@@ -26,6 +27,21 @@ const recent = (iso?: string) => !!iso && Date.now() - new Date(iso).getTime() <
 export { VOICE } from "@/lib/nora"
 import { VOICE, HOLD } from "@/lib/nora"
 
+// Camille, Your Setup Guide at Marvberry: writes each follow-up to one person, not from a template.
+const CAMILLE = `You are Camille, Your Setup Guide at Marvberry. Marvberry is one back office where small business owners run their website, booking, shop, coaching and community.
+Write a short email to one new owner, the way a kind person who's here to serve them would write it. Warm, personal, plain words, short sentences. Client-centred: it's about them and their business, not about Marvberry.
+Ask for one thing only: the next step you're given. Say what it does for them, in one or two lines, and that it's simple.
+The first goal is to hear back from them, so it should feel easy to reply.
+No hype, no exclamation marks, no emojis, no filler like "no rush" or "no tech skills needed". Never say "realtor". No gendered words. Never promise what Marvberry can't do.
+Plain text only. Start with "Hi" and their first name. End with "Camille" on one line and "Your Setup Guide at Marvberry" on the next. Nothing after that.`
+
+// Their first name when setup didn't catch it: the owner on their team, if it's a person's name and not the business name.
+async function ownerFirst(storeId: string, storeName: string) {
+  const { data } = await createAdminClient().from("store_staff").select("name").eq("store_id", storeId).order("position").limit(1)
+  const n = String(data?.[0]?.name ?? "").trim()
+  return n && n.toLowerCase() !== storeName.trim().toLowerCase() ? first(n) : ""
+}
+
 // Nothing on their store yet: no services and no products.
 async function hasNothing(storeId: string) {
   const db = createAdminClient()
@@ -42,12 +58,13 @@ export async function officeTasks(): Promise<Task[]> {
   const tasks: Task[] = []
   const { data: stores } = await db.from("stores").select("id, name, slug, owner_email, page, created_at, stripe_account_id").order("created_at")
 
+  const taught = await lessons()
   // Camille: owners who haven't added their card, connected their Stripe, or finished setting up. One note per store at a time.
   await Promise.all((stores ?? []).map(async (s) => {
     const email = String(s.owner_email ?? "").toLowerCase()
     if (!email) return
     const page = (s.page ?? {}) as Record<string, string>
-    const name = first(page.owner_name ?? "")
+    const name = first(page.owner_name ?? "") || await ownerFirst(s.id, String(s.name ?? ""))
     const day = Date.now() - new Date(String(s.created_at)).getTime() > 86400000
     const plan = await shopPlan(s.id, email).catch(() => ({ status: "none" as const }))
     // One step at a time, the very next one, with one button. The first goal is to hear back from them.
@@ -73,10 +90,25 @@ export async function officeTasks(): Promise<Task[]> {
       btn = ["Connect Stripe", `${site}/shop/manage/settings`]
     }
     if (!kind) return
+    // Moving from another platform: remind them to take their clients with them, so we can help with marketing.
+    const tip = from && !recent(page.office_tip) ? `Also, if you haven't yet, before you leave ${from}, download your client list, their emails and your booking appointments. That way we can start helping you with your marketing right away.` : ""
+    const fallback = [`Hi ${name || "there"},`, ...lines, btn ? `[${btn[0]}](${btn[1]})` : "", tip, help, "Camille\nYour Setup Guide at Marvberry"].filter(Boolean).join("\n\n")
+    // Camille writes to this one person, in her own words. The button line stays exactly as given.
+    const facts = [
+      `Owner's first name: ${name || "(not known, so open warmly without a name)"}`,
+      `Business: ${s.name}`,
+      `First note from Camille to them: ${!page.office_card && !page.office_setup && !page.office_stripe ? "yes, so introduce yourself: welcome them to Marvberry and say you're Camille" : "no, you've written before"}`,
+      `The one next step: ${lines.join(" ")}`,
+      btn ? `Put this button line on its own, exactly as written: [${btn[0]}](${btn[1]})` : "",
+      tip ? `Add this reminder near the end, in your words: ${tip}` : "",
+      "End by inviting them to reply, offering to do it together or help with anything else, like the words on their site.",
+    ].filter(Boolean).join("\n")
+    const written = await askClaude(`${CAMILLE}\n\n${lessonText(taught, "Camille")}`, facts).catch(() => null)
+    const body = written && btn && written.includes(`[${btn[0]}](${btn[1]})`) ? written.trim() : fallback
     tasks.push({
       id: `${kind}:${s.id}`, who: "Camille", why, to: email, store: s.name, storeId: s.id, subject,
       // Plain words. A line written [Label](link) becomes a button in the email. Whoever sends it signs it: Camille.
-      body: [`Hi ${name || "there"},`, ...lines, btn ? `[${btn[0]}](${btn[1]})` : "", help, "Camille\nYour Setup Guide at Marvberry"].filter(Boolean).join("\n\n"),
+      body,
     })
   }))
 
@@ -96,7 +128,7 @@ export async function officeTasks(): Promise<Task[]> {
   const waiting = [...threads.entries()].filter(([, t]) => t.waiting).slice(0, 8)
   await Promise.all(waiting.map(async ([email, t]) => {
     const convo = t.msgs.slice(-8).map((m) => `${m.team ? "Marvberry" : "Owner"}: ${m.body}`).join("\n")
-    const draft = await askClaude(VOICE, `A store owner (${t.name || "a store"}) wrote in to Marvberry support. Nora told them she would check and get back to them if her last line says so. Write the team's follow-up reply.\n\n${convo}`)
+    const draft = await askClaude(`${VOICE}\n\n${lessonText(taught, "Nora")}`, `A store owner (${t.name || "a store"}) wrote in to Marvberry support. Nora told them she would check and get back to them if her last line says so. Write the team's follow-up reply.\n\n${convo}`)
     tasks.push({
       id: `reply:${email}`, who: "Nora", why: (() => { const own = [...t.msgs].reverse().find((m) => !m.team); const passed = t.msgs[t.msgs.length - 1].team; return `${passed ? "Nora passed this to you" : "Waiting on a reply"}: "${(own?.body ?? "").slice(0, 90)}"` })(), to: email, store: t.name || email, storeId: null,
       subject: "",
