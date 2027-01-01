@@ -20,6 +20,8 @@ export type Task = {
 }
 
 const QUIET_DAYS = 5
+// Where "Schedule a support call" goes. Swap in the team's booking link once it's set.
+const CALL_LINK = process.env.SUPPORT_CALL_URL || "https://www.marvberry.com/shop/manage?help=1"
 const first = (n: string) => n.trim().split(/\s+/)[0] || ""
 const recent = (iso?: string) => !!iso && Date.now() - new Date(iso).getTime() < QUIET_DAYS * 86400000
 
@@ -33,34 +35,36 @@ export async function officeTasks(): Promise<Task[]> {
   const tasks: Task[] = []
   const { data: stores } = await db.from("stores").select("id, name, slug, owner_email, page, created_at, stripe_account_id").order("created_at")
 
-  // Camille: every store with an owner but no plan on file yet, and owners stuck partway through the welcome questions.
+  // Camille: owners who haven't added their card, connected their Stripe, or finished setting up. One note per store at a time.
   await Promise.all((stores ?? []).map(async (s) => {
     const email = String(s.owner_email ?? "").toLowerCase()
     if (!email) return
     const page = (s.page ?? {}) as Record<string, string>
     const name = first(page.owner_name ?? "")
-    const hi = name ? `Hi ${name},` : "Hi,"
+    const day = Date.now() - new Date(String(s.created_at)).getTime() > 86400000
     const plan = await shopPlan(s.id, email).catch(() => ({ status: "none" as const }))
+    let kind = "", missing = "", extra = ""
     if (plan.status === "none" && !recent(page.office_card)) {
+      kind = "card"; missing = "added your card"
       const link = `${siteUrl()}/shop/pay/${encodeURIComponent(signToken({ st: s.id, e: email, k: "pay", x: Date.now() + 30 * 86400000 }))}`
       const gift = await giftFreeUntil(s.id).catch(() => null)
-      const free = gift && gift.getTime() > Date.now() + 2 * 86400000
-        ? `\n\nYou won't be charged until your free time is up on ${gift.toLocaleDateString("en-US", { month: "long", day: "numeric" })}.`
-        : ""
-      tasks.push({
-        id: `card:${s.id}`, who: "Camille", why: "No card on file yet", to: email, store: s.name, storeId: s.id,
-        subject: `One last step for ${s.name}`,
-        body: `${hi}\n\n${s.name} is set up on Marvberry and ready to go.\n\nThe last step is adding your card, so your store stays on. It takes a minute:\n\n${link}${free}\n\nAny questions, just reply here or tap "Need help?" in your back office.\n\nCamille at Marvberry`,
-      })
+      const free = gift && gift.getTime() > Date.now() + 2 * 86400000 ? ` You won't be charged until your free time ends on ${gift.toLocaleDateString("en-US", { month: "long", day: "numeric" })}.` : ""
+      extra = `Add your card here. It takes a minute:${free}\n${link}\n\n`
+    } else if (page.onboard === "1" && day && !recent(page.office_setup)) {
+      kind = "setup"; missing = "completed your website"
+      extra = `Sign in and you'll pick up right where you left off:\n${siteUrl()}/shop/login\n\n`
+    } else if (!s.stripe_account_id && day && !recent(page.office_stripe)) {
+      kind = "stripe"; missing = "connected your Stripe account"
     }
-    const startedAgo = Date.now() - new Date(String(s.created_at)).getTime()
-    if (page.onboard === "1" && startedAgo > 86400000 && !recent(page.office_setup)) {
-      tasks.push({
-        id: `setup:${s.id}`, who: "Camille", why: "Started setup, hasn't finished", to: email, store: s.name, storeId: s.id,
-        subject: "Your back office is almost ready",
-        body: `${hi}\n\nYou're a few questions away from your back office being ready. Sign in and you'll pick up right where you left off:\n\n${siteUrl()}/shop/login\n\nIf anything got in the way, just reply. We'll help you finish.\n\nCamille at Marvberry`,
-      })
-    }
+    if (!kind) return
+    const why = { card: "No card on file yet", setup: "Started setup, hasn't finished", stripe: "Stripe not connected" }[kind]!
+    const back = `${siteUrl()}/shop/manage`
+    tasks.push({
+      id: `${kind}:${s.id}`, who: "Camille", why, to: email, store: s.name, storeId: s.id,
+      subject: kind === "card" ? `One last step for ${s.name}` : "We're here to help",
+      // Alecia's follow-up, word for word; only the missing step changes.
+      body: `Hey ${name || "there"},\n\nI noticed you haven't ${missing} yet, and I want you to know we're here to help.\n\n${extra}If you're stuck, have a question or would prefer someone to walk you through the steps, here are two ways we can support you:\n\nGet support: ${back}?help=1\nSchedule a support call: ${CALL_LINK}\n\nIs there something you wish you could do on Marvberry? Perhaps a feature you love on another platform that you'd like to see here?\n\nShare your feedback: ${back}?feedback=1\n\nWe review every suggestion, take your ideas seriously and move quickly to make improvements.\n\nWe're here to help you succeed.\n\nAlecia\nFounder, Marvberry`,
+    })
   }))
 
   // Nora: owners waiting on a reply in the Need help? chat. She drafts the answer.
@@ -86,6 +90,6 @@ export async function officeTasks(): Promise<Task[]> {
     })
   }))
 
-  const order = { card: 0, setup: 1, reply: 2 } as Record<string, number>
+  const order = { card: 0, setup: 1, stripe: 2, reply: 3 } as Record<string, number>
   return tasks.sort((a, b) => (order[a.id.split(":")[0]] ?? 9) - (order[b.id.split(":")[0]] ?? 9))
 }

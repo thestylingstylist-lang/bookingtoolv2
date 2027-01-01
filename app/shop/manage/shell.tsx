@@ -27,6 +27,8 @@ export default function ShopShell({ name, slug, logo, parts = ["shop", "communit
   const path = usePathname()
   const [open, setOpen] = useState(false)
   const [help, setHelp] = useState(false)
+  // A link in a Marvberry email can open the help chat straight away (?help=1).
+  useEffect(() => { if (new URLSearchParams(location.search).get("help") === "1") setHelp(true) }, [])
   // The menu on a laptop or desktop can be folded down to icons; it remembers her choice.
   const [mini, setMini] = useState(false)
   useEffect(() => setOpen(false), [path])

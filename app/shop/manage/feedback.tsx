@@ -19,10 +19,18 @@ function SubmitBtn() {
   )
 }
 
+// A link in a Marvberry email can open this straight away (?feedback=1). The menu renders twice (phone and desktop), so only one opens.
+let autoOpened = false
+
 export default function ShopFeedback({ collapsed = false }: { collapsed?: boolean }) {
   const [open, setOpen] = useState(false)
   const [state, action] = useFormState<FeedbackResult | null, FormData>(sendFeedback, null)
   const formRef = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (autoOpened || new URLSearchParams(location.search).get("feedback") !== "1") return
+    autoOpened = true
+    setOpen(true)
+  }, [])
 
   // Clear the box after a successful send.
   useEffect(() => {
