@@ -5,15 +5,14 @@
 import { useEffect, useRef, useState } from "react"
 import StudioView, { type StudioProduct, type StudioService } from "@/app/studio/page-view"
 import { SECTIONS, VIBES, LINKS, MOTIONS, VIEWS, cleanLink, cleanFoot, MENU_DEFAULT, HEAD_FONTS, BODY_FONTS, fontName, menuOf, newSection, type Studio, type SectionType, type Menu } from "@/lib/studio"
-import { saveStudio, saveBusinessName, uploadStudioPhoto, studioVideoUrl } from "./actions"
+import { saveStudio, uploadStudioPhoto, studioVideoUrl } from "./actions"
 
 type Props = { initial: Studio; live: boolean; slug: string; name: string; logo: string | null; products: StudioProduct[]; services: StudioService[]; parts: string[]; templates?: { id: string; name: string; kind: string; studio: Studio }[]; undoTo?: Studio | null; team?: { back: string; saveAction: (json: string, live: boolean) => Promise<{ ok: boolean; error?: string }>; uploadAction: (form: FormData) => Promise<{ url?: string; error?: string }>; videoAction: (filename: string, type: string) => Promise<{ url?: string; publicUrl?: string; error?: string }> } }
 const SWATCH = ["#FFFFFF", "#F6F3EE", "#EFE6DA", "#E9D8CF", "#DCE3D3", "#8E6A58", "#22201D", "#141312"]
 
 export default function StudioEditor({ initial, live: wasLive, slug, name: storeName, logo, products, services, parts, undoTo = null, team }: Props) {
   // The business name shows in the menu and footer; owners can change it right here.
-  const [name, setName] = useState(storeName)
-  const [nameNote, setNameNote] = useState("")
+  const name = storeName
   // The team edits templates with the same studio: saving goes to the template, "live" means it's in the owners' gallery.
   const doSave = team?.saveAction ?? saveStudio
   const doUpload = team?.uploadAction ?? uploadStudioPhoto
@@ -303,15 +302,11 @@ export default function StudioEditor({ initial, live: wasLive, slug, name: store
             ) : pop.kind === "menu" ? (
               <>
                 <p className="sd-pop-h">Menu</p>
-                {!team && (
-                  <>
-                    <p className="sd-pop-l">Business name</p>
-                    <input className="sd-name" value={name} maxLength={80} onChange={(e) => { setName(e.target.value); setNameNote("") }}
-                      onBlur={async () => { if (name.trim() === storeName) return; const r = await saveBusinessName(name); setNameNote(r.ok ? "Saved" : r.error ?? "") }}
-                      onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur() }} />
-                    {nameNote && <p className="sd-pop-l" style={{ marginTop: 4 }}>{nameNote}</p>}
-                  </>
-                )}
+                <p className="sd-pop-l">Name on your site</p>
+                <input className="sd-name" maxLength={60} placeholder={storeName} defaultValue={menu.title ?? ""} aria-label="Name on your site"
+                  onBlur={(e) => { const v = e.currentTarget.value.trim(); if (v !== (menu.title ?? "")) setMenu({ title: v || undefined }) }}
+                  onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur() }} />
+                <p className="sd-pop-l" style={{ marginTop: 4, opacity: .6 }}>Only changes your site. Your business name in Settings stays the same.</p>
                 <p className="sd-pop-l">Menu links</p>
                 {([["book", "Book", "booking"], ["shop", "Shop", "shop"], ["members", "Members", "community"]] as const).filter(([, , part]) => parts.includes(part)).map(([key, label]) => (
                   <input key={key} className="sd-name" style={{ marginBottom: 6 }} maxLength={24} placeholder={label} defaultValue={menu[key] ?? ""} aria-label={`Menu link for ${label}`}

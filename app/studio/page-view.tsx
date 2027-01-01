@@ -56,7 +56,7 @@ export default function StudioView({ studio, slug, name, logo, products, service
     <div className="ds-wrap" ref={root}><div className={`ds v-${studio.vibe}${edit ? " editing" : ""} m-${motion}`} style={{ "--btn-r": BTN_R[studio.shape?.btn ?? "square"], "--img-r": IMG_R[studio.shape?.img ?? "square"], ...(studio.fonts?.head ? { "--head": `"${studio.fonts.head}",Georgia,serif` } : {}), ...(studio.fonts?.body ? { "--body": `"${studio.fonts.body}",system-ui,sans-serif` } : {}) } as React.CSSProperties}>
       {googleFontsUrl(studio.fonts) && <link rel="stylesheet" href={googleFontsUrl(studio.fonts)!} />}
       <header ref={top} className={`ds-top${over ? " over" : ""}${bar ? " bar" : ""}${m.frost ? " frost" : ""}`} style={style} onClick={edit ? open : undefined} onContextMenu={edit ? open : undefined} title={edit ? "Click to change the menu" : undefined}>
-        <a className="ds-mark" href={`/store/${slug}`} onClick={edit ? (e) => e.preventDefault() : undefined}>{logo ? <img src={logo} alt={name} /> : name}</a>
+        <a className="ds-mark" href={`/store/${slug}`} onClick={edit ? (e) => e.preventDefault() : undefined}>{logo ? <img src={logo} alt={m.title || name} /> : m.title || name}</a>
         <nav>
           {parts.includes("booking") && <a href={href.book} onClick={edit ? (e) => e.preventDefault() : undefined}>{m.book || "Book"}</a>}
           {parts.includes("shop") && <a href={href.shop} onClick={edit ? (e) => e.preventDefault() : undefined}>{m.shop || "Shop"}</a>}
@@ -75,7 +75,7 @@ export default function StudioView({ studio, slug, name, logo, products, service
         return (
           <footer className="ds-foot" style={{ ...(f.bg ? { background: f.bg } : {}), ...(f.ink ? { color: f.ink } : {}) }} onClick={edit ? openFoot : undefined} onContextMenu={edit ? openFoot : undefined} title={edit ? "Click to change the footer" : undefined}>
             <div className="ds-foot-l">
-              <span className="ds-foot-n">{name}</span>
+              <span className="ds-foot-n">{m.title || name}</span>
               {(f.line || edit) && <span className="ds-foot-line">{f.line || "A line about you, your hours or where to find you"}</span>}
             </div>
             <div className="ds-foot-r">
