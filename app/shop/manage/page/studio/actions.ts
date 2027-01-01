@@ -50,3 +50,15 @@ export async function studioVideoUrl(filename: string, type: string): Promise<{ 
   if (!data) return { error: "That video didn't upload. Please try again." }
   return { url: data.signedUrl, publicUrl: admin.storage.from("store-images").getPublicUrl(path).data.publicUrl }
 }
+
+// The business name on the site (menu and footer). It's the store's name everywhere, so it changes everywhere.
+export async function saveBusinessName(name: string): Promise<{ ok: boolean; error?: string }> {
+  const store = await ownerStore()
+  const clean = name.replace(/\s+/g, " ").trim().slice(0, 80)
+  if (!clean) return { ok: false, error: "Add your business name." }
+  const { error } = await createAdminClient().from("stores").update({ name: clean }).eq("id", store.id)
+  if (error) return { ok: false, error: "That didn't save. Please try again." }
+  revalidatePath(`/store/${store.slug}`)
+  revalidatePath("/shop/manage", "layout")
+  return { ok: true }
+}
