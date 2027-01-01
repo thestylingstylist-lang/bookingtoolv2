@@ -35,7 +35,7 @@ export async function approveTask(id: string, to: string, subject: string, body:
   if (kind !== "card" && kind !== "setup" && kind !== "stripe") return { ok: false, message: "Unknown draft." }
   const esc = (t: string) => t.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!)
   const html = text.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>").replace(/(https?:\/\/\S+)/g, '<a href="$1">$1</a>')}</p>`).join("")
-  const ok = await sendEmail({ to, subject: subject.trim() || "A note from Marvberry", html, text, fromName: "Marvberry", replyTo: "team@marvberry.com" })
+  const ok = await sendEmail({ to, subject: subject.trim() || "A note from Marvberry", html, text, fromName: "Camille at Marvberry", replyTo: "team@marvberry.com" })
   if (!ok) return { ok: false, message: "That didn't send. Try again in a moment." }
   await mark(target, `office_${kind}`)
   revalidatePath("/admin/office")

@@ -1,5 +1,5 @@
 import "server-only"
-// Alecia's welcome email to a new store owner, sent the moment their store is made. Her words, as written.
+// The welcome email to a new store owner, sent the moment their store is made. Alecia's words; Camille sends and signs it.
 import { sendEmail } from "@/lib/email"
 import { letterHtml, para, button, esc } from "@/lib/letter"
 
@@ -26,9 +26,9 @@ export async function sendWelcome(to: string, ownerName: string) {
       para(`<strong>Support</strong> — ${esc(support)}`), button(`${base}?help=1`, "Get support"),
       para(`<strong>Feedback</strong> — ${esc(feedback)}`), button(`${base}?feedback=1`, "Share your feedback"),
       ...close.map((l) => para(esc(l)))].join(""),
-    signature: "Alecia",
-    role: "Founder, Marvberry",
+    signature: "Camille",
+    role: "Marvberry",
   })
-  const text = [`Hi ${first},`, ...lines, `Support — ${support}\n${base}?help=1`, `Feedback — ${feedback}\n${base}?feedback=1`, ...close, "Alecia\nFounder, Marvberry"].join("\n\n")
-  return sendEmail({ to, subject: "Welcome to Marvberry", html, text, fromName: "Alecia at Marvberry", replyTo: "team@marvberry.com" }).catch(() => false)
+  const text = [`Hi ${first},`, ...lines, `Support — ${support}\n${base}?help=1`, `Feedback — ${feedback}\n${base}?feedback=1`, ...close, "Camille\nMarvberry"].join("\n\n")
+  return sendEmail({ to, subject: "Welcome to Marvberry", html, text, fromName: "Camille at Marvberry", replyTo: "team@marvberry.com" }).catch(() => false)
 }
