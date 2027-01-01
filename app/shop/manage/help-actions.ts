@@ -1,23 +1,42 @@
 "use server"
 
 import { sendEmail } from "@/lib/email"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { ownerStore } from "./owner"
 
-// A store owner's question from the Help button. For now it comes to the Marvberry team by email,
-// and the reply goes straight back to the owner's inbox.
-export async function sendHelp(_prev: { ok?: boolean; error?: string } | null, form: FormData): Promise<{ ok?: boolean; error?: string }> {
+// A store owner's conversation with the Marvberry team. It sits in the same Support inbox as the
+// agents' (Team › Messages), one thread per owner email, and the team's replies show up right here.
+export type HelpMsg = { id: string; body: string; from_team: boolean; created_at: string }
+
+const thread = (email: string) => createAdminClient().from("support_messages").select("id, body, from_team, created_at").is("agent_id", null).eq("agent_email", email).order("created_at", { ascending: true }).limit(300)
+
+export async function loadHelp(): Promise<HelpMsg[]> {
   const store = await ownerStore()
-  const msg = String(form.get("message") ?? "").trim().slice(0, 4000)
-  const where = String(form.get("where") ?? "").slice(0, 200)
-  if (msg.length < 3) return { error: "Tell us a little about what you need." }
+  const email = (store.owner_email ?? "").toLowerCase()
+  if (!email) return []
+  const { data } = await thread(email)
+  // Opening the chat marks the team's replies as read.
+  await createAdminClient().from("support_messages").update({ read_by_agent: true }).is("agent_id", null).eq("agent_email", email).eq("from_team", true)
+  return (data ?? []) as HelpMsg[]
+}
+
+export async function sendHelp(body: string, where: string): Promise<{ ok: true; msgs: HelpMsg[] } | { ok: false; error: string }> {
+  const store = await ownerStore()
+  const email = (store.owner_email ?? "").toLowerCase()
+  const msg = body.trim().slice(0, 4000)
+  if (msg.length < 2) return { ok: false, error: "Write your message first." }
+  if (!email) return { ok: false, error: "That didn't send. Please email team@marvberry.com." }
+  const db = createAdminClient()
+  const { error } = await db.from("support_messages").insert({ agent_id: null, agent_email: email, agent_name: store.name, body: msg, from_team: false, read_by_team: false, read_by_agent: true })
+  if (error) { console.error("[shop help]", error); return { ok: false, error: "That didn't send. Try again in a moment." } }
   const esc = (t: string) => t.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!)
-  const owner = store.owner_email ?? ""
-  const ok = await sendEmail({
+  await sendEmail({
     to: "team@marvberry.com",
-    ...(owner ? { replyTo: owner } : {}),
-    subject: `Help: ${store.name}`,
-    html: `<p><strong>${esc(store.name)}</strong> needs help.</p><p style="white-space:pre-wrap">${esc(msg)}</p><p style="color:#8B867E;font-size:13px">From: ${esc(owner || "no email on file")}<br/>Page: ${esc(where)}<br/>Store: /store/${esc(store.slug)}</p>`,
-    text: `${store.name} needs help.\n\n${msg}\n\nFrom: ${owner || "no email on file"}\nPage: ${where}\nStore: /store/${store.slug}`,
-  })
-  return ok ? { ok: true } : { error: "That didn't send. Please try again, or email team@marvberry.com." }
+    replyTo: email,
+    subject: `Message from ${store.name}`,
+    html: `<p><strong>${esc(store.name)}</strong> wrote in.</p><p style="white-space:pre-wrap">${esc(msg)}</p><p style="color:#8B867E;font-size:13px">Reply in Team › Messages so it shows in their back office.<br/>From: ${esc(email)} · Page: ${esc(where.slice(0, 200))}</p>`,
+    text: `${store.name} wrote in.\n\n${msg}\n\nReply in Team › Messages so it shows in their back office.\nFrom: ${email} · Page: ${where.slice(0, 200)}`,
+  }).catch(() => false)
+  const { data } = await thread(email)
+  return { ok: true, msgs: (data ?? []) as HelpMsg[] }
 }

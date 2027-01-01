@@ -39,7 +39,7 @@ export async function startShop(form: { name: string; email: string; business: s
     if (!secret) return { ok: false, error: "The payment couldn't be prepared. Try again in a moment." }
     const h = await headers()
     const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`
-    return { ok: true, clientSecret: secret, returnUrl: `${origin}/shop?welcome=1` }
+    return { ok: true, clientSecret: secret, returnUrl: `${origin}/shop/start?s=${sub.id}` }
   } catch (e) {
     console.error("[shop]", e)
     return { ok: false, error: "The payment couldn't be prepared. Try again in a moment." }

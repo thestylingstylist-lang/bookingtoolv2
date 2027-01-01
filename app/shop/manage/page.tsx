@@ -88,7 +88,10 @@ export default async function Home() {
 
   const low = products.filter((p) => p.active && stockOf(p) != null && stockOf(p)! <= lowAt(p))
   const needCount = needs.length + low.length
-  const first = (store.owner_email ? store.name : store.name).split(/\s+/)[0]
+  const pg = (store.page ?? {}) as Record<string, string>
+  const first = (pg.owner_name || store.name).split(/\s+/)[0]
+  // Paid and started the welcome questions, but hasn't reached the end yet.
+  const welcomeLeft = pg.onboard === "1"
 
   return (
     <div className="flex flex-col gap-6 p-3 sm:p-4 sm:pl-0">
@@ -106,6 +109,12 @@ export default async function Home() {
           </div>
         </div>
 
+        {welcomeLeft && (
+          <a href="/shop/welcome" className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] bg-white px-7 py-6 no-underline">
+            <span><span className="block font-lux text-[26px] text-lxink">Pick up where you left off.</span><span className="mt-1 block text-[14.5px] text-lxsoft">A few questions, and your store is ready to sell.</span></span>
+            <span className="rounded-full bg-lxink px-6 py-3 text-[14px] text-white">Continue setup</span>
+          </a>
+        )}
         {showTour && <StartHere name={store.name} steps={tour} />}
 
         <section className={panel + " pb-8 pt-7"}>
