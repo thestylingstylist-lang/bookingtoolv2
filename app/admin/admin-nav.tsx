@@ -2,15 +2,13 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
+// Real estate pages (Sales, Pipeline, Onboarding) are hidden from the menu, not deleted: their addresses still work.
 const NAV = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/office", label: "Office" },
   { href: "/admin/agents", label: "Agents" },
   { href: "/admin/messages", label: "Support" },
   { href: "/admin/feedback", label: "Feedback" },
-  { href: "/admin/sales", label: "Sales" },
-  { href: "/admin/pipeline", label: "Pipeline" },
-  { href: "/admin/onboarding", label: "Onboarding" },
   { href: "/admin/partners", label: "Partners" },
   { href: "/admin/site", label: "Site" },
   { href: "/admin/signups", label: "Sign-ups" },
