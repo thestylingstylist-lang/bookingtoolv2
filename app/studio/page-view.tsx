@@ -682,9 +682,11 @@ const CSS = `
 .ds [data-section]>.ds-story{flex:none!important}
 .ds .ds-story{position:relative;height:calc(var(--n,3) * 100vh)!important;max-height:none!important;padding:0!important;overflow:visible!important}
 .ds-story-pin{position:sticky;top:0;height:100vh;display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
-.ds-story-pics{position:relative;overflow:hidden}
-.ds-story-pic{position:absolute;inset:0;transform:translateY(100%);transition:transform 1s cubic-bezier(.7,0,.2,1)}
-.ds-story-pic:first-child,.ds-story-pic.in{transform:none}
+.ds-story-pics{position:relative;display:grid;place-items:center;overflow:visible}
+.ds-story-pic{grid-area:1/1;width:min(64%,440px,calc((100vh - 220px) * .75));aspect-ratio:3/4;background:#fff;padding:clamp(8px,1.1cqw,16px);box-shadow:0 30px 60px -28px rgba(20,16,12,.35),0 2px 6px rgba(20,16,12,.06);transition:transform 1.1s cubic-bezier(.65,0,.2,1),opacity .6s ease}
+.ds-story-pic.p0{transform:none}
+.ds-story-pic.p1{transform:translateX(-9%) rotate(-6deg) scale(.94)}
+.ds-story-pic.p2{transform:translateX(9%) rotate(5deg) scale(.94)}
 .ds-story-pic .ds-story-ph,.ds-story-pic .ds-story-ph img,.ds-story-pic .ds-story-ph video{width:100%;height:100%;object-fit:cover;display:block}
 .ds-story-words{display:flex;flex-direction:column;justify-content:center;padding:clamp(28px,6cqw,96px)}
 .ds-story-stack{display:grid}
@@ -694,7 +696,7 @@ const CSS = `
 .ds-story-dots{display:flex;gap:8px;margin-top:28px}
 .ds-story-dots span{width:28px;height:2px;background:currentColor;opacity:.2;transition:opacity .4s}
 .ds-story-dots span.on{opacity:.9}
-@container ds (max-width:699px){.ds-story-pin{grid-template-columns:1fr;grid-template-rows:55vh 1fr}}
+@container ds (max-width:699px){.ds-story-pin{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:center;gap:clamp(20px,4vh,40px);padding-top:84px}.ds-story-pic{width:min(58%,calc(46vh * .75))}.ds-story-words{justify-content:flex-start;padding:0 28px}}
 @media (prefers-reduced-motion:reduce){.ds-story-pic,.ds-story-w{transition:none}}
 .ds-story-edit{padding:clamp(28px,5cqw,72px)}
 .ds-story-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:16px 0 24px}
@@ -763,7 +765,7 @@ function Story({ s, edit, pic, t, btn }: { s: Section; edit?: Edit; pic: (k: str
     <section className="ds-story" ref={box} style={{ "--n": live.length } as React.CSSProperties}>
       <div className="ds-story-pin">
         <div className="ds-story-pics">
-          {live.map(([p], i) => <div key={p} className={"ds-story-pic" + (i <= at ? " in" : "")} style={{ zIndex: i + 1 }}>{pic(p, "ds-story-ph")}</div>)}
+          {live.map(([p], i) => { const pos = (i - at + live.length) % live.length; return <div key={p} className={"ds-story-pic p" + pos} style={{ zIndex: live.length - pos }}>{pic(p, "ds-story-ph")}</div> })}
         </div>
         <div className="ds-story-words">
           {t("kicker", "span", "ds-k")}
