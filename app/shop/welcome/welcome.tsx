@@ -21,7 +21,7 @@ const QS: Q[] = [
   { id: "name", kind: "text", key: "owner_name", q: () => "Welcome to Marvberry. What's your name?", placeholder: "Your name" },
   { id: "business", kind: "text", key: "business", q: (a) => `Nice to meet you${first(a.owner_name) ? `, ${first(a.owner_name)}` : ""}. What's your business called?`, placeholder: "Your business name" },
   { id: "size", kind: "one", key: "size", q: () => "How big is your business?", options: ["Just me", "2 to 5 people", "6 to 20 people", "More than 20"] },
-  { id: "revenue", kind: "one", key: "revenue", q: () => "What does your business make in a year?", sub: "Only you and our team see this.", options: ["Under $50K", "$50K to $250K", "$250K to $1M", "Over $1M"] },
+  { id: "revenue", kind: "one", key: "revenue", q: () => "What do you expect your business to make this year?", sub: "Only you and our team see this.", options: ["Under $50K", "$50K to $250K", "$250K to $1M", "Over $1M"] },
   { id: "selling", kind: "many", key: "selling", q: () => "What would you like to sell?", sub: "Choose as many as you like.", options: ["Shop", "Booking", "Coaching", "Community"] },
   { id: "status", kind: "one", key: "status", q: () => "Are you new, or do you have an existing store?", options: ["I'm new", EXISTING] },
   { id: "from", kind: "one", key: "from", q: () => "Where are you bringing your store from?", options: ["Shopify", "Acuity", "Wix", "Calendly", "Somewhere else"] },
@@ -197,8 +197,8 @@ export default function Welcome({ saved, slug, connect, connected, back }: { sav
 }
 
 const CSS = String.raw`
-html,body{margin:0;background:#F7F4EF}
-.wf{min-height:100vh;display:flex;flex-direction:column;color:#1A1A1A;font:300 17px/1.6 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:#F7F4EF}
+html,body{margin:0;background:#fff}
+.wf{min-height:100vh;display:flex;flex-direction:column;color:#1A1A1A;font:300 17px/1.6 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:#fff}
 .wf-bar{position:fixed;top:0;left:0;right:0;height:3px;background:#E8E3DB;z-index:5}
 .wf-bar span{display:block;height:100%;background:#1A1A1A;transition:width .5s cubic-bezier(.2,.8,.2,1)}
 .wf-top{padding:26px clamp(20px,5vw,80px)}
