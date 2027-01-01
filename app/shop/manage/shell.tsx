@@ -1,5 +1,6 @@
 "use client"
 import Help from "./help"
+import ShopFeedback from "./feedback"
 
 import Link from "next/link"
 import { useEffect, useState } from "react"
@@ -61,6 +62,7 @@ export default function ShopShell({ name, slug, logo, parts = ["shop", "communit
         {parts.includes("community") && row(`${P}/community`, "Community", "community", path.startsWith(`${P}/community`))}
         {parts.includes("booking") && row(`${P}/booking`, "Booking", "booking", under(BOOK))}
         {row(`${P}/page`, "Design", "design", path.startsWith(`${P}/page`))}
+        <div className="mt-2"><ShopFeedback collapsed={small} /></div>
       </nav>
       {small ? (
         <div className="flex flex-col items-center gap-3">
