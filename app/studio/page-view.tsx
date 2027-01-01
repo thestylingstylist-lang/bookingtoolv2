@@ -237,9 +237,11 @@ function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "
   const [dx, dy] = (ph ? mxy ?? dxy : dxy) ?? [0, 0]
   // How wide the words run, as a share of the page (cqw). The phone keeps its own once she changes it there.
   const dw = s.f[`${k}_w`] ? Number(s.f[`${k}_w`]) : null, mw = s.f[`${k}_mw`] ? Number(s.f[`${k}_mw`]) : null
+  // How big the words are, as a share of their usual size. The phone keeps its own once she changes it there.
+  const fs = s.f[`${k}_fs`] ? Number(s.f[`${k}_fs`]) / 100 : null, mfs = s.f[`${k}_mfs`] ? Number(s.f[`${k}_mfs`]) / 100 : null
   const style = ink || mink || dxy || mxy ? ({ ...(ink ? { color: ink } : {}), ...(mink ? { "--mtc": mink } : {}), ...(dxy ? { transform: `translate(${dxy[0]}cqw, ${dxy[1]}cqw)` } : {}), ...(mxy ? { "--mtx": `${mxy[0]}cqw`, "--mty": `${mxy[1]}cqw` } : {}) } as React.CSSProperties) : undefined
-  const wstyle = { ...(style ?? {}), ...(dw ? { width: `${dw}cqw`, maxWidth: "none" } : {}), ...(mw ? { "--mtw": `${mw}cqw` } : {}) } as React.CSSProperties
-  const pc = [mink && "ds-tc-m", mxy && "ds-tm-m", mw && "ds-tw-m"].filter(Boolean).join(" ")
+  const wstyle = { ...(style ?? {}), ...(dw ? { width: `${dw}cqw`, maxWidth: "none" } : {}), ...(mw ? { "--mtw": `${mw}cqw` } : {}), ...(fs ? { zoom: fs } : {}), ...(mfs ? { "--mfs": mfs } : {}) } as React.CSSProperties
+  const pc = [mink && "ds-tc-m", mxy && "ds-tm-m", mw && "ds-tw-m", mfs && "ds-fs-m"].filter(Boolean).join(" ")
   const start = useRef<{ x: number; y: number; dx: number; dy: number; w: number } | null>(null)
   const wide = useRef<{ x: number; w: number; page: number } | null>(null)
   if (!edit) {
@@ -442,6 +444,9 @@ function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?:
   const zoom = Number(s.f[`${k}_zoom`] || 100), mzoom = Number(s.f[`${k}_mzoom`] || zoom)
   const zkey = edit?.phone ? `${k}_mzoom` : `${k}_zoom`
   const fx = s.f[`${k}_fx`] as "zoom" | "drift" | "water" | undefined
+  // A shade over the photo so the words on it stand out, and an optional colour look. Only when she picks them.
+  const dim = Number(s.f[`${k}_dim`] || 0)
+  const tone = s.f[`${k}_tone`] as "cine" | "warm" | "mono" | undefined
   const at = (e: React.PointerEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
     const x = Math.round(Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100)))
@@ -451,7 +456,7 @@ function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?:
   // Removed, or never filled: the spot isn't on her page at all. While editing, a small button brings it back.
   if (s.f[`${k}_off`] === "1" || (!v && !edit)) return edit && s.f[`${k}_off`] === "1" ? <button type="button" className="ds-ph-add" onClick={() => edit.photo(s.id, k)}>+ Add photo</button> : null
   return (
-    <div className={cls + (moving ? " ds-moving" : "") + (fx ? ` fx-${fx}` : "")} style={{ "--pos": pos, "--mpos": mpos, "--zoom": zoom / 100, "--mzoom": mzoom / 100 } as React.CSSProperties}>
+    <div className={cls + (moving ? " ds-moving" : "") + (fx ? ` fx-${fx}` : "") + (tone ? ` tone-${tone}` : "") + (tone || dim ? " ph-f" : "")} style={{ "--pos": pos, "--mpos": mpos, "--zoom": zoom / 100, "--mzoom": mzoom / 100, ...(dim ? { "--dimb": 1 - dim / 100 } : {}) } as React.CSSProperties}>
       {v ? (isVideo(v) ? <Clip src={v} /> : <img src={v} alt="" />) : <span className="ds-ph-empty" />}
       {v && fx === "water" && !isVideo(v) && <Water src={v} />}
       {edit && moving && v && (
@@ -478,6 +483,12 @@ function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?:
                     {([["", "Still photo"], ["zoom", "Slow zoom"], ["drift", "Gentle drift"], ["water", "Water ripple"]] as const).map(([val, label]) => (
                       <button key={label} type="button" role="menuitem" className={(fx ?? "") === val ? "on" : ""} onClick={() => { setMenu(false); edit.set(s.id, `${k}_fx`, val) }}>{label}</button>))}
                   </>}
+                  <p>Darken</p>
+                  {([["", "None"], ["20", "A little"], ["40", "More"], ["60", "Most"]] as const).map(([val, label]) => (
+                    <button key={label} type="button" role="menuitem" className={(s.f[`${k}_dim`] ?? "") === val ? "on" : ""} onClick={() => { setMenu(false); edit.set(s.id, `${k}_dim`, val) }}>{label}</button>))}
+                  <p>Filter</p>
+                  {([["", "None"], ["cine", "Cinematic"], ["warm", "Warm"], ["mono", "Black and white"]] as const).map(([val, label]) => (
+                    <button key={label} type="button" role="menuitem" className={(tone ?? "") === val ? "on" : ""} onClick={() => { setMenu(false); edit.set(s.id, `${k}_tone`, val) }}>{label}</button>))}
                   <button type="button" role="menuitem" className="rm" onClick={() => { setMenu(false); edit.set(s.id, `${k}_off`, "1") }}>Remove</button>
                 </div>
               </>}
@@ -612,7 +623,8 @@ const CSS = `
 .ds-tabs{display:none}
 .ds-movable{position:relative}
 .ds-mb{display:none}.ds-only-m{display:none}
-@container ds (max-width:699px){.ds .ds-tw-m{width:var(--mtw)!important;max-width:none!important}.ds .ds-tc-m{color:var(--mtc)!important}.ds .ds-tm-m{transform:translate(var(--mtx,0px),var(--mty,0px))!important}.ds-dk{display:none}.ds-mb{display:inline}.ds-only-m{display:revert}.ds-only-d{display:none}}
+@container ds (max-width:699px){.ds .ds-tw-m{width:var(--mtw)!important;max-width:none!important}.ds .ds-tc-m{color:var(--mtc)!important}
+.ds .ds-fs-m{zoom:var(--mfs)!important}.ds .ds-tm-m{transform:translate(var(--mtx,0px),var(--mty,0px))!important}.ds-dk{display:none}.ds-mb{display:inline}.ds-only-m{display:revert}.ds-only-d{display:none}}
 .ds-move{position:absolute;left:-26px;top:.15em;width:20px;height:20px;display:grid;place-items:center;font:400 14px/1 system-ui;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:6px;cursor:grab;opacity:0;transition:opacity .2s;user-select:none;touch-action:none;text-shadow:none;letter-spacing:0;text-transform:none}
 .ds-movable:hover>.ds-move,.ds-movable:focus>.ds-move{opacity:1}
 .ds-wgrip{position:absolute;top:0;bottom:0;right:-10px;width:8px;cursor:ew-resize;border-right:2px solid var(--ink,#1A1A1A);opacity:0;transition:opacity .2s;touch-action:none;user-select:none}
@@ -671,12 +683,16 @@ const CSS = `
 .ds-ph-add{justify-self:start;align-self:start;margin:24px clamp(24px,5cqw,72px) 0;border:1px dashed color-mix(in srgb,var(--ink) 35%,transparent);background:transparent;color:var(--ink);border-radius:999px;padding:10px 18px;font:500 12px Jost,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer}
 .ds-split .ds-ph-add{margin:0}
 .ds-ph-shade{position:fixed;inset:0;z-index:4}
-.ds-ph-menu{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);z-index:5;min-width:190px;background:#fff;color:#22201D;border-radius:14px;padding:6px;box-shadow:0 12px 34px -10px rgba(0,0,0,.35);display:grid;text-align:left}
+.ds-ph-menu{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);z-index:5;min-width:190px;max-height:min(70vh,520px);overflow:auto;background:#fff;color:#22201D;border-radius:14px;padding:6px;box-shadow:0 12px 34px -10px rgba(0,0,0,.35);display:grid;text-align:left}
 .ds-ph-menu button{border:0;background:none;font:400 13.5px Jost,system-ui,sans-serif;color:#22201D;text-align:left;padding:10px 12px;border-radius:9px;cursor:pointer}
 .ds-ph-menu button:hover{background:#F3F0EB}
 .ds-ph-menu button.on{font-weight:500}
 .ds-ph-menu button.on::after{content:" ✓";font-size:11px}
 .ds-ph-menu button.rm{color:#A4453A;border-top:1px solid #EFEBE5;border-radius:0 0 9px 9px;margin-top:4px}
+.ds .ph-f img,.ds .ph-f video,.ds .ph-f canvas{filter:var(--tf,) brightness(var(--dimb,1))}
+.ds .tone-cine{--tf:contrast(1.14) saturate(.8) sepia(.16)}
+.ds .tone-warm{--tf:sepia(.22) saturate(1.12)}
+.ds .tone-mono{--tf:grayscale(1) contrast(1.06)}
 .ds-ph-menu p{margin:6px 12px 2px;font:500 10px Jost,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#8B867E}
 .ds-mover{position:absolute;inset:0;z-index:2;cursor:crosshair;touch-action:none;background:rgba(0,0,0,.18);display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:flex-end;padding-bottom:18px}
 .ds [data-section]>.ds-story{flex:none!important}
