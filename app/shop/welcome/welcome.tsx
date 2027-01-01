@@ -19,7 +19,7 @@ const EXISTING = "I have an existing store"
 
 const QS: Q[] = [
   { id: "name", kind: "text", key: "owner_name", q: () => "Welcome to Marvberry. What's your name?", sub: "We're setting up your back office. A few quick questions, and everything is ready for you.", placeholder: "Your name" },
-  { id: "business", kind: "text", key: "business", q: (a) => `Nice to meet you${first(a.owner_name) ? `, ${first(a.owner_name)}` : ""}. What's your business called?`, placeholder: "Your business name" },
+  { id: "business", kind: "text", key: "business", q: (a) => `Welcome to Marvberry${first(a.owner_name) ? `, ${first(a.owner_name)}` : ""}. What's your business called?`, sub: "We're setting up your back office. A few quick questions, and everything is ready for you.", placeholder: "Your business name" },
   { id: "size", kind: "one", key: "size", q: () => "How big is your business?", options: ["Just me", "2 to 5 people", "6 to 20 people", "More than 20"] },
   { id: "revenue", kind: "one", key: "revenue", q: () => "What do you expect your business to make this year?", sub: "This stays private.", options: ["Under $50K", "$50K to $250K", "$250K to $1M", "Over $1M"] },
   { id: "selling", kind: "many", key: "selling", q: () => "What are you setting up?", sub: "Choose as many as you need.", options: ["Shop", "Booking", "Coaching", "Community"] },
@@ -39,7 +39,9 @@ const IMPORT: Record<string, { href: string; how: string; button: string }> = {
 
 export default function Welcome({ saved, slug, connect, connected, back }: { saved: Saved; slug: string; connect: string; connected: boolean; back: "" | "connected" | "again" }) {
   const [a, setA] = useState<Saved>(saved)
-  const flowFor = (status: string) => QS.filter((x) => (x.id === "from" || x.id === "bring" ? status === EXISTING : true))
+  // They typed their name at checkout, so we greet them by it and don't ask again.
+  const [knewName] = useState(!!saved.owner_name.trim())
+  const flowFor = (status: string) => QS.filter((x) => (x.id === "from" || x.id === "bring" ? status === EXISTING : x.id === "name" ? !knewName : true))
   const flow = useMemo(() => flowFor(a.status), [a.status])
   const startAt = () => {
     if (back) return Math.max(0, flow.findIndex((q) => q.id === "stripe"))
