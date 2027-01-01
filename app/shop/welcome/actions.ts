@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { ownerStore } from "../manage/owner"
+import { partsFromSelling } from "@/lib/store"
 
 const KEYS = ["owner_name", "business", "size", "revenue", "selling", "status", "from", "bring", "at", "look", "onboard"] as const
 
@@ -20,6 +21,8 @@ export async function saveWelcome(answers: Partial<Record<(typeof KEYS)[number],
     if (k === "owner_name") { page.owner_name = clean; continue }
     if (k === "onboard") { page.onboard = clean; continue }
     page[`ob_${k}`] = clean
+    // What they're building decides what their back office shows.
+    if (k === "selling") { const parts = partsFromSelling(clean); if (parts.length) page.parts = parts.join(",") }
   }
   patch.page = page
   await db.from("stores").update(patch).eq("id", store.id)
