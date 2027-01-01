@@ -360,11 +360,18 @@ export default function StudioEditor({ initial, live: wasLive, slug, name: store
                   onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur() }} />
                 <p className="sd-pop-l" style={{ marginTop: 4, opacity: .6 }}>Only changes your site. Your business name in Settings stays the same.</p>
                 <p className="sd-pop-l">Menu links</p>
-                {([["book", "Book", "booking"], ["shop", "Shop", "shop"], ["members", "Members", "community"]] as const).filter(([, , part]) => parts.includes(part)).map(([key, label]) => (
-                  <input key={key} className="sd-name" style={{ marginBottom: 6 }} maxLength={24} placeholder={label} defaultValue={menu[key] ?? ""} aria-label={`Menu link for ${label}`}
-                    onBlur={(e) => { const v = e.currentTarget.value.trim(); if (v !== (menu[key] ?? "")) setMenu({ [key]: v || undefined } as Partial<Menu>) }}
-                    onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur() }} />
-                ))}
+                {([["book", "Book", "booking"], ["shop", "Shop", "shop"], ["members", "Members", "community"]] as const).filter(([, , part]) => parts.includes(part)).map(([key, label, part]) => {
+                  const hidden = (menu.hide ?? "").split(",").includes(part)
+                  const flip = () => { const cur = new Set((menu.hide ?? "").split(",").filter(Boolean)); if (hidden) cur.delete(part); else cur.add(part); setMenu({ hide: [...cur].join(",") || undefined }) }
+                  return (
+                    <div key={key} className="sd-link">
+                      <input className="sd-name" style={{ marginBottom: 6, opacity: hidden ? 0.45 : 1 }} maxLength={24} placeholder={label} defaultValue={menu[key] ?? ""} aria-label={`Menu link for ${label}`}
+                        onBlur={(e) => { const v = e.currentTarget.value.trim(); if (v !== (menu[key] ?? "")) setMenu({ [key]: v || undefined } as Partial<Menu>) }}
+                        onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur() }} />
+                      <button type="button" className="sd-opt sd-link-t" onClick={flip} aria-pressed={!hidden}>{hidden ? "Show" : "Hide"}</button>
+                    </div>
+                  )
+                })}
                 <p className="sd-pop-l">Background</p>
                 <div className="sd-sw">{[MENU_DEFAULT[studio.vibe].bg, ...SWATCH.filter((c) => c !== MENU_DEFAULT[studio.vibe].bg)].map((c) => <button key={c} type="button" aria-label={c} className={menu.bg.toLowerCase() === c.toLowerCase() ? "on" : ""} style={{ background: c }} onClick={() => setMenu({ bg: c })} />)}<label className="sd-sw-any" title="Any colour"><input type="color" value={menu.bg} onChange={(e) => setMenu({ bg: e.target.value })} />+</label></div>
                 <p className="sd-pop-l">Words</p>
@@ -461,6 +468,7 @@ const CSS = `
 .sd-vibes button.on{background:#22201D;color:#fff}
 .sd-acts{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sd-state{font-size:12.5px;color:#8B867E;margin-right:6px}
+.sd-link{display:flex;gap:8px;align-items:center}.sd-link .sd-name{flex:1}.sd-link-t{width:auto!important;margin:0 0 6px!important;padding:6px 12px!important;white-space:nowrap}
 .sd-size{display:flex;align-items:center;gap:10px}.sd-size input{flex:1;accent-color:#22201D}.sd-size b{font-weight:400;font-size:12px;min-width:38px;text-align:right}
 .sd-on{background:#22201D!important;color:#fff!important;border-color:#22201D!important}
 .sd-undo{padding:8px 12px!important;font-size:16px!important;line-height:1}.sd-undo:disabled{opacity:.35;cursor:default}

@@ -11,6 +11,9 @@ type Props = { studio: Studio; slug: string; name: string; logo: string | null; 
 
 export default function StudioView({ studio, slug, name, logo, products, services = [], parts = ["shop", "community", "booking"], edit }: Props) {
   const m = menuOf(studio)
+  // Links she turned off in the menu stay off the page (the section buttons still work).
+  const off = new Set((m.hide ?? "").split(",").filter(Boolean))
+  const shown = (k: "booking" | "shop" | "community") => parts.includes(k) && !off.has(k)
   const top = useRef<HTMLElement>(null)
   const root = useRef<HTMLDivElement>(null)
   const [stuck, setStuck] = useState(false)
@@ -58,9 +61,9 @@ export default function StudioView({ studio, slug, name, logo, products, service
       <header ref={top} className={`ds-top${over ? " over" : ""}${bar ? " bar" : ""}${m.frost ? " frost" : ""}`} style={style} onClick={edit ? open : undefined} onContextMenu={edit ? open : undefined} title={edit ? "Click to change the menu" : undefined}>
         <a className="ds-mark" href={`/store/${slug}`} onClick={edit ? (e) => e.preventDefault() : undefined}>{logo ? <img src={logo} alt={m.title || name} /> : m.title || name}</a>
         <nav>
-          {parts.includes("booking") && <a href={href.book} onClick={edit ? (e) => e.preventDefault() : undefined}>{m.book || "Book"}</a>}
-          {parts.includes("shop") && <a href={href.shop} onClick={edit ? (e) => e.preventDefault() : undefined}>{m.shop || "Shop"}</a>}
-          {parts.includes("community") && <a href={href.members} onClick={edit ? (e) => e.preventDefault() : undefined}>{m.members || "Members"}</a>}
+          {shown("booking") && <a href={href.book} onClick={edit ? (e) => e.preventDefault() : undefined}>{m.book || "Book"}</a>}
+          {shown("shop") && <a href={href.shop} onClick={edit ? (e) => e.preventDefault() : undefined}>{m.shop || "Shop"}</a>}
+          {shown("community") && <a href={href.members} onClick={edit ? (e) => e.preventDefault() : undefined}>{m.members || "Members"}</a>}
         </nav>
       </header>
       {studio.sections.filter((s) => edit || !s.hidden).map((s) => (
@@ -90,7 +93,7 @@ export default function StudioView({ studio, slug, name, logo, products, service
       {(() => {
         // On phones the menu becomes a bar at the bottom, like an app: the main places one tap away,
         // and "More" for everything else.
-        const items = [{ k: "home", l: "Home", h: `/store/${slug}` }, ...(parts.includes("booking") ? [{ k: "book", l: "Book", h: href.book }] : []), ...(parts.includes("shop") ? [{ k: "shop", l: "Shop", h: href.shop }] : []), ...(parts.includes("community") ? [{ k: "members", l: "Members", h: href.members }] : [])]
+        const items = [{ k: "home", l: "Home", h: `/store/${slug}` }, ...(shown("booking") ? [{ k: "book", l: "Book", h: href.book }] : []), ...(shown("shop") ? [{ k: "shop", l: "Shop", h: href.shop }] : []), ...(shown("community") ? [{ k: "members", l: "Members", h: href.members }] : [])]
         const f = studio.foot ?? {}
         const more = [...(f.ig ? [{ l: "Instagram", h: `https://instagram.com/${f.ig}` }] : []), ...(f.email ? [{ l: "Email us", h: `mailto:${f.email}` }] : []), ...(f.phone ? [{ l: "Call us", h: `tel:${f.phone.replace(/[^\d+]/g, "")}` }] : []), { l: "Returns and shipping", h: `/store/${slug}/returns` }]
         const stop = edit ? (e: React.MouseEvent) => e.preventDefault() : undefined
@@ -697,9 +700,9 @@ const CSS = `
 .ds-mover{position:absolute;inset:0;z-index:2;cursor:crosshair;touch-action:none;background:rgba(0,0,0,.18);display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:flex-end;padding-bottom:18px}
 .ds [data-section]>.ds-story{flex:none!important}
 .ds .ds-story{position:relative;height:calc(var(--n,3) * 100vh)!important;max-height:none!important;padding:0!important;overflow:visible!important}
-.ds-story-pin{position:sticky;top:0;height:100vh;display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+.ds-story-pin{position:sticky;top:calc(var(--ds-stick,0px) + 84px);height:calc(100vh - 84px - var(--ds-stick,0px));display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
 .ds-story-pics{position:relative;display:grid;place-items:center;overflow:visible}
-.ds-story-pic{grid-area:1/1;width:min(64%,440px,calc((100vh - 220px) * .75));aspect-ratio:3/4;background:#fff;padding:clamp(8px,1.1cqw,16px);box-shadow:0 30px 60px -28px rgba(20,16,12,.35),0 2px 6px rgba(20,16,12,.06);transition:transform 1.1s cubic-bezier(.65,0,.2,1),opacity .6s ease}
+.ds-story-pic{grid-area:1/1;width:min(64%,440px,calc((100vh - 280px) * .75));aspect-ratio:3/4;background:#fff;padding:clamp(8px,1.1cqw,16px);box-shadow:0 30px 60px -28px rgba(20,16,12,.35),0 2px 6px rgba(20,16,12,.06);transition:transform 1.1s cubic-bezier(.65,0,.2,1),opacity .6s ease}
 .ds-story-pic.p0{transform:none}
 .ds-story-pic.p1{transform:translateX(-9%) rotate(-6deg) scale(.94)}
 .ds-story-pic.p2{transform:translateX(9%) rotate(5deg) scale(.94)}
@@ -724,7 +727,7 @@ const CSS = `
 .ds-story-dots{display:flex;gap:8px;margin-top:28px}
 .ds-story-dots span{width:28px;height:2px;background:currentColor;opacity:.2;transition:opacity .4s}
 .ds-story-dots span.on{opacity:.9}
-@container ds (max-width:699px){.ds-story-pin{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:center;gap:clamp(20px,4vh,40px);padding-top:84px}.ds-story-pic{width:min(58%,calc(46vh * .75))}.ds-story-words{justify-content:flex-start;padding:0 28px}}
+@container ds (max-width:699px){.ds-story-pin{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:center;gap:clamp(20px,4vh,40px)}.ds-story-pic{width:min(58%,calc(46vh * .75))}.ds-story-words{justify-content:flex-start;padding:0 28px}}
 @media (prefers-reduced-motion:reduce){.ds-story-pic,.ds-story-w{transition:none}}
 .ds-zoom{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.92);color:#1A1A1A;border-radius:999px;padding:6px 14px;font:500 12.5px system-ui;cursor:default}
 .ds-zoom input{width:160px;accent-color:#1A1A1A}
