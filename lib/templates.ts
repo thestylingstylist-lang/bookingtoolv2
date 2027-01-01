@@ -96,7 +96,7 @@ export const fits = (t: Studio, parts: string[]) => needs(t).every((p) => parts.
 export function forStore(t: Studio, name: string): Studio {
   // A name typed on the template is only for showing it off; each store shows its own name.
   const s = JSON.parse(JSON.stringify(t).split("{name}").join(name.replace(/["\\]/g, ""))) as Studio
-  if (s.menu) delete s.menu.title
+  if (s.menu) { delete s.menu.title; delete s.menu.hide }
   return s
 }
 
