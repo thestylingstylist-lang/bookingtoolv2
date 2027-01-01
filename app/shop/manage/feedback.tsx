@@ -27,9 +27,10 @@ export default function ShopFeedback({ collapsed = false }: { collapsed?: boolea
   const [state, action] = useFormState<FeedbackResult | null, FormData>(sendFeedback, null)
   const formRef = useRef<HTMLFormElement>(null)
   useEffect(() => {
-    if (autoOpened || new URLSearchParams(location.search).get("feedback") !== "1") return
-    autoOpened = true
-    setOpen(true)
+    const go = () => { if (autoOpened) return; autoOpened = true; setOpen(true) }
+    if (new URLSearchParams(location.search).get("feedback") === "1") go()
+    addEventListener("mb-feedback", go)
+    return () => removeEventListener("mb-feedback", go)
   }, [])
 
   // Clear the box after a successful send.

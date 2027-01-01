@@ -27,8 +27,13 @@ export default function ShopShell({ name, slug, logo, parts = ["shop", "communit
   const path = usePathname()
   const [open, setOpen] = useState(false)
   const [help, setHelp] = useState(false)
-  // A link in a Marvberry email can open the help chat straight away (?help=1).
-  useEffect(() => { if (new URLSearchParams(location.search).get("help") === "1") setHelp(true) }, [])
+  // A link in a Marvberry email (/shop/open?to=help or feedback) opens Support or Feedback, even after signing in.
+  useEffect(() => {
+    const c = document.cookie.match(/(?:^|; )mb_open=(help|feedback)/)?.[1]
+    if (c) document.cookie = "mb_open=; path=/; max-age=0"
+    if (c === "help" || new URLSearchParams(location.search).get("help") === "1") setHelp(true)
+    if (c === "feedback") window.dispatchEvent(new Event("mb-feedback"))
+  }, [])
   // The menu on a laptop or desktop can be folded down to icons; it remembers her choice.
   const [mini, setMini] = useState(false)
   useEffect(() => setOpen(false), [path])
