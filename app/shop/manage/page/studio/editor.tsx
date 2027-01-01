@@ -31,6 +31,8 @@ export default function StudioEditor({ initial, live: wasLive, slug, name: store
   const setFont = (k: "head" | "body", v: string | undefined) => change({ ...studio, fonts: { ...(studio.fonts ?? {}), [k]: v } })
   // See and edit the page as it looks on a computer or on a phone. It's one page; the phone view follows the computer one.
   const [phone, setPhone] = useState(false)
+  // Preview: the page exactly as visitors get it, motion and all, without the editing tools.
+  const [look, setLook] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const want = useRef<{ id: string; key: string } | null>(null)
   const frame = useRef<HTMLDivElement>(null)
@@ -225,6 +227,7 @@ export default function StudioEditor({ initial, live: wasLive, slug, name: store
         <button type="button" className="sd-ghost sd-only-m" onClick={() => save(!live)} disabled={state === "saving"}>{live ? T.on : T.off}</button>
         </div>
         <div className="sd-acts">
+          <button type="button" className={"sd-ghost" + (look ? " sd-on" : "")} onClick={() => { setLook(!look); setPop(null) }}>{look ? "Back to editing" : "Preview"}</button>
           <button type="button" className="sd-ghost sd-undo" onClick={() => undo()} disabled={!past.current.length} title="Undo (⌘Z)" aria-label="Undo">↶</button>
           <button type="button" className="sd-ghost sd-undo" onClick={() => redo()} disabled={!future.current.length} title="Redo (⇧⌘Z)" aria-label="Redo">↷</button>
           <span className="sd-state">{msg || (state === "saving" ? "Saving…" : state === "changed" ? "Not saved yet" : state === "error" ? "Didn't save" : live ? T.live : T.not)}</span>
@@ -264,7 +267,7 @@ export default function StudioEditor({ initial, live: wasLive, slug, name: store
       <p className="sd-help">{phone && <b>Phone view: what you change here is for phones only. Your computer page stays as it is. </b>}Click any words to change them; right-click them for their own colour. Tap a photo to swap it. Click the menu, or Colour on any section, to change colours. Use the bar beside each part to move, hide or remove it.</p>
 
       <div className={`sd-page${phone ? " phone" : ""}`} ref={frame} style={{ ["--ds-stick" as string]: `${stick}px` }} onClick={() => setPop(null)}>
-        <StudioView studio={studio} slug={slug} name={name} logo={logo} products={products} services={services} parts={parts} edit={{ set: setP, photo: (id, key) => { want.current = { id, key }; file.current?.click() }, menu: (at) => place("menu", at), link: (id, at) => place("link", at, id), colours: (id, x, y) => place("colour", new DOMRect(x, y, 0, 0), id), ink: (id, key, x, y) => place("ink", new DOMRect(x, y, 0, 0), id, key), foot: (at) => place("foot", new DOMRect(at.left + 20, at.top - 300, 0, 0)), size: (id, h) => change({ ...studio, sections: studio.sections.map((x) => (x.id === id ? (phone ? { ...x, mh: h } : { ...x, h }) : x)) }), phone }} />
+        <StudioView key={look ? "look" : "edit"} studio={studio} slug={slug} name={name} logo={logo} products={products} services={services} parts={parts} edit={look ? undefined : { set: setP, photo: (id, key) => { want.current = { id, key }; file.current?.click() }, menu: (at) => place("menu", at), link: (id, at) => place("link", at, id), colours: (id, x, y) => place("colour", new DOMRect(x, y, 0, 0), id), ink: (id, key, x, y) => place("ink", new DOMRect(x, y, 0, 0), id, key), foot: (at) => place("foot", new DOMRect(at.left + 20, at.top - 300, 0, 0)), size: (id, h) => change({ ...studio, sections: studio.sections.map((x) => (x.id === id ? (phone ? { ...x, mh: h } : { ...x, h }) : x)) }), phone }} />
         {drag && <><div className="sd-drop" style={{ top: dropLine(drag.to) }} /><style>{`body{user-select:none;-webkit-user-select:none;cursor:grabbing}`}</style></>}
         {pop && (
           <div className="sd-pop" style={{ top: pop.top, left: pop.left }} onClick={(e) => e.stopPropagation()}>
@@ -305,6 +308,11 @@ export default function StudioEditor({ initial, live: wasLive, slug, name: store
                   <p className="sd-pop-h" style={isBtn ? { marginTop: 14 } : undefined}>{isBtn ? "Button words" : "These words"}</p>
                   <div className="sd-sw">{["#FFFFFF", "#F3EFE8", "#B08F56", "#8E6A58", "#8B867E", "#5D5953", "#22201D", "#141312"].map((v) => <button key={v} type="button" aria-label={v} className={cur?.toLowerCase() === v.toLowerCase() ? "on" : ""} style={{ background: v }} onClick={() => setP(pop.id!, `${pop.key}_ink`, v)} />)}<label className="sd-sw-any" title="Any colour"><input type="color" value={cur ?? "#22201D"} onChange={(e) => setP(pop.id!, `${pop.key}_ink`, e.target.value)} />+</label><Dropper on={(v) => setP(pop.id!, `${pop.key}_ink`, v)} /></div>
                   {cur && <button type="button" className="sd-opt" style={{ marginTop: 12 }} onClick={() => { setP(pop.id!, `${pop.key}_ink`, ""); setPop(null) }}>Same as the section</button>}
+                  {(() => { const fk = `${pop.key}_${phone ? "mfs" : "fs"}`; const fv = Number(sec(pop.id)?.f[fk] || (phone ? sec(pop.id)?.f[`${pop.key}_fs`] : "") || 100); return (<>
+                    <p className="sd-pop-h" style={{ marginTop: 14 }}>Size</p>
+                    <div className="sd-size"><span style={{ fontSize: 11 }}>A</span><input type="range" min={40} max={250} step={5} value={fv} aria-label="Size of these words" onChange={(e) => set(pop.id!, fk, e.currentTarget.value === "100" ? "" : e.currentTarget.value)} /><span style={{ fontSize: 17 }}>A</span><b>{fv}%</b></div>
+                    {fv !== 100 && <button type="button" className="sd-opt" style={{ marginTop: 8 }} onClick={() => set(pop.id!, fk, "")}>Usual size</button>}
+                  </>) })()}
                 </>
               )
             })() : pop.kind === "foot" ? (
@@ -453,6 +461,8 @@ const CSS = `
 .sd-vibes button.on{background:#22201D;color:#fff}
 .sd-acts{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sd-state{font-size:12.5px;color:#8B867E;margin-right:6px}
+.sd-size{display:flex;align-items:center;gap:10px}.sd-size input{flex:1;accent-color:#22201D}.sd-size b{font-weight:400;font-size:12px;min-width:38px;text-align:right}
+.sd-on{background:#22201D!important;color:#fff!important;border-color:#22201D!important}
 .sd-undo{padding:8px 12px!important;font-size:16px!important;line-height:1}.sd-undo:disabled{opacity:.35;cursor:default}
 .sd-ghost{border:1px solid #D9D4CC;background:#fff;color:#22201D;border-radius:999px;padding:9px 16px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none}
 .sd-save{border:0;background:#22201D;color:#fff;border-radius:999px;padding:10px 22px;font:inherit;font-size:13px;cursor:pointer}

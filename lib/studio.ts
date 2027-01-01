@@ -107,9 +107,12 @@ export function cleanStudio(raw: unknown, name: string): Studio {
       if (/^photo\d?$/.test(k) && ["zoom", "drift", "water"].includes(x.f?.[`${k}_fx`])) f[`${k}_fx`] = x.f[`${k}_fx`]
       // A photo spot she removed stays removed.
       if (/^photo\d?$/.test(k) && x.f?.[`${k}_off`] === "1") f[`${k}_off`] = "1"
+      if (/^photo\d?$/.test(k) && /^\d{1,2}$/.test(x.f?.[`${k}_dim`] ?? "") && +x.f[`${k}_dim`] <= 70) f[`${k}_dim`] = x.f[`${k}_dim`]
+      if (/^photo\d?$/.test(k) && ["cine", "warm", "mono"].includes(x.f?.[`${k}_tone`])) f[`${k}_tone`] = x.f[`${k}_tone`]
       // How big the photo sits in its frame (100 to 250), on a computer and on a phone.
       for (const p of [`${k}_zoom`, `${k}_mzoom`]) if (/^photo\d?$/.test(k) && typeof x.f?.[p] === "string" && /^\d{3}$/.test(x.f[p]) && +x.f[p] >= 100 && +x.f[p] <= 250) f[p] = x.f[p]
       // How wide a line of words runs, as a share of the page, on a computer and on a phone.
+      for (const p of [`${k}_fs`, `${k}_mfs`]) if (!/^photo\d?$|^link$/.test(k) && typeof x.f?.[p] === "string" && /^\d{2,3}$/.test(x.f[p]) && +x.f[p] >= 40 && +x.f[p] <= 250) f[p] = x.f[p]
       for (const p of [`${k}_w`, `${k}_mw`]) if (!/^photo\d?$|^link$/.test(k) && typeof x.f?.[p] === "string" && /^\d{1,2}(\.\d)?$/.test(x.f[p])) f[p] = x.f[p]
       if (x.type === "split" && k === "photo" && x.f?.morder === "words") f.morder = "words"
       if (x.type === "services" && k === Object.keys(SECTIONS[x.type].start(name))[0] && typeof x.f?.hide_groups === "string") f.hide_groups = x.f.hide_groups.slice(0, 600)
