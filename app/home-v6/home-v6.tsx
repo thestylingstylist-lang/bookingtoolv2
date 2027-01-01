@@ -128,10 +128,8 @@ export default function HomeV6() {
         {/* 08 Pricing */}
         <section className="h6-sec bg-ivory" id="pricing">
           <div className="h6-head">
-            <h2>A plan for where your business <em>is today.</em></h2>
-            <p className="h6-lead">Choose the plan that&rsquo;s right for you.</p>
+            <h2>Choose the plan <em>that&rsquo;s right for you.</em></h2>
             <p className="h6-guarantee">100% money-back guarantee.</p>
-            <p className="h6-jump-line">Get started at $9.99 with one of our first 20 introductory spots.</p>
           </div>
           <Plans plans={PLANS} start={START} />
         </section>
