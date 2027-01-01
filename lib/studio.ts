@@ -7,7 +7,7 @@ export type SectionType = "hero" | "words" | "split" | "products" | "services" |
 export type Section = { id: string; type: SectionType; hidden?: boolean; f: Record<string, string>; c?: { bg: string; ink: string }; m?: Motion; h?: number; mh?: number; mhidden?: boolean } // mh, mhidden: phone-only height and hiding // h: her chosen height, as a share of the page's width, so it scales on every screen
 // The menu across the top: its colours, a frosted-glass look, and whether it floats over the opening photo
 // until she scrolls past it, then stays at the top as a bar.
-export type Menu = { bg: string; ink: string; frost: boolean; over: boolean }
+export type Menu = { bg: string; ink: string; frost: boolean; over: boolean; book?: string; shop?: string; members?: string } // book/shop/members: her own words for the menu links
 // How sections come in as people scroll.
 export type Motion = "none" | "slide" | "rise" | "fade"
 export const MOTIONS: { key: Motion; label: string }[] = [{ key: "slide", label: "Slide in" }, { key: "rise", label: "Rise up" }, { key: "fade", label: "Fade in" }, { key: "none", label: "Still" }]
@@ -121,5 +121,6 @@ export function cleanStudio(raw: unknown, name: string): Studio {
 
 const hex = (v: unknown, d: string) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d)
 function cleanMenu(m: Partial<Menu>): Menu {
-  return { bg: hex(m.bg, "#F6F3EE"), ink: hex(m.ink, "#22201D"), frost: !!m.frost, over: !!m.over }
+  const w = (v: unknown) => (typeof v === "string" && v.trim() ? v.replace(/\s+/g, " ").trim().slice(0, 24) : undefined)
+  return { bg: hex(m.bg, "#F6F3EE"), ink: hex(m.ink, "#22201D"), frost: !!m.frost, over: !!m.over, ...(w(m.book) ? { book: w(m.book) } : {}), ...(w(m.shop) ? { shop: w(m.shop) } : {}), ...(w(m.members) ? { members: w(m.members) } : {}) }
 }

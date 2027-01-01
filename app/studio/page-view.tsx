@@ -58,9 +58,9 @@ export default function StudioView({ studio, slug, name, logo, products, service
       <header ref={top} className={`ds-top${over ? " over" : ""}${bar ? " bar" : ""}${m.frost ? " frost" : ""}`} style={style} onClick={edit ? open : undefined} onContextMenu={edit ? open : undefined} title={edit ? "Click to change the menu" : undefined}>
         <a className="ds-mark" href={`/store/${slug}`} onClick={edit ? (e) => e.preventDefault() : undefined}>{logo ? <img src={logo} alt={name} /> : name}</a>
         <nav>
-          {parts.includes("booking") && <a href={href.book} onClick={edit ? (e) => e.preventDefault() : undefined}>Book</a>}
-          {parts.includes("shop") && <a href={href.shop} onClick={edit ? (e) => e.preventDefault() : undefined}>Shop</a>}
-          {parts.includes("community") && <a href={href.members} onClick={edit ? (e) => e.preventDefault() : undefined}>Members</a>}
+          {parts.includes("booking") && <a href={href.book} onClick={edit ? (e) => e.preventDefault() : undefined}>{m.book || "Book"}</a>}
+          {parts.includes("shop") && <a href={href.shop} onClick={edit ? (e) => e.preventDefault() : undefined}>{m.shop || "Shop"}</a>}
+          {parts.includes("community") && <a href={href.members} onClick={edit ? (e) => e.preventDefault() : undefined}>{m.members || "Members"}</a>}
         </nav>
       </header>
       {studio.sections.filter((s) => edit || !s.hidden).map((s) => (
@@ -234,13 +234,17 @@ function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "
   const xy = (p: string) => (s.f[p] ? s.f[p].split(",").map(Number) : null)
   const dxy = xy(`${k}_xy`), mxy = xy(`${k}_mxy`)
   const [dx, dy] = (ph ? mxy ?? dxy : dxy) ?? [0, 0]
+  // How wide the words run, as a share of the page (cqw). The phone keeps its own once she changes it there.
+  const dw = s.f[`${k}_w`] ? Number(s.f[`${k}_w`]) : null, mw = s.f[`${k}_mw`] ? Number(s.f[`${k}_mw`]) : null
   const style = ink || mink || dxy || mxy ? ({ ...(ink ? { color: ink } : {}), ...(mink ? { "--mtc": mink } : {}), ...(dxy ? { transform: `translate(${dxy[0]}cqw, ${dxy[1]}cqw)` } : {}), ...(mxy ? { "--mtx": `${mxy[0]}cqw`, "--mty": `${mxy[1]}cqw` } : {}) } as React.CSSProperties) : undefined
-  const pc = [mink && "ds-tc-m", mxy && "ds-tm-m"].filter(Boolean).join(" ")
+  const wstyle = { ...(style ?? {}), ...(dw ? { width: `${dw}cqw`, maxWidth: "none" } : {}), ...(mw ? { "--mtw": `${mw}cqw` } : {}) } as React.CSSProperties
+  const pc = [mink && "ds-tc-m", mxy && "ds-tm-m", mw && "ds-tw-m"].filter(Boolean).join(" ")
   const start = useRef<{ x: number; y: number; dx: number; dy: number; w: number } | null>(null)
+  const wide = useRef<{ x: number; w: number; page: number } | null>(null)
   if (!edit) {
-    if (mv === undefined || mv === dv) return dv ? <Tag className={[cls, pc].filter(Boolean).join(" ") || undefined} style={style}>{dv}</Tag> : null
+    if (mv === undefined || mv === dv) return dv ? <Tag className={[cls, pc].filter(Boolean).join(" ") || undefined} style={wstyle}>{dv}</Tag> : null
     // Different words on phones: both are on the page, and the screen size picks one.
-    return <Tag className={[cls, pc, !dv && "ds-only-m", !mv && "ds-only-d"].filter(Boolean).join(" ") || undefined} style={style}><span className="ds-dk">{dv}</span><span className="ds-mb">{mv}</span></Tag>
+    return <Tag className={[cls, pc, !dv && "ds-only-m", !mv && "ds-only-d"].filter(Boolean).join(" ") || undefined} style={wstyle}><span className="ds-dk">{dv}</span><span className="ds-mb">{mv}</span></Tag>
   }
   // Grab the little handle beside the words to move them around the section. Double-click it to put them back.
   const grip = (
@@ -250,11 +254,20 @@ function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "
       onPointerUp={(e) => { const xy = (e.currentTarget as HTMLElement).dataset.xy; start.current = null; if (xy) edit.set(s.id, `${k}_xy`, xy) }}
       onDoubleClick={(e) => { e.stopPropagation(); edit.set(s.id, `${k}_xy`, "") }}>⠿</span>
   )
+  // Drag the edge on the right to make the box of words wider or narrower. Double-click it to put it back.
+  const wkey = ph ? `${k}_mw` : `${k}_w`
+  const sizer = (
+    <span className="ds-wgrip" contentEditable={false} title="Drag to make the words wider or narrower · double-click to put it back"
+      onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); const box = (e.currentTarget as HTMLElement).parentElement as HTMLElement; const page = (box.closest(".ds-wrap") as HTMLElement).offsetWidth; wide.current = { x: e.clientX, w: box.offsetWidth, page }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId) }}
+      onPointerMove={(e) => { const st = wide.current; if (!st) return; const box = (e.currentTarget as HTMLElement).parentElement as HTMLElement; const cq = Math.max(12, Math.min(96, ((st.w + e.clientX - st.x) / st.page) * 100)); box.style.width = `${cq}cqw`; box.style.maxWidth = "none"; box.dataset.w = String(Math.round(cq * 10) / 10) }}
+      onPointerUp={(e) => { const box = (e.currentTarget as HTMLElement).parentElement as HTMLElement; wide.current = null; if (box.dataset.w) edit.set(s.id, wkey, box.dataset.w) }}
+      onDoubleClick={(e) => { e.stopPropagation(); edit.set(s.id, wkey, "") }} />
+  )
   return (
     <Tag
-      key={`${s.id}-${k}-${v}-${ph}-${s.f[`${k}_xy`] ?? ""}-${s.f[`${k}_mxy`] ?? ""}`}
+      key={`${s.id}-${k}-${v}-${ph}-${s.f[`${k}_xy`] ?? ""}-${s.f[`${k}_mxy`] ?? ""}-${s.f[wkey] ?? ""}`}
       className={`${cls} ds-edit ds-movable ${pc}`}
-      style={style}
+      style={wstyle}
       title="Right-click (or press and hold) to change its colour"
       onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); edit.ink(s.id, k, e.clientX, e.clientY) }}
       contentEditable
@@ -264,7 +277,7 @@ function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "
       onBlur={(e) => { const nv = (e.currentTarget as HTMLElement).innerText.replace(/⠿\s*/g, "").replace(/\n{3,}/g, "\n\n").trim(); if (nv !== v) edit.set(s.id, k, nv) }}
       onKeyDown={(e) => { if (e.key === "Enter" && Tag !== "p" && Tag !== "blockquote") { e.preventDefault(); (e.currentTarget as HTMLElement).blur() } }}
     >
-      {grip}{v}
+      {grip}{v}{sizer}
     </Tag>
   )
 }
@@ -424,6 +437,9 @@ function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?:
   const pos = s.f[`${k}_pos`] || "50% 50%"
   const mpos = s.f[`${k}_mpos`] || pos
   const key = edit?.phone ? `${k}_mpos` : `${k}_pos`
+  // How big the photo sits in its frame: 100 fills it, more zooms in. Phones keep their own once changed there.
+  const zoom = Number(s.f[`${k}_zoom`] || 100), mzoom = Number(s.f[`${k}_mzoom`] || zoom)
+  const zkey = edit?.phone ? `${k}_mzoom` : `${k}_zoom`
   const fx = s.f[`${k}_fx`] as "zoom" | "drift" | "water" | undefined
   const at = (e: React.PointerEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
@@ -434,12 +450,15 @@ function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?:
   // Removed, or never filled: the spot isn't on her page at all. While editing, a small button brings it back.
   if (s.f[`${k}_off`] === "1" || (!v && !edit)) return edit && s.f[`${k}_off`] === "1" ? <button type="button" className="ds-ph-add" onClick={() => edit.photo(s.id, k)}>+ Add photo</button> : null
   return (
-    <div className={cls + (moving ? " ds-moving" : "") + (fx ? ` fx-${fx}` : "")} style={{ "--pos": pos, "--mpos": mpos } as React.CSSProperties}>
+    <div className={cls + (moving ? " ds-moving" : "") + (fx ? ` fx-${fx}` : "")} style={{ "--pos": pos, "--mpos": mpos, "--zoom": zoom / 100, "--mzoom": mzoom / 100 } as React.CSSProperties}>
       {v ? (isVideo(v) ? <Clip src={v} /> : <img src={v} alt="" />) : <span className="ds-ph-empty" />}
       {v && fx === "water" && !isVideo(v) && <Water src={v} />}
       {edit && moving && v && (
         <div className="ds-mover" onPointerDown={(e) => { down.current = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); at(e) }} onPointerMove={(e) => down.current && at(e)} onPointerUp={() => { down.current = false }}>
           <span>Drag to the part that should show{edit.phone ? " on phones" : " on computers"}</span>
+          <label className="ds-zoom" onPointerDown={(e) => e.stopPropagation()}>Size
+            <input type="range" min={100} max={250} step={5} defaultValue={edit.phone ? mzoom : zoom} onChange={(e) => { const box = (e.currentTarget.closest(`.${cls.split(" ")[0]}`) as HTMLElement | null); box?.style.setProperty(edit.phone ? "--mzoom" : "--zoom", String(Number(e.currentTarget.value) / 100)) }} onPointerUp={(e) => edit.set(s.id, zkey, (e.currentTarget as HTMLInputElement).value === "100" ? "" : (e.currentTarget as HTMLInputElement).value)} onKeyUp={(e) => edit.set(s.id, zkey, (e.currentTarget as HTMLInputElement).value)} />
+          </label>
         </div>
       )}
       {edit && (
@@ -592,9 +611,12 @@ const CSS = `
 .ds-tabs{display:none}
 .ds-movable{position:relative}
 .ds-mb{display:none}.ds-only-m{display:none}
-@container ds (max-width:699px){.ds .ds-tc-m{color:var(--mtc)!important}.ds .ds-tm-m{transform:translate(var(--mtx,0px),var(--mty,0px))!important}.ds-dk{display:none}.ds-mb{display:inline}.ds-only-m{display:revert}.ds-only-d{display:none}}
+@container ds (max-width:699px){.ds .ds-tw-m{width:var(--mtw)!important;max-width:none!important}.ds .ds-tc-m{color:var(--mtc)!important}.ds .ds-tm-m{transform:translate(var(--mtx,0px),var(--mty,0px))!important}.ds-dk{display:none}.ds-mb{display:inline}.ds-only-m{display:revert}.ds-only-d{display:none}}
 .ds-move{position:absolute;left:-26px;top:.15em;width:20px;height:20px;display:grid;place-items:center;font:400 14px/1 system-ui;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:6px;cursor:grab;opacity:0;transition:opacity .2s;user-select:none;touch-action:none;text-shadow:none;letter-spacing:0;text-transform:none}
 .ds-movable:hover>.ds-move,.ds-movable:focus>.ds-move{opacity:1}
+.ds-wgrip{position:absolute;top:0;bottom:0;right:-10px;width:8px;cursor:ew-resize;border-right:2px solid var(--ink,#1A1A1A);opacity:0;transition:opacity .2s;touch-action:none;user-select:none}
+.ds-movable:hover>.ds-wgrip,.ds-movable:focus>.ds-wgrip{opacity:.5}
+.ds-wgrip:hover{opacity:1!important}
 .ds-move:active{cursor:grabbing}
 .ds-gallery{padding:clamp(40px,5cqw,90px) 0}
 .ds-gal-h{padding:0 clamp(24px,5cqw,72px);margin-bottom:28px}
@@ -627,10 +649,10 @@ const CSS = `
 .ds-resize::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed transparent}
 .ds-resize span{opacity:0;background:#22201D;color:#fff;font:400 11px Jost,system-ui,sans-serif;padding:3px 10px;border-radius:999px;transition:opacity .2s;pointer-events:none}
 .ds-resize:hover::before{border-top-color:#8B867E}.ds-resize:hover span{opacity:1}
-.ds img,.ds video.ds-vid{object-position:var(--pos,50% 50%)}
+.ds img,.ds video.ds-vid{object-position:var(--pos,50% 50%);scale:var(--zoom,1);transform-origin:var(--pos,50% 50%)}
 .ds video.ds-vid{display:block;width:100%;height:100%;object-fit:cover}
 .ds-sound{position:absolute;right:14px;bottom:14px;z-index:3;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:rgba(20,19,18,.55);color:#fff;cursor:pointer;backdrop-filter:blur(6px)}
-@container ds (max-width:699px){.ds img,.ds video.ds-vid{object-position:var(--mpos,var(--pos,50% 50%))}}
+@container ds (max-width:699px){.ds img,.ds video.ds-vid{object-position:var(--mpos,var(--pos,50% 50%));scale:var(--mzoom,var(--zoom,1));transform-origin:var(--mpos,var(--pos,50% 50%))}}
 .fx-zoom img{animation:ds-zoom 22s ease-in-out infinite alternate}
 .fx-drift img{animation:ds-drift 26s ease-in-out infinite alternate;scale:1.08}
 @keyframes ds-zoom{from{transform:scale(1)}to{transform:scale(1.12)}}
@@ -655,7 +677,9 @@ const CSS = `
 .ds-ph-menu button.on::after{content:" ✓";font-size:11px}
 .ds-ph-menu button.rm{color:#A4453A;border-top:1px solid #EFEBE5;border-radius:0 0 9px 9px;margin-top:4px}
 .ds-ph-menu p{margin:6px 12px 2px;font:500 10px Jost,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#8B867E}
-.ds-mover{position:absolute;inset:0;z-index:2;cursor:crosshair;touch-action:none;background:rgba(0,0,0,.18);display:flex;align-items:flex-end;justify-content:center;padding-bottom:18px}
+.ds-mover{position:absolute;inset:0;z-index:2;cursor:crosshair;touch-action:none;background:rgba(0,0,0,.18);display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:flex-end;padding-bottom:18px}
+.ds-zoom{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.92);color:#1A1A1A;border-radius:999px;padding:6px 14px;font:500 12.5px system-ui;cursor:default}
+.ds-zoom input{width:160px;accent-color:#1A1A1A}
 .ds-mover span{background:rgba(20,19,18,.75);color:#fff;font:400 12px var(--body);padding:6px 12px;border-radius:999px}
 .ds-moving .ds-ph-btns{top:auto;bottom:56px;transform:translateX(-50%)}
 .ds [data-section]:not(:first-of-type):not([data-motion=none]){opacity:0;transition:opacity .9s ease,transform 1s cubic-bezier(.2,.7,.2,1)}
