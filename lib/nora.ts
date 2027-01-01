@@ -1,5 +1,6 @@
 import "server-only"
 import { askClaude } from "@/lib/ai"
+import { lessons, lessonText } from "@/lib/office-lessons"
 
 // Nora, Here to Help at Marvberry. She answers owners in the Need help? chat herself.
 // When she isn't sure, or it's something only the team can do, she says she'll check and passes it to the team.
@@ -37,7 +38,7 @@ Otherwise, write your reply to them.`
 // Returns Nora's reply, or null if she's passing it to the team (or can't be reached).
 export async function noraAnswer(storeName: string, convo: { body: string; team: boolean }[]): Promise<{ reply: string; passed: boolean } | null> {
   const lines = convo.slice(-10).map((m) => `${m.team ? "Marvberry" : "Owner"}: ${m.body}`).join("\n")
-  const out = await askClaude(`${VOICE}\n\n${RULES}`, `A store owner (${storeName || "a store"}) wrote in to Marvberry support.\n\n${lines}`)
+  const out = await askClaude(`${VOICE}\n\n${RULES}\n\n${lessonText(await lessons(), "Nora")}`, `A store owner (${storeName || "a store"}) wrote in to Marvberry support.\n\n${lines}`)
   if (out === null) return null
   const t = out.trim()
   if (!t || /^PASS\b/i.test(t)) return { reply: holdReply, passed: true }

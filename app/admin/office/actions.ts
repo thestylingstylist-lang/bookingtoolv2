@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { isAdminEmail } from "@/lib/admin"
 import { sendEmail } from "@/lib/email"
+import { learn } from "@/lib/office-lessons"
 import { letterHtml, para, button, esc } from "@/lib/letter"
 import { sendTeamReply } from "@/app/support-actions"
 
@@ -20,11 +21,13 @@ async function mark(storeId: string, key: string) {
   await db.from("stores").update({ page }).eq("id", storeId)
 }
 
-export async function approveTask(id: string, to: string, subject: string, body: string): Promise<{ ok: boolean; message: string }> {
+export async function approveTask(id: string, to: string, subject: string, body: string, draft = ""): Promise<{ ok: boolean; message: string }> {
   if (!(await team())) return { ok: false, message: "Not allowed." }
   const [kind, target] = id.split(":")
   const text = body.trim()
   if (!text) return { ok: false, message: "Write the message first." }
+  // Whatever she changed teaches Camille and Nora how she writes.
+  if (draft) await learn({ who: kind === "reply" ? "Nora" : "Camille", step: kind, draft, sent: text })
   if (kind === "reply") {
     const f = new FormData()
     f.set("agent_id", `s:${target}`)
