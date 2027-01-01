@@ -27,8 +27,8 @@ export async function sendWelcome(to: string, ownerName: string) {
       para(`<strong>Feedback</strong> — ${esc(feedback)}`), button(`${site}/shop/open?to=feedback`, "Share your feedback"),
       ...close.map((l) => para(esc(l)))].join(""),
     signature: "Camille",
-    role: "Marvberry",
+    role: "Onboarding Specialist, Marvberry",
   })
-  const text = [`Hi ${first},`, ...lines, `Support — ${support}\n${site}/shop/open?to=help`, `Feedback — ${feedback}\n${site}/shop/open?to=feedback`, ...close, "Camille\nMarvberry"].join("\n\n")
+  const text = [`Hi ${first},`, ...lines, `Support — ${support}\n${site}/shop/open?to=help`, `Feedback — ${feedback}\n${site}/shop/open?to=feedback`, ...close, "Camille\nOnboarding Specialist, Marvberry"].join("\n\n")
   return sendEmail({ to, subject: "Welcome to Marvberry", html, text, fromName: "Camille at Marvberry", replyTo: "team@marvberry.com" }).catch(() => false)
 }
