@@ -308,6 +308,10 @@ export default function StudioEditor({ initial, live: wasLive, slug, name: store
                   <p className="sd-pop-h" style={isBtn ? { marginTop: 14 } : undefined}>{isBtn ? "Button words" : "These words"}</p>
                   <div className="sd-sw">{["#FFFFFF", "#F3EFE8", "#B08F56", "#8E6A58", "#8B867E", "#5D5953", "#22201D", "#141312"].map((v) => <button key={v} type="button" aria-label={v} className={cur?.toLowerCase() === v.toLowerCase() ? "on" : ""} style={{ background: v }} onClick={() => setP(pop.id!, `${pop.key}_ink`, v)} />)}<label className="sd-sw-any" title="Any colour"><input type="color" value={cur ?? "#22201D"} onChange={(e) => setP(pop.id!, `${pop.key}_ink`, e.target.value)} />+</label><Dropper on={(v) => setP(pop.id!, `${pop.key}_ink`, v)} /></div>
                   {cur && <button type="button" className="sd-opt" style={{ marginTop: 12 }} onClick={() => { setP(pop.id!, `${pop.key}_ink`, ""); setPop(null) }}>Same as the section</button>}
+                  {(() => { const ak = `${pop.key}_${phone ? "mal" : "al"}`; const av = sec(pop.id)?.f[ak] || (phone ? sec(pop.id)?.f[`${pop.key}_al`] : "") || ""; return (<>
+                    <p className="sd-pop-h" style={{ marginTop: 14 }}>Line up</p>
+                    <div className="sd-align">{([["left", "Left"], ["center", "Centre"], ["right", "Right"]] as const).map(([v, l]) => <button key={v} type="button" className={av === v ? "on" : ""} onClick={() => set(pop.id!, ak, av === v ? "" : v)}>{l}</button>)}</div>
+                  </>) })()}
                   {(() => { const fk = `${pop.key}_${phone ? "mfs" : "fs"}`; const fv = Number(sec(pop.id)?.f[fk] || (phone ? sec(pop.id)?.f[`${pop.key}_fs`] : "") || 100); return (<>
                     <p className="sd-pop-h" style={{ marginTop: 14 }}>Size</p>
                     <div className="sd-size"><span style={{ fontSize: 11 }}>A</span><input type="range" min={40} max={250} step={5} value={fv} aria-label="Size of these words" onChange={(e) => set(pop.id!, fk, e.currentTarget.value === "100" ? "" : e.currentTarget.value)} /><span style={{ fontSize: 17 }}>A</span><b>{fv}%</b></div>
@@ -468,6 +472,7 @@ const CSS = `
 .sd-vibes button.on{background:#22201D;color:#fff}
 .sd-acts{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sd-state{font-size:12.5px;color:#8B867E;margin-right:6px}
+.sd-align{display:flex;gap:6px}.sd-align button{flex:1;border:1px solid #D9D4CC;background:#fff;color:#22201D;border-radius:999px;padding:7px 0;font:inherit;font-size:12.5px;cursor:pointer}.sd-align button.on{background:#22201D;color:#fff;border-color:#22201D}
 .sd-link{display:flex;gap:8px;align-items:center}.sd-link .sd-name{flex:1}.sd-link-t{width:auto!important;margin:0 0 6px!important;padding:6px 12px!important;white-space:nowrap}
 .sd-size{display:flex;align-items:center;gap:10px}.sd-size input{flex:1;accent-color:#22201D}.sd-size b{font-weight:400;font-size:12px;min-width:38px;text-align:right}
 .sd-on{background:#22201D!important;color:#fff!important;border-color:#22201D!important}
