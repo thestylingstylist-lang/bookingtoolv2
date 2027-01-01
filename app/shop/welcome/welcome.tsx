@@ -18,11 +18,11 @@ const first = (n: string) => n.trim().split(/\s+/)[0] || ""
 const EXISTING = "I have an existing store"
 
 const QS: Q[] = [
-  { id: "name", kind: "text", key: "owner_name", q: () => "Welcome to Marvberry. What's your name?", placeholder: "Your name" },
+  { id: "name", kind: "text", key: "owner_name", q: () => "Welcome to Marvberry. What's your name?", sub: "We're setting up your back office. A few quick questions, and everything is ready for you.", placeholder: "Your name" },
   { id: "business", kind: "text", key: "business", q: (a) => `Nice to meet you${first(a.owner_name) ? `, ${first(a.owner_name)}` : ""}. What's your business called?`, placeholder: "Your business name" },
   { id: "size", kind: "one", key: "size", q: () => "How big is your business?", options: ["Just me", "2 to 5 people", "6 to 20 people", "More than 20"] },
   { id: "revenue", kind: "one", key: "revenue", q: () => "What do you expect your business to make this year?", sub: "This stays private.", options: ["Under $50K", "$50K to $250K", "$250K to $1M", "Over $1M"] },
-  { id: "selling", kind: "many", key: "selling", q: () => "What would you like to sell?", sub: "Choose as many as you like.", options: ["Shop", "Booking", "Coaching", "Community"] },
+  { id: "selling", kind: "many", key: "selling", q: () => "What are you setting up?", sub: "Choose as many as you need.", options: ["Shop", "Booking", "Coaching", "Community"] },
   { id: "status", kind: "one", key: "status", q: () => "Are you new, or do you have an existing store?", options: ["I'm new", EXISTING] },
   { id: "from", kind: "one", key: "from", q: () => "Where are you bringing your store from?", options: ["Shopify", "Acuity", "Wix", "Calendly", "Somewhere else"] },
   { id: "bring", kind: "bring", q: (a) => `Let's bring your store over${a.from && a.from !== "Somewhere else" ? ` from ${a.from}` : ""}.` },
@@ -109,7 +109,7 @@ export default function Welcome({ saved, slug, connect, connected, back }: { sav
   return (
     <div className="wf">
       <div className="wf-bar" aria-hidden><span style={{ width: `${progress}%` }} /></div>
-      <header className="wf-top"><img src="/marvberry-wordmark.png" alt="Marvberry" /></header>
+      <header className="wf-top"><img src="/marvberry-wordmark.png" alt="Marvberry" /><span className="wf-lab">Setting up your back office</span></header>
 
       <main className="wf-stage">
         <section key={q.id} className={"wf-q " + (dir === 1 ? "up" : "down")} aria-live="polite">
@@ -202,7 +202,9 @@ html,body{margin:0;background:#fff}
 .wf-bar{position:fixed;top:0;left:0;right:0;height:3px;background:#E8E3DB;z-index:5}
 .wf-bar span{display:block;height:100%;background:#1A1A1A;transition:width .5s cubic-bezier(.2,.8,.2,1)}
 .wf-top{padding:26px clamp(20px,5vw,80px)}
+.wf-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .wf-top img{height:26px;width:auto;display:block}
+.wf-lab{font-size:12px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:#6B655C}
 .wf-stage{flex:1;display:flex;align-items:center;padding:0 clamp(20px,8vw,160px) clamp(80px,12vh,140px);overflow:hidden}
 .wf-q{width:100%;max-width:820px}
 .wf-q.up{animation:wfUp .6s cubic-bezier(.2,.8,.2,1) both}
