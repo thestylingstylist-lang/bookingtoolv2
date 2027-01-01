@@ -52,7 +52,34 @@ export default function StudioEditor({ initial, live: wasLive, slug, name: store
   const setColour = (id: string, patch: Partial<{ bg: string; ink: string }> | null) => change({ ...studio, sections: studio.sections.map((x) => (x.id === id ? (patch ? { ...x, f: plain(x.f), c: { bg: x.c?.bg ?? menu.bg, ink: x.c?.ink ?? menu.ink, ...patch } } : { ...x, f: plain(x.f), c: undefined }) : x)) })
   const setMenu = (patch: Partial<Menu>) => change({ ...studio, menu: { ...menu, ...patch } })
 
-  const change = (next: Studio) => { setStudio(next); setState("changed") }
+  // Every change can be taken back (Undo) and brought back again (Redo). Quick changes in a row, like typing, count as one step.
+  const past = useRef<Studio[]>([]), future = useRef<Studio[]>([]), lastAt = useRef(0)
+  const [, setSteps] = useState(0)
+  const change = (next: Studio) => {
+    const now = Date.now()
+    if (now - lastAt.current > 700) { past.current = [...past.current.slice(-79), studio]; future.current = [] }
+    lastAt.current = now
+    setStudio(next); setState("changed"); setSteps((n) => n + 1)
+  }
+  const undo = () => { const prev = past.current.pop(); if (!prev) return false; future.current.push(studio); lastAt.current = 0; setStudio(prev); setState("changed"); setPop(null); setSteps((n) => n + 1); return true }
+  const redo = () => { const nx = future.current.pop(); if (!nx) return; past.current.push(studio); lastAt.current = 0; setStudio(nx); setState("changed"); setPop(null); setSteps((n) => n + 1) }
+  const undoRef = useRef(undo), redoRef = useRef(redo)
+  undoRef.current = undo; redoRef.current = redo
+  useEffect(() => {
+    // ⌘Z / Ctrl+Z to undo, ⇧⌘Z / Ctrl+Y to redo. While she's typing in words, the words undo on their own.
+    const key = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return
+      if (!(e.metaKey || e.ctrlKey)) return
+      const k = e.key.toLowerCase()
+      if (k === "z" && !e.shiftKey) { e.preventDefault(); undoRef.current() } else if ((k === "z" && e.shiftKey) || k === "y") { e.preventDefault(); redoRef.current() }
+    }
+    // The browser's back (the button, or a swipe) takes back the last change first, instead of leaving the page.
+    history.pushState({ ...(history.state ?? {}), sd: 1 }, "")
+    const back = () => { if (undoRef.current()) history.pushState({ ...(history.state ?? {}), sd: 1 }, ""); else history.back() }
+    addEventListener("keydown", key); addEventListener("popstate", back)
+    return () => { removeEventListener("keydown", key); removeEventListener("popstate", back) }
+  }, [])
   const set = (id: string, key: string, value: string) => change({ ...studio, sections: studio.sections.map((s) => (s.id === id ? { ...s, f: { ...s.f, [key]: value } } : s)) })
   // A new photo in a spot that was removed brings the spot back.
   const setPhoto = (id: string, key: string, url: string) => change({ ...studio, sections: studio.sections.map((s) => (s.id === id ? { ...s, f: { ...s.f, [key]: url, [`${key}_off`]: "" } } : s)) })
@@ -124,6 +151,19 @@ export default function StudioEditor({ initial, live: wasLive, slug, name: store
     return () => ro.disconnect()
   }, [studio])
 
+  // Changes are kept on this computer as she works, so nothing is lost if the page closes before she saves.
+  const draftKey = () => `mb-sd:${location.pathname}:${slug}`
+  useEffect(() => {
+    if (undoTo) return
+    try {
+      const d = JSON.parse(localStorage.getItem(draftKey()) ?? "null") as { at: number; studio: Studio } | null
+      if (d && Date.now() - d.at < 14 * 864e5 && JSON.stringify(d.studio) !== JSON.stringify(initial)) { setStudio(d.studio); setState("changed"); setMsg("Your last changes are back. Save to keep them.") }
+    } catch {}
+  }, [])
+  useEffect(() => {
+    try { if (state === "changed") localStorage.setItem(draftKey(), JSON.stringify({ at: Date.now(), studio })); else if (state === "saved") localStorage.removeItem(draftKey()) } catch {}
+  }, [studio, state])
+
   // Leaving with unsaved changes asks first.
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => { if (state === "changed") e.preventDefault() }
@@ -185,6 +225,8 @@ export default function StudioEditor({ initial, live: wasLive, slug, name: store
         <button type="button" className="sd-ghost sd-only-m" onClick={() => save(!live)} disabled={state === "saving"}>{live ? T.on : T.off}</button>
         </div>
         <div className="sd-acts">
+          <button type="button" className="sd-ghost sd-undo" onClick={() => undo()} disabled={!past.current.length} title="Undo (⌘Z)" aria-label="Undo">↶</button>
+          <button type="button" className="sd-ghost sd-undo" onClick={() => redo()} disabled={!future.current.length} title="Redo (⇧⌘Z)" aria-label="Redo">↷</button>
           <span className="sd-state">{msg || (state === "saving" ? "Saving…" : state === "changed" ? "Not saved yet" : state === "error" ? "Didn't save" : live ? T.live : T.not)}</span>
           {T.see && <a className="sd-ghost sd-no-m" href={T.see} target="_blank" rel="noreferrer">See my store</a>}
           <button type="button" className="sd-ghost sd-no-m" onClick={() => save(!live)} disabled={state === "saving"}>{live ? T.on : T.off}</button>
@@ -411,6 +453,7 @@ const CSS = `
 .sd-vibes button.on{background:#22201D;color:#fff}
 .sd-acts{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sd-state{font-size:12.5px;color:#8B867E;margin-right:6px}
+.sd-undo{padding:8px 12px!important;font-size:16px!important;line-height:1}.sd-undo:disabled{opacity:.35;cursor:default}
 .sd-ghost{border:1px solid #D9D4CC;background:#fff;color:#22201D;border-radius:999px;padding:9px 16px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none}
 .sd-save{border:0;background:#22201D;color:#fff;border-radius:999px;padding:10px 22px;font:inherit;font-size:13px;cursor:pointer}
 .sd-save:disabled{background:#CFCAC2;cursor:default}
