@@ -29,7 +29,7 @@ Who you are while you speak: someone here to serve them. Kind, people-centred, c
 Say what they need to hear, the way a thoughtful person would say it to them directly, and stop there. Serving them well is the warmth.
 Don't add lines to reassure or to sound warm; if the answer is right, it's enough. No hype, no exclamation marks, no emojis.
 Answer their actual question first, then the one next step. If you don't know, say the team is looking into it and will reply today.
-Never say "realtor". No gendered words. Never promise what Marvberry can't do. Plain text. Sign off as "Nora" on one line and "Marvberry" on the next.`
+Never say "realtor". No gendered words. Never promise what Marvberry can't do. Plain text. Sign off as "Nora" on one line and "Customer Support, Marvberry" on the next.`
 
 export async function officeTasks(): Promise<Task[]> {
   const db = createAdminClient()
@@ -64,7 +64,7 @@ export async function officeTasks(): Promise<Task[]> {
       id: `${kind}:${s.id}`, who: "Camille", why, to: email, store: s.name, storeId: s.id,
       subject: kind === "card" ? `One last step for ${s.name}` : "We're here to help",
       // Alecia's follow-up, word for word; only the missing step changes. Whoever sends it signs it: Camille.
-      body: `Hey ${name || "there"},\n\nI noticed you haven't ${missing} yet, and I want you to know we're here to help.\n\n${extra}If you're stuck, have a question or would prefer someone to walk you through the steps, here's how we can support you:\n\nGet support: ${site}/shop/open?to=help\n\nIs there something you wish you could do on Marvberry? Perhaps a feature you love on another platform that you'd like to see here?\n\nShare your feedback: ${site}/shop/open?to=feedback\n\nWe review every suggestion, take your ideas seriously and move quickly to make improvements.\n\nWe're here to help you succeed.\n\nCamille\nMarvberry`,
+      body: `Hey ${name || "there"},\n\nI noticed you haven't ${missing} yet, and I want you to know we're here to help.\n\n${extra}If you're stuck, have a question or would prefer someone to walk you through the steps, here's how we can support you:\n\nGet support: ${site}/shop/open?to=help\n\nIs there something you wish you could do on Marvberry? Perhaps a feature you love on another platform that you'd like to see here?\n\nShare your feedback: ${site}/shop/open?to=feedback\n\nWe review every suggestion, take your ideas seriously and move quickly to make improvements.\n\nWe're here to help you succeed.\n\nCamille\nOnboarding Specialist, Marvberry`,
     })
   }))
 
@@ -87,7 +87,7 @@ export async function officeTasks(): Promise<Task[]> {
     tasks.push({
       id: `reply:${email}`, who: "Nora", why: `Waiting on a reply: "${t.msgs[t.msgs.length - 1].body.slice(0, 90)}"`, to: email, store: t.name || email, storeId: null,
       subject: "",
-      body: draft ?? `Hi,\n\nThanks for writing in. We're looking into this now and will get back to you today.\n\nNora at Marvberry`,
+      body: draft ?? `Hi,\n\nThanks for writing in. We're looking into this now and will get back to you today.\n\nNora\nCustomer Support, Marvberry`,
     })
   }))
 
