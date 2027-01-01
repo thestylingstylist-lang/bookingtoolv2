@@ -302,7 +302,7 @@ const CSS = `
 .h6-tier.best{border:1.5px solid var(--ink)}
 .h6-tier{display:flex;flex-direction:column}.h6-tier ul{flex:1}
 .h6-tier-btn{margin-top:28px;width:100%}
-.h6-best{position:absolute;top:-13px;left:clamp(28px,3vw,40px);margin:0;background:var(--ink);color:#fff;font-size:11.5px;letter-spacing:.08em;padding:5px 12px;border-radius:999px}
+.h6-best{position:absolute;top:-13px;left:clamp(28px,3vw,40px);margin:0;background:var(--green);color:var(--ink);font-weight:500;font-size:11.5px;letter-spacing:.08em;padding:5px 12px;border-radius:999px}
 .h6-tier h3{font-size:30px;line-height:1.1;margin-top:10px}
 .h6-amt{margin:20px 0 0;font-family:Jost,system-ui,sans-serif;font-weight:300;font-size:46px;line-height:1;letter-spacing:-.03em;font-variant-numeric:lining-nums tabular-nums}
 .h6-amt span{font-size:15px;letter-spacing:0;color:var(--soft)}
