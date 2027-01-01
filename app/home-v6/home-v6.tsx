@@ -10,8 +10,9 @@ import Globe6 from "./globe6"
 import Plans, { type Plan } from "./plans"
 import ProductTabs, { type Tab } from "./product-tabs"
 import PayShip from "./pay-ship"
+import PlanCheckout from "./plan-checkout"
 
-const START = "/shop"
+const START = "#pricing"
 
 const TABS: Tab[] = [
   { k: "Shop", h: "Give your customers something to take home.", line: "The products you recommend and the guides you\u2019ve made, in a shop that feels like part of your business.", img: "shop-grid", alt: "The Maison Ivy Studio shop, with its products" },
@@ -152,6 +153,7 @@ export default function HomeV6() {
         </section>
       </main>
 
+      <PlanCheckout stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} />
       <footer className="h6-foot bg-charcoal">
         <img src="/marvberry-wordmark.png" alt="Marvberry" />
         <nav aria-label="Footer"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/shop/login">Sign in</a></nav>
@@ -180,7 +182,7 @@ const CSS = `
 .h6 em,.h6-word{font-style:italic;color:var(--ink)}
 .h6-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .h6-kick{margin:0 0 14px;font-size:12px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--soft)}
-.h6-btn{display:inline-flex;align-items:center;justify-content:center;background:var(--green);color:var(--ink)!important;border-radius:999px;padding:12px 24px;font-size:14.5px;font-weight:400;letter-spacing:.01em;transition:transform .2s,filter .2s}
+.h6-btn{font:inherit;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;background:var(--green);color:var(--ink)!important;border-radius:999px;padding:12px 24px;font-size:14.5px;font-weight:400;letter-spacing:.01em;transition:transform .2s,filter .2s}
 .h6-btn:hover{filter:brightness(.95);transform:translateY(-1px)}
 .h6-btn-ink{background:var(--ink);color:#fff!important}
 .h6-btn-lg{padding:20px 46px;font-size:15px;font-weight:500;letter-spacing:.16em;text-transform:uppercase}.h6-btn-sm{padding:10px 20px;font-size:14px}

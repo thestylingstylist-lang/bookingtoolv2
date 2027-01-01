@@ -5,7 +5,7 @@ import { useState } from "react"
 
 export type Plan = { n: string; goal: string; m: string; y: string; save: string; best?: boolean; items: string[] }
 
-export default function Plans({ plans, start }: { plans: Plan[]; start: string }) {
+export default function Plans({ plans }: { plans: Plan[]; start?: string }) {
   const [yearly, setYearly] = useState(false)
   const per = yearly ? " a year" : " a month"
   return (
@@ -20,7 +20,7 @@ export default function Plans({ plans, start }: { plans: Plan[]; start: string }
           <p className="h6-amt">{yearly ? "$109" : "$9.99"}<span>{per}</span></p>
           <p className="h6-jump-note">Limited spots.</p>
         </div>
-        <a href={start} className="h6-btn h6-btn-lg">Hold my spot</a>
+        <button type="button" data-plan="jumpstart" data-yearly={yearly ? "1" : "0"} className="h6-btn h6-btn-lg">Claim my spot</button>
       </div>
       <div className="h6-tiers">
         {plans.map((t) => (
@@ -30,7 +30,7 @@ export default function Plans({ plans, start }: { plans: Plan[]; start: string }
             <p className="h6-amt">{yearly ? t.y : t.m}<span>{per}</span></p>
             <p className="h6-yr" aria-live="polite">{yearly ? t.save : "\u00a0"}</p>
             <ul>{t.items.map((i) => <li key={i}>{i}</li>)}</ul>
-            <a href={start} className={"h6-btn h6-tier-btn" + (t.best ? "" : " h6-btn-ink")}>Choose {t.n}</a>
+            <button type="button" data-plan={t.n.toLowerCase()} data-yearly={yearly ? "1" : "0"} className={"h6-btn h6-tier-btn" + (t.best ? "" : " h6-btn-ink")}>Choose {t.n}</button>
           </div>
         ))}
       </div>
