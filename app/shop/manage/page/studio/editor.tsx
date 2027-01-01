@@ -47,7 +47,9 @@ export default function StudioEditor({ initial, live: wasLive, slug, name: store
   }
   const menu = menuOf(studio)
   const sec = (id?: string) => studio.sections.find((x) => x.id === id)
-  const setColour = (id: string, patch: Partial<{ bg: string; ink: string }> | null) => change({ ...studio, sections: studio.sections.map((x) => (x.id === id ? (patch ? { ...x, c: { bg: x.c?.bg ?? menu.bg, ink: x.c?.ink ?? menu.ink, ...patch } } : { ...x, c: undefined }) : x)) })
+  // A new section colour brings every word in it along, so no line is left behind in an old colour it can't be read in.
+  const plain = (f: Record<string, string>) => Object.fromEntries(Object.entries(f).filter(([k]) => !/_m?ink$/.test(k)))
+  const setColour = (id: string, patch: Partial<{ bg: string; ink: string }> | null) => change({ ...studio, sections: studio.sections.map((x) => (x.id === id ? (patch ? { ...x, f: plain(x.f), c: { bg: x.c?.bg ?? menu.bg, ink: x.c?.ink ?? menu.ink, ...patch } } : { ...x, f: plain(x.f), c: undefined }) : x)) })
   const setMenu = (patch: Partial<Menu>) => change({ ...studio, menu: { ...menu, ...patch } })
 
   const change = (next: Studio) => { setStudio(next); setState("changed") }
