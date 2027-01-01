@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { newSection, cleanStudio, type Studio, type SectionType } from "@/lib/studio"
 
 export type Template = { id: string; name: string; kind: string; studio: Studio; from?: string | null; published?: boolean; replaces?: string | null }
-export const KINDS: [string, string][] = [["beauty", "Beauty and wellness"], ["coach", "Coaching and services"], ["shop", "Shop"], ["ministry", "Ministry and community"]]
+export const KINDS: [string, string][] = [["beauty", "Beauty and wellness"], ["hair", "Hair care"], ["coach", "Coaching and services"], ["shop", "Shop"], ["ministry", "Ministry and community"]]
 
 const build = (vibe: Studio["vibe"], types: SectionType[], f: Partial<Record<SectionType, Record<string, string>>>, extra: Partial<Studio> = {}): Studio => ({
   vibe, ...extra, sections: types.map((t) => { const s = newSection(t, "{name}"); return { ...s, f: { ...s.f, ...(f[t] ?? {}) } } }),
@@ -99,3 +99,20 @@ export function forStore(t: Studio, name: string): Studio {
   if (s.menu) delete s.menu.title
   return s
 }
+
+// Sample services the team sees while making a template, matched to what the template is for.
+// Every one shows a non-refundable deposit, so owners can see how theirs will look.
+const HAIR = [
+  { id: "h1", name: "Silk Press", category: "Hair", time: "2 hr", price: "$95", deposit: "$25", desc: "Silky, flowing hair with a focus on moisture and heat protection." },
+  { id: "h2", name: "Wash & Style", category: "Hair", time: "1 hr 30 min", price: "$75", deposit: "$20", desc: "A nourishing cleanse, conditioning treatment and your choice of finish." },
+  { id: "h3", name: "Restorative Treatments", category: "Hair", time: "1 hr", price: "$85", deposit: "$20", desc: "Targeted care for dry, damaged or weakened hair." },
+  { id: "h4", name: "Haircuts & Trims", category: "Hair", time: "45 min", price: "$45", deposit: "$15", desc: "Maintain healthy ends without sacrificing unnecessary length." },
+  { id: "h5", name: "Protective Styling", category: "Hair", time: "3 hr", price: "$180", deposit: "$40", desc: "Beautiful, versatile styles designed to minimize daily manipulation." },
+]
+const BEAUTY = [
+  { id: "s1", name: "Signature facial", category: "Skin", time: "1 hr", price: "$120", deposit: "$30", desc: "Cleanse, exfoliate, mask and massage." },
+  { id: "s2", name: "Classic lash set", category: "Lashes", time: "1 hr 30 min", price: "$140", deposit: "$40", desc: "One lash to each of yours, soft and natural." },
+  { id: "s3", name: "Brow lamination", category: "Brows", time: "45 min", price: "$75", deposit: "$20", desc: "Full, brushed-up brows that last six weeks." },
+  { id: "s4", name: "Lash fill", category: "Lashes", time: "1 hr", price: "$70", deposit: "$20", desc: "Every two to three weeks." },
+]
+export const sampleServices = (kind?: string) => (kind === "hair" ? HAIR : BEAUTY)

@@ -5,13 +5,12 @@ import "@fontsource/cormorant-garamond/400.css"
 import "@fontsource/jost/400.css"
 import { createClient } from "@/lib/supabase/server"
 import { isAdminEmail } from "@/lib/admin"
-import { BUILT_IN, savedTemplates, forStore, KINDS, type Template } from "@/lib/templates"
+import { BUILT_IN, savedTemplates, forStore, KINDS, sampleServices, type Template } from "@/lib/templates"
 import StudioView from "@/app/studio/page-view"
 import { newTemplate, setTemplate } from "./actions"
 
 export const dynamic = "force-dynamic"
 const NAME = "Maison Ivy Studio"
-const SVCS = [{ id: "s1", name: "Signature facial", category: "Skin", time: "1 hr", price: "$120" }, { id: "s2", name: "Classic lash set", category: "Lashes", time: "1 hr 30 min", price: "$140" }, { id: "s3", name: "Brow lamination", category: "Brows", time: "45 min", price: "$75" }]
 const btn = "rounded-full border border-[#D9D4CC] bg-white px-4 py-2 text-[12.5px] text-[#16151A] no-underline"
 const dark = "rounded-full bg-[#16151A] px-4 py-2 text-[12.5px] text-white no-underline"
 
@@ -21,7 +20,7 @@ function Card({ t, built, by }: { t: Template; built?: boolean; by?: Template })
     <div className="overflow-hidden rounded-[20px] border border-[#DDD8D1] bg-white">
       <div className="relative h-[220px] overflow-hidden border-b border-[#ECE8E2] bg-[#F3EFE8]" aria-hidden>
         <div style={{ width: 1280, transform: "scale(.28)", transformOrigin: "top left", pointerEvents: "none" }}>
-          <StudioView studio={{ ...forStore(t.studio, NAME), motion: "none" }} slug="maison-ivy" name={NAME} logo={null} products={[]} services={SVCS} parts={["booking", "shop", "members"]} />
+          <StudioView studio={{ ...forStore(t.studio, NAME), motion: "none" }} slug="maison-ivy" name={NAME} logo={null} products={[]} services={sampleServices(t.kind)} parts={["booking", "shop", "members"]} />
         </div>
         <span className={"absolute left-3 top-3 rounded-full px-3 py-1 text-[11.5px] " + (built ? "bg-white text-[#16151A]" : t.published ? "bg-[#DDF5B5] text-[#16151A]" : "bg-[#F8D2BE] text-[#16151A]")}>{built ? (by ? (by.published ? "Owners see your upgrade" : "Upgrade in progress") : "Built in") : t.published ? "In the gallery" : "Hidden"}</span>
       </div>
