@@ -331,11 +331,12 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
 
       {/* Marvberry Shop */}
       <p className="mt-6 text-xs font-semibold uppercase tracking-wider text-[#16151a]/45">Marvberry Shop</p>
-      <div className="mt-2 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="mt-2 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
         <Stat label="Stores" value={stores.length} href="/admin/stores" />
         <Stat label="Paying stores" value={shop.paying} href="/admin/stores" />
         <Stat label="Store revenue / month" value={money(shopMrr)} />
         <Stat label="Payment failed" value={shop.pastDue} href="/admin/stores" accent={shop.pastDue > 0} />
+        <Stat label="Cancelled, still on" value={shop.cancelling} accent={shop.cancelling > 0} />
         <Stat label="Not paying yet" value={Math.max(0, stores.length - shop.paying - shop.pastDue)} href="/admin/office" />
         <Stat label={`New stores in Q${q}`} value={storesNew} />
       </div>
@@ -350,7 +351,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
         <Stat label="Paying" value={agentsPaying} href="/admin/agents" />
         <Stat label="On trial" value={count("trial")} href="/admin/agents" />
         <Stat label="Trial ended" value={count("expired")} href="/admin/agents" />
-        <Stat label="Canceled" value={count("canceled")} href="/admin/agents" />
+        <Stat label="Canceled" value={count("canceled") + shop.agentsCancelling} href="/admin/agents" />
         <Stat label={`New in Q${q}`} value={newThisQuarter} />
       </div>
 
