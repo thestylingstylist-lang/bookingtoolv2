@@ -17,7 +17,7 @@ export default async function Office() {
     <main className="relative mx-auto max-w-4xl px-6 pb-20 pt-10">
       <p className="text-sm font-semibold tracking-wide text-[#16151a]/50">Marvberry Office</p>
       <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#16151a]">Ready for your <em className="font-serif italic">OK</em></h1>
-      <p className="mt-2 max-w-2xl text-[15px] text-[#16151a]/60">Camille follows up with new owners. Nora answers the Need help? chat. Nothing goes out until you approve it. Change any word first if it doesn&rsquo;t sound like Marvberry.</p>
+      <p className="mt-2 max-w-2xl text-[15px] text-[#16151a]/60">Camille follows up with new owners, and nothing of hers goes out until you approve it. Nora answers the Need help? chat herself; anything she passes to you waits here. Change any word first if it doesn&rsquo;t sound like Marvberry.</p>
       {([["Camille", "New owners", camille], ["Nora", "Support", nora]] as const).map(([who, role, list]) => (
         <section key={who} className="mt-10">
           <h2 className="text-xl font-semibold text-[#16151a]">{who} <span className="text-[15px] font-normal text-[#16151a]/50">· {role}</span></h2>

@@ -3,6 +3,7 @@
 import { sendEmail } from "@/lib/email"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { ownerStore } from "./owner"
+import { noraAnswer } from "@/lib/nora"
 
 // A store owner's conversation with the Marvberry team. It sits in the same Support inbox as the
 // agents' (Team › Messages), one thread per owner email, and the team's replies show up right here.
@@ -29,14 +30,21 @@ export async function sendHelp(body: string, where: string): Promise<{ ok: true;
   const db = createAdminClient()
   const { error } = await db.from("support_messages").insert({ agent_id: null, agent_email: email, agent_name: store.name, body: msg, from_team: false, read_by_team: false, read_by_agent: true })
   if (error) { console.error("[shop help]", error); return { ok: false, error: "That didn't send. Try again in a moment." } }
-  const esc = (t: string) => t.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!)
-  await sendEmail({
-    to: "team@marvberry.com",
-    replyTo: email,
-    subject: `Message from ${store.name}`,
-    html: `<p><strong>${esc(store.name)}</strong> wrote in.</p><p style="white-space:pre-wrap">${esc(msg)}</p><p style="color:#8B867E;font-size:13px">Reply in Team › Messages so it shows in their back office.<br/>From: ${esc(email)} · Page: ${esc(where.slice(0, 200))}</p>`,
-    text: `${store.name} wrote in.\n\n${msg}\n\nReply in Team › Messages so it shows in their back office.\nFrom: ${email} · Page: ${where.slice(0, 200)}`,
-  }).catch(() => false)
+  // Nora answers right away. When she can't, she says she'll check, and the team gets it.
+  const { data: past } = await thread(email)
+  const nora = await noraAnswer(store.name, (past ?? []).map((m) => ({ body: String(m.body), team: !!m.from_team })))
+  if (nora) await db.from("support_messages").insert({ agent_id: null, agent_email: email, agent_name: store.name, body: nora.reply, from_team: true, read_by_team: true, read_by_agent: true })
+  if (!nora || nora.passed) {
+    const esc = (t: string) => t.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!)
+    const head = nora ? "Nora passed this to you." : "wrote in."
+    await sendEmail({
+      to: "team@marvberry.com",
+      replyTo: email,
+      subject: `${nora ? "Nora passed on" : "Message from"} ${store.name}`,
+      html: `<p><strong>${esc(store.name)}</strong> ${nora ? "asked something Nora passed to you." : "wrote in."}</p><p style="white-space:pre-wrap">${esc(msg)}</p><p style="color:#8B867E;font-size:13px">Reply in Team › Office or Team › Messages so it shows in their back office.<br/>From: ${esc(email)} · Page: ${esc(where.slice(0, 200))}</p>`,
+      text: `${store.name}: ${head}\n\n${msg}\n\nReply in Team › Office or Team › Messages so it shows in their back office.\nFrom: ${email} · Page: ${where.slice(0, 200)}`,
+    }).catch(() => false)
+  }
   const { data } = await thread(email)
   return { ok: true, msgs: (data ?? []) as HelpMsg[] }
 }
