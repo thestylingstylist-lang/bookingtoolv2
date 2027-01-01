@@ -50,7 +50,7 @@ export function cleanFoot(f: Partial<Foot> | undefined): Foot | undefined {
   return { line: t(f.line, 300), ig: t(f.ig, 60)?.replace(/^@/, ""), email: t(f.email, 120), phone: t(f.phone, 40), bg: c(f.bg), ink: c(f.ink) }
 }
 export const MENU_DEFAULT: Record<Vibe, Menu> = {
-  editorial: { bg: "#F6F3EE", ink: "#22201D", frost: false, over: false },
+  editorial: { bg: "#FFFFFF", ink: "#22201D", frost: false, over: false },
   cinematic: { bg: "#141312", ink: "#F3EFE8", frost: true, over: true },
   minimalist: { bg: "#FFFFFF", ink: "#1A1A1A", frost: false, over: false },
 }
@@ -132,5 +132,5 @@ export function cleanStudio(raw: unknown, name: string): Studio {
 const hex = (v: unknown, d: string) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d)
 function cleanMenu(m: Partial<Menu>): Menu {
   const w = (v: unknown) => (typeof v === "string" && v.trim() ? v.replace(/\s+/g, " ").trim().slice(0, 24) : undefined)
-  return { bg: hex(m.bg, "#F6F3EE"), ink: hex(m.ink, "#22201D"), frost: !!m.frost, over: !!m.over, ...(w(m.book) ? { book: w(m.book) } : {}), ...(w(m.shop) ? { shop: w(m.shop) } : {}), ...(w(m.members) ? { members: w(m.members) } : {}), ...(typeof m.hide === "string" && m.hide ? { hide: m.hide.split(",").filter((x) => ["booking", "shop", "community"].includes(x)).join(",") } : {}), ...(typeof m.title === "string" && m.title.trim() ? { title: m.title.replace(/\s+/g, " ").trim().slice(0, 60) } : {}) }
+  return { bg: hex(m.bg, "#FFFFFF"), ink: hex(m.ink, "#22201D"), frost: !!m.frost, over: !!m.over, ...(w(m.book) ? { book: w(m.book) } : {}), ...(w(m.shop) ? { shop: w(m.shop) } : {}), ...(w(m.members) ? { members: w(m.members) } : {}), ...(typeof m.hide === "string" && m.hide ? { hide: m.hide.split(",").filter((x) => ["booking", "shop", "community"].includes(x)).join(",") } : {}), ...(typeof m.title === "string" && m.title.trim() ? { title: m.title.replace(/\s+/g, " ").trim().slice(0, 60) } : {}) }
 }
