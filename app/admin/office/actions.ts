@@ -32,12 +32,12 @@ export async function approveTask(id: string, to: string, subject: string, body:
     revalidatePath("/admin/office")
     return r
   }
-  if (kind !== "card" && kind !== "setup") return { ok: false, message: "Unknown draft." }
+  if (kind !== "card" && kind !== "setup" && kind !== "stripe") return { ok: false, message: "Unknown draft." }
   const esc = (t: string) => t.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!)
   const html = text.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>").replace(/(https?:\/\/\S+)/g, '<a href="$1">$1</a>')}</p>`).join("")
   const ok = await sendEmail({ to, subject: subject.trim() || "A note from Marvberry", html, text, fromName: "Marvberry", replyTo: "team@marvberry.com" })
   if (!ok) return { ok: false, message: "That didn't send. Try again in a moment." }
-  await mark(target, kind === "card" ? "office_card" : "office_setup")
+  await mark(target, `office_${kind}`)
   revalidatePath("/admin/office")
   return { ok: true, message: `Sent to ${to}.` }
 }
@@ -45,6 +45,6 @@ export async function approveTask(id: string, to: string, subject: string, body:
 export async function skipTask(id: string): Promise<void> {
   if (!(await team())) return
   const [kind, target] = id.split(":")
-  if (kind === "card" || kind === "setup") await mark(target, kind === "card" ? "office_card" : "office_setup")
+  if (kind === "card" || kind === "setup" || kind === "stripe") await mark(target, `office_${kind}`)
   revalidatePath("/admin/office")
 }
