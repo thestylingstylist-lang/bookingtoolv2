@@ -18,15 +18,15 @@ const SHOW_TOUR = false
 
 const TABS: Tab[] = [
   { k: "Shop", h: "Give your customers something to take home.", line: "The products you recommend and the guides you\u2019ve made, in a shop that feels like part of your business.", img: "shop-grid", alt: "The Maison Ivy Studio shop, with its products" },
-  { k: "Booking", h: "Turn your time into revenue.", line: "Let clients explore your services, book appointments and pay deposits directly from your website. Know who\u2019s coming in and who\u2019s due back.", img: "book", alt: "Booking a service at Maison Ivy Studio" },
-  { k: "Coaching", h: "Build a business around what you know.", line: "Turn your expertise into paid programs, private sessions and group coaching. Manage your clients and get paid before your sessions begin.", img: "tpl-c-coach", alt: "A coaching page made with Marvberry" },
-  { k: "Community", h: "Give your customers a reason to stay.", line: "Create a members-only space where people can connect, access exclusive content and become part of your brand through paid memberships.", img: "tpl-m-gather", alt: "A community page made with Marvberry" },
+  { k: "Booking", h: "Make your next appointment easier to book.", line: "Clients choose a time and pay their deposit, without messaging you first.", img: "book", alt: "Booking a service at Maison Ivy Studio" },
+  { k: "Coaching", h: "Turn years of experience into something you can sell.", line: "Paid programs and private sessions for people who want to learn from you.", img: "tpl-c-coach", alt: "A coaching page made with Marvberry" },
+  { k: "Community", h: "Build a business your customers keep coming back to.", line: "A paid membership with your content and your people, paid every month.", img: "tpl-m-gather", alt: "A community page made with Marvberry" },
 ]
 
 const KNOW = [
-  ["Bring your customers back.", "See who\u2019s due for another appointment, who left something in their cart and which members haven\u2019t visited in a while. Know who to reach out to and why."],
-  ["Get to know your best customers.", "Understand what your customers buy, how often they return and how much they spend. Recognize your most loyal clients and the people introducing others to your business."],
-  ["Know what to sell more of.", "Discover your best-performing products and services, see what\u2019s growing in demand and make more informed decisions about what to stock, promote or introduce next."],
+  ["Know who\u2019s ready to come back.", "Who\u2019s due for an appointment, who left without paying, which members have gone quiet."],
+  ["Give your best customers a reason to stay.", "Who spends the most, who keeps returning and who keeps sending friends."],
+  ["Make more of what\u2019s already working.", "What\u2019s selling, what\u2019s in demand and what\u2019s running low."],
 ]
 
 const PLANS: Plan[] = [
@@ -62,7 +62,7 @@ export default function HomeV6() {
         {/* 01 Hero */}
         <section className="h6-hero" id="start">
           <h1>Give your customers more ways to <HeroWords /></h1>
-          <p className="h6-hero-sub">From booking your services to shopping your products and joining your programs, create more ways for customers to experience your brand and more ways for your business to earn.</p>
+          <p className="h6-hero-sub">You&rsquo;ve already built a business people love. Now give them more ways to experience it.</p>
           <a href={START} className="h6-btn h6-btn-lg">Start selling</a>
         </section>
 
@@ -81,8 +81,8 @@ export default function HomeV6() {
         {/* 03 Product demonstration — hidden until the tour video is recorded. */}
         {SHOW_TOUR && <section className="h6-sec h6-tour bg-charcoal" id="tour">
           <div className="h6-head">
-            <h2>See how your next sale <em>comes together.</em></h2>
-            <p className="h6-lead">From adding your first product to receiving your first payment, see how everything works together in one place.</p>
+            <h2>From your next idea <em>to your next sale.</em></h2>
+            <p className="h6-lead">See how fast something new goes live and starts taking payments.</p>
           </div>
           <div className="h6-tour-frame">
             <Shot src="products" alt="Products in the Maison Ivy Studio back office, where the tour starts" />
@@ -96,6 +96,7 @@ export default function HomeV6() {
         <section className="h6-sec bg-ivory" id="insights">
           <div className="h6-head wide">
             <h2>Knowing how much you&rsquo;ve made is one thing. <em>Knowing where your next sale could come from is another.</em></h2>
+            <p className="h6-lead">Most platforms stop at the total. Marvberry shows you who&rsquo;s ready to buy again.</p>
           </div>
           <div className="h6-know-pics">
             <Shot src="insights" alt="Insights in the Maison Ivy Studio back office" className="big" />
@@ -108,12 +109,11 @@ export default function HomeV6() {
 
         {/* 05 Business growth */}
         <section className="h6-sec h6-grow bg-white">
-          <h2>You&rsquo;re good at what you do. <em>Let&rsquo;s grow the business behind it.</em></h2>
+          <h2>Be as good at running your business <em>as you are at what you do.</em></h2>
           <div className="h6-grow-cols">
-            <p>You started your business because you had something valuable to offer. But growing it requires more than being great at what you do.</p>
-            <p>Marvberry brings your sales, customers and business performance together, helping you understand what&rsquo;s working, where you&rsquo;re missing opportunities and what you can do next.</p>
+            <p>Spend less time figuring out your business and more time moving it forward.</p>
+            <p>Marvberry brings your sales, customers and business performance together, so you know what&rsquo;s working and where you&rsquo;re missing opportunities.</p>
           </div>
-          <p className="h6-grow-end"><em>Spend less time figuring out your business and more time moving it forward.</em></p>
         </section>
 
         {/* 06 Payments and shipping */}
@@ -139,7 +139,7 @@ export default function HomeV6() {
 
         {/* 09 Questions */}
         <section className="h6-sec h6-faq" id="questions">
-          <h2>A few things you <em>might want to know.</em></h2>
+          <h2>Before <em>you start.</em></h2>
           <div className="h6-qs">
             {FAQ.map(([q, a]) => (
               <details key={q}><summary>{q}</summary><p>{a}</p></details>
@@ -149,7 +149,7 @@ export default function HomeV6() {
 
         {/* 10 Closing */}
         <section className="h6-close bg-charcoal">
-          <h2>Ready for your <em>next way to earn?</em></h2>
+          <h2>You&rsquo;re good at what you do. <em>Let&rsquo;s grow the business behind it.</em></h2>
           <p>There&rsquo;s more revenue in the business you&rsquo;ve already built.</p>
           <a href={START} className="h6-btn h6-btn-lg">Start selling</a>
         </section>
