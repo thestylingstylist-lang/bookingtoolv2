@@ -30,7 +30,7 @@ export default function Plans({ plans }: { plans: Plan[]; start?: string }) {
             <p className="h6-amt">{yearly ? t.y : t.m}<span>{per}</span></p>
             <p className="h6-yr" aria-live="polite">{yearly ? t.save : "\u00a0"}</p>
             <ul>{t.items.map((i) => <li key={i}>{i}</li>)}</ul>
-            <button type="button" data-plan={t.n.toLowerCase()} data-yearly={yearly ? "1" : "0"} className={"h6-btn h6-tier-btn" + (t.best ? "" : " h6-btn-ink")}>Choose {t.n}</button>
+            <button type="button" data-plan={t.n.toLowerCase()} data-yearly={yearly ? "1" : "0"} className="h6-btn h6-tier-btn h6-btn-ink">Choose {t.n}</button>
           </div>
         ))}
       </div>
