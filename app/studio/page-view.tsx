@@ -275,10 +275,10 @@ function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "
       suppressContentEditableWarning
       data-empty={v ? undefined : "1"}
       data-placeholder={`Add ${k === "kicker" ? "a small word" : k}`}
-      onBlur={(e) => { const nv = (e.currentTarget as HTMLElement).innerText.replace(/⠿\s*/g, "").replace(/\n{3,}/g, "\n\n").trim(); if (nv !== v) edit.set(s.id, k, nv) }}
+      onBlur={(e) => { const nv = (e.currentTarget as HTMLElement).innerText.replace(/⠿\s*/g, "").replace(/\u200B/g, "").replace(/\n{3,}/g, "\n\n").trim(); if (nv !== v) edit.set(s.id, k, nv) }}
       onKeyDown={(e) => { if (e.key === "Enter" && Tag !== "p" && Tag !== "blockquote") { e.preventDefault(); (e.currentTarget as HTMLElement).blur() } }}
     >
-      {grip}{v}{sizer}
+      {grip}{v || "\u200B"}{sizer}
     </Tag>
   )
 }
@@ -701,6 +701,10 @@ const CSS = `
 .ds-story-steps button{border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:transparent;color:inherit;border-radius:999px;padding:7px 14px;font:inherit;cursor:pointer}
 .ds-story-steps button.on{background:var(--ink);color:var(--bg,#fff);border-color:var(--ink)}
 .ds-story-steps span{flex-basis:100%;opacity:.55;margin-top:4px}
+.ds-story-form{display:grid;gap:12px;margin-top:20px;max-width:420px;font:400 12.5px Jost,system-ui,sans-serif}
+.ds-story-form label{display:grid;gap:6px;opacity:.85}
+.ds-story-form input,.ds-story-form textarea{font:400 15px Jost,system-ui,sans-serif;color:inherit;background:transparent;border:0;border-bottom:1px solid color-mix(in srgb,var(--ink) 30%,transparent);padding:6px 0;outline:none;resize:vertical}
+.ds-story-form input:focus,.ds-story-form textarea:focus{border-bottom-color:var(--ink)}
 .ds-story-dots{display:flex;gap:8px;margin-top:28px}
 .ds-story-dots span{width:28px;height:2px;background:currentColor;opacity:.2;transition:opacity .4s}
 .ds-story-dots span.on{opacity:.9}
@@ -759,7 +763,11 @@ function Story({ s, edit, pic, t, btn }: { s: Section; edit?: Edit; pic: (k: str
             {live.map(([, ti, b], i) => <div key={ti} className={"ds-story-w" + (i === at ? " on" : i < at ? " past" : "")}>{t(ti, "h2")}{t(b, "p", "ds-body")}</div>)}
           </div>
           {btn("button")}
-          {edit ? <div className="ds-story-steps">{live.map((_, i) => <button key={i} type="button" className={i === at ? "on" : ""} onClick={() => setAt(i)}>Photo {i + 1}</button>)}<span>Pick a photo to change it and its words. On your page they move as people scroll.</span></div> : <div className="ds-story-dots" aria-hidden>{live.map((_, i) => <span key={i} className={i === at ? "on" : ""} />)}</div>}
+          {edit ? <div className="ds-story-steps">{live.map((_, i) => <button key={i} type="button" className={i === at ? "on" : ""} onClick={() => setAt(i)}>Photo {i + 1}</button>)}<span>Pick a photo to change it and its words. On your page they move as people scroll.</span></div> : null}
+          {edit && live[at] ? <div className="ds-story-form" key={at}>
+            <label>Title for photo {at + 1}<input defaultValue={(edit.phone ? s.f[`${live[at][1]}_m`] : undefined) ?? s.f[live[at][1]] ?? ""} maxLength={120} onChange={(e) => edit.set(s.id, live[at][1], e.currentTarget.value)} /></label>
+            <label>Words for photo {at + 1}<textarea rows={2} defaultValue={(edit.phone ? s.f[`${live[at][2]}_m`] : undefined) ?? s.f[live[at][2]] ?? ""} maxLength={600} onChange={(e) => edit.set(s.id, live[at][2], e.currentTarget.value)} /></label>
+          </div> : <div className="ds-story-dots" aria-hidden>{live.map((_, i) => <span key={i} className={i === at ? "on" : ""} />)}</div>}
         </div>
       </div>
     </section>
