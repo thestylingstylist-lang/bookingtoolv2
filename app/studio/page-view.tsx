@@ -506,7 +506,7 @@ function Photo({ s, k, cls, edit }: { s: Section; k: string; cls: string; edit?:
 
 const CSS = `
 .ds-wrap{container:ds/inline-size}
-.ds{--bg:#F6F3EE;--ink:#22201D;--mute:#8B867E;--line:#E2DDD5;--accent:#22201D;--btn-ink:#fff;--head:"Cormorant Garamond",Georgia,serif;--body:Jost,system-ui,sans-serif;--hw:400;--case:none;--track:0;--pad:clamp(56px,9cqw,140px);background:var(--bg);color:var(--ink);font:400 16px/1.65 var(--body);min-height:100vh}
+.ds{--bg:#FFFFFF;--ink:#22201D;--mute:#8B867E;--line:#E7E4DF;--accent:#22201D;--btn-ink:#fff;--head:"Cormorant Garamond",Georgia,serif;--body:Jost,system-ui,sans-serif;--hw:400;--case:none;--track:0;--pad:clamp(56px,9cqw,140px);background:var(--bg);color:var(--ink);font:400 16px/1.65 var(--body);min-height:100vh}
 .ds.v-cinematic{--bg:#141312;--ink:#F3EFE8;--mute:#9D978D;--line:#2E2B28;--accent:#F3EFE8;--btn-ink:#141312;--hw:400}
 .ds.v-minimalist{--bg:#FFFFFF;--ink:#1A1A1A;--mute:#8A8A8A;--line:#ECECEC;--accent:#1A1A1A;--head:Jost,system-ui,sans-serif;--hw:300;--case:uppercase;--track:.06em}
 .ds *{box-sizing:border-box}
