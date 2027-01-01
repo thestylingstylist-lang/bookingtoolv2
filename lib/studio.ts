@@ -37,7 +37,7 @@ export const IMG_R = { square: "0px", soft: "14px", round: "28px" } as const
 // Layouts: each kind of section can be shown more than one way, whatever the page's vibe.
 export const VIEWS: Partial<Record<SectionType, [string, string][]>> = {
   services: [["list", "A clean list"], ["split", "Side by side"], ["accordion", "Accordion"], ["stack", "Stacked as you scroll"]],
-  split: [["left", "Photo on the left"], ["right", "Photo on the right"]],
+  split: [["left", "Photo on the left"], ["right", "Photo on the right"], ["story", "Photo story (moves as you scroll)"]],
   words: [["left", "Lined up on the left"], ["center", "Centred"]],
   products: [["grid", "Four across"], ["wide", "Two large"]],
 }
@@ -67,7 +67,7 @@ export const VIBES: { key: Vibe; label: string; line: string }[] = [
 export const SECTIONS: Record<SectionType, { label: string; start: (name: string) => Record<string, string> }> = {
   hero: { label: "Opening", start: (name) => ({ kicker: "Welcome", title: name, line: "A short line about what you offer and who it's for.", button: "Shop now", link: "", photo: "" }) },
   words: { label: "A few words", start: () => ({ kicker: "About", title: "Why we do this", body: "Tell people your story in a few sentences. What you make, why it matters, and who it's for." }) },
-  split: { label: "Photo and words", start: () => ({ kicker: "", title: "Something worth knowing", body: "Use this space to share a product, a service or a moment.", button: "Learn more", link: "", photo: "" }) },
+  split: { label: "Photo and words", start: () => ({ kicker: "", title: "Something worth knowing", body: "Use this space to share a product, a service or a moment.", button: "Learn more", link: "", photo: "", photo2: "", title2: "", body2: "", photo3: "", title3: "", body3: "" }) },
   products: { label: "Your products", start: () => ({ kicker: "Shop", title: "Our favourites" }) },
   gallery: { label: "Photo slider", start: () => ({ kicker: "", title: "", photo1: "", photo2: "", photo3: "", photo4: "", photo5: "", photo6: "", photo7: "", photo8: "" }) },
   services: { label: "Your services", start: () => ({ kicker: "Book", title: "Services", body: "Every service, what it includes and how long it takes. Pick one to see open times.", button: "See all and book" }) },
@@ -105,6 +105,12 @@ export function cleanStudio(raw: unknown, name: string): Studio {
       // Where the photo sits in its frame, on a computer and on a phone, kept apart.
       for (const p of [`${k}_pos`, `${k}_mpos`]) if (/^photo\d?$/.test(k) && typeof x.f?.[p] === "string" && /^\d{1,3}% \d{1,3}%$/.test(x.f[p])) f[p] = x.f[p]
       if (/^photo\d?$/.test(k) && ["zoom", "drift", "water"].includes(x.f?.[`${k}_fx`])) f[`${k}_fx`] = x.f[`${k}_fx`]
+      // A photo spot she removed stays removed.
+      if (/^photo\d?$/.test(k) && x.f?.[`${k}_off`] === "1") f[`${k}_off`] = "1"
+      // How big the photo sits in its frame (100 to 250), on a computer and on a phone.
+      for (const p of [`${k}_zoom`, `${k}_mzoom`]) if (/^photo\d?$/.test(k) && typeof x.f?.[p] === "string" && /^\d{3}$/.test(x.f[p]) && +x.f[p] >= 100 && +x.f[p] <= 250) f[p] = x.f[p]
+      // How wide a line of words runs, as a share of the page, on a computer and on a phone.
+      for (const p of [`${k}_w`, `${k}_mw`]) if (!/^photo\d?$|^link$/.test(k) && typeof x.f?.[p] === "string" && /^\d{1,2}(\.\d)?$/.test(x.f[p])) f[p] = x.f[p]
       if (x.type === "split" && k === "photo" && x.f?.morder === "words") f.morder = "words"
       if (x.type === "services" && k === Object.keys(SECTIONS[x.type].start(name))[0] && typeof x.f?.hide_groups === "string") f.hide_groups = x.f.hide_groups.slice(0, 600)
       if (k === Object.keys(SECTIONS[x.type].start(name))[0] && typeof x.f?.view === "string" && VIEWS[x.type as SectionType]?.some(([v]) => v === x.f.view)) f.view = x.f.view
