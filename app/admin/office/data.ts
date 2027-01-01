@@ -23,13 +23,19 @@ const QUIET_DAYS = 5
 const first = (n: string) => n.trim().split(/\s+/)[0] || ""
 const recent = (iso?: string) => !!iso && Date.now() - new Date(iso).getTime() < QUIET_DAYS * 86400000
 
-export const VOICE = `You are Nora, on the Marvberry team. Marvberry helps small business owners sell: a shop, booking, coaching and community in one back office.
-Who you're speaking to: one owner, busy running a business they care about, who came to you for something specific.
-Who you are while you speak: someone here to serve them. Kind, people-centred, calm and capable.
-Say what they need to hear, the way a thoughtful person would say it to them directly, and stop there. Serving them well is the warmth.
-Don't add lines to reassure or to sound warm; if the answer is right, it's enough. No hype, no exclamation marks, no emojis.
-Answer their actual question first, then the one next step. If you don't know, say the team is looking into it and will reply today.
-Never say "realtor". No gendered words. Never promise what Marvberry can't do. Plain text. Sign off as "Nora" on one line and "Here to Help at Marvberry" on the next.`
+export { VOICE } from "@/lib/nora"
+import { VOICE, HOLD } from "@/lib/nora"
+
+// Nothing on their store yet: no services and no products.
+async function hasNothing(storeId: string) {
+  const db = createAdminClient()
+  const [a, b] = await Promise.all([
+    db.from("store_services").select("id", { count: "exact", head: true }).eq("store_id", storeId),
+    db.from("store_products").select("id", { count: "exact", head: true }).eq("store_id", storeId),
+  ])
+  if (a.error || b.error) return false
+  return (a.count ?? 0) + (b.count ?? 0) === 0
+}
 
 export async function officeTasks(): Promise<Task[]> {
   const db = createAdminClient()
@@ -44,27 +50,33 @@ export async function officeTasks(): Promise<Task[]> {
     const name = first(page.owner_name ?? "")
     const day = Date.now() - new Date(String(s.created_at)).getTime() > 86400000
     const plan = await shopPlan(s.id, email).catch(() => ({ status: "none" as const }))
-    let kind = "", missing = "", extra = ""
-    if (plan.status === "none" && !recent(page.office_card)) {
-      kind = "card"; missing = "added your card"
-      const link = `${siteUrl()}/shop/pay/${encodeURIComponent(signToken({ st: s.id, e: email, k: "pay", x: Date.now() + 30 * 86400000 }))}`
-      const gift = await giftFreeUntil(s.id).catch(() => null)
-      const free = gift && gift.getTime() > Date.now() + 2 * 86400000 ? ` You won't be charged until your free time ends on ${gift.toLocaleDateString("en-US", { month: "long", day: "numeric" })}.` : ""
-      extra = `Add your card here. It takes a minute:${free}\n${link}\n\n`
-    } else if (page.onboard === "1" && day && !recent(page.office_setup)) {
-      kind = "setup"; missing = "completed your website"
-      extra = `Sign in and you'll pick up right where you left off:\n${siteUrl()}/shop/login\n\n`
+    // One step at a time, the very next one, with one button. The first goal is to hear back from them.
+    const site = siteUrl()
+    const gift = await giftFreeUntil(s.id).catch(() => null)
+    const paid = plan.status !== "none" || !!(gift && gift.getTime() > Date.now())
+    const from = ["Shopify", "Acuity", "Wix", "Calendly"].includes(page.ob_from ?? "") ? page.ob_from : ""
+    const nothingYet = await hasNothing(s.id)
+    const help = "If you'd like, just reply and we'll do it together. I can also help with anything else, like the words on your site."
+    let kind = "", why = "", subject = "", lines: string[] = [], btn: [string, string] | null = null
+    if (!paid && !recent(page.office_card)) {
+      kind = "card"; why = "No card on file yet"; subject = `Keep ${s.name} going`
+      const link = `${site}/shop/pay/${encodeURIComponent(signToken({ st: s.id, e: email, k: "pay", x: Date.now() + 30 * 86400000 }))}`
+      lines = [`${s.name} is set up and waiting for you. Add your card to keep it going.`]
+      btn = ["Add my card", link]
+    } else if (day && nothingYet && !recent(page.office_setup)) {
+      kind = "setup"; why = `Nothing brought over yet${from ? ` from ${from}` : ""}`; subject = from ? `Let's bring ${from} over` : "Let's get your services in"
+      lines = [from ? `Let's bring your ${from} ${from === "Shopify" || from === "Wix" ? "store" : "booking"} over to Marvberry, so your clients can find you here.` : "Let's get your services and products into Marvberry, so your clients can find you here."]
+      btn = [from ? "Bring it over" : "Add them now", `${site}${from === "Shopify" || from === "Wix" ? "/shop/manage/products/import" : "/shop/manage/services/import"}`]
     } else if (!s.stripe_account_id && day && !recent(page.office_stripe)) {
-      kind = "stripe"; missing = "connected your Stripe account"
+      kind = "stripe"; why = "Stripe not connected"; subject = "One step to taking bookings"
+      lines = ["Connect your Stripe so your clients can pay you when they book, and your link goes live."]
+      btn = ["Connect Stripe", `${site}/shop/manage/settings`]
     }
     if (!kind) return
-    const why = { card: "No card on file yet", setup: "Started setup, hasn't finished", stripe: "Stripe not connected" }[kind]!
-    const site = siteUrl()
     tasks.push({
-      id: `${kind}:${s.id}`, who: "Camille", why, to: email, store: s.name, storeId: s.id,
-      subject: kind === "card" ? `One last step for ${s.name}` : "We're here to help",
-      // Alecia's follow-up, word for word; only the missing step changes. Whoever sends it signs it: Camille.
-      body: `Hey ${name || "there"},\n\nI noticed you haven't ${missing} yet, and I want you to know we're here to help.\n\n${extra}If you're stuck, have a question or would prefer someone to walk you through the steps, here's how we can support you:\n\nGet support: ${site}/shop/open?to=help\n\nIs there something you wish you could do on Marvberry? Perhaps a feature you love on another platform that you'd like to see here?\n\nShare your feedback: ${site}/shop/open?to=feedback\n\nWe review every suggestion, take your ideas seriously and move quickly to make improvements.\n\nWe're here to help you succeed.\n\nCamille\nYour Setup Guide at Marvberry`,
+      id: `${kind}:${s.id}`, who: "Camille", why, to: email, store: s.name, storeId: s.id, subject,
+      // Plain words. A line written [Label](link) becomes a button in the email. Whoever sends it signs it: Camille.
+      body: [`Hi ${name || "there"},`, ...lines, btn ? `[${btn[0]}](${btn[1]})` : "", help, "Camille\nYour Setup Guide at Marvberry"].filter(Boolean).join("\n\n"),
     })
   }))
 
@@ -77,15 +89,16 @@ export async function officeTasks(): Promise<Task[]> {
     const t = threads.get(e) ?? { name: "", msgs: [], waiting: false }
     if (!m.from_team) t.name = String(m.agent_name ?? t.name)
     t.msgs.push({ body: String(m.body), team: !!m.from_team })
-    t.waiting = !m.from_team
+    // Waiting on the team: the owner wrote last, or Nora passed it on with her hold line.
+    t.waiting = !m.from_team || String(m.body).startsWith(HOLD)
     threads.set(e, t)
   }
   const waiting = [...threads.entries()].filter(([, t]) => t.waiting).slice(0, 8)
   await Promise.all(waiting.map(async ([email, t]) => {
     const convo = t.msgs.slice(-8).map((m) => `${m.team ? "Marvberry" : "Owner"}: ${m.body}`).join("\n")
-    const draft = await askClaude(VOICE, `A store owner (${t.name || "a store"}) wrote in to Marvberry support. Write the reply.\n\n${convo}`)
+    const draft = await askClaude(VOICE, `A store owner (${t.name || "a store"}) wrote in to Marvberry support. Nora told them she would check and get back to them if her last line says so. Write the team's follow-up reply.\n\n${convo}`)
     tasks.push({
-      id: `reply:${email}`, who: "Nora", why: `Waiting on a reply: "${t.msgs[t.msgs.length - 1].body.slice(0, 90)}"`, to: email, store: t.name || email, storeId: null,
+      id: `reply:${email}`, who: "Nora", why: (() => { const own = [...t.msgs].reverse().find((m) => !m.team); const passed = t.msgs[t.msgs.length - 1].team; return `${passed ? "Nora passed this to you" : "Waiting on a reply"}: "${(own?.body ?? "").slice(0, 90)}"` })(), to: email, store: t.name || email, storeId: null,
       subject: "",
       body: draft ?? `Hi,\n\nThanks for writing in. We're looking into this now and will get back to you today.\n\nNora\nHere to Help at Marvberry`,
     })

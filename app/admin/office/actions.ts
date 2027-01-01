@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { isAdminEmail } from "@/lib/admin"
 import { sendEmail } from "@/lib/email"
+import { letterHtml, para, button, esc } from "@/lib/letter"
 import { sendTeamReply } from "@/app/support-actions"
 
 async function team() {
@@ -33,9 +34,19 @@ export async function approveTask(id: string, to: string, subject: string, body:
     return r
   }
   if (kind !== "card" && kind !== "setup" && kind !== "stripe") return { ok: false, message: "Unknown draft." }
-  const esc = (t: string) => t.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!)
-  const html = text.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>").replace(/(https?:\/\/\S+)/g, '<a href="$1">$1</a>')}</p>`).join("")
-  const ok = await sendEmail({ to, subject: subject.trim() || "A note from Marvberry", html, text, fromName: "Camille at Marvberry", replyTo: "team@marvberry.com" })
+  // Her note in the Marvberry letter. A line written [Label](link) is a button; the sign-off at the end is her signature.
+  const paras = text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
+  const sign = /^Camille\s*\n/.test(paras[paras.length - 1] ?? "") ? paras.pop()!.split("\n") : ["Camille", "Your Setup Guide at Marvberry"]
+  const btn = /^\[([^\]]{1,60})\]\((https?:\/\/\S+)\)$/
+  const html = letterHtml({
+    eyebrow: "A note from Marvberry",
+    wordmark: true,
+    body: paras.map((p) => { const m = p.match(btn); return m ? button(m[2], m[1]) : para(esc(p).replace(/\n/g, "<br>").replace(/(https?:\/\/\S+)/g, '<a href="$1">$1</a>')) }).join(""),
+    signature: sign[0] || "Camille",
+    role: sign[1] || "Your Setup Guide at Marvberry",
+  })
+  const plain = text.replace(/^\[([^\]]{1,60})\]\((https?:\/\/\S+)\)$/gm, "$1: $2")
+  const ok = await sendEmail({ to, subject: subject.trim() || "A note from Marvberry", html, text: plain, fromName: "Camille at Marvberry", replyTo: "team@marvberry.com" })
   if (!ok) return { ok: false, message: "That didn't send. Try again in a moment." }
   await mark(target, `office_${kind}`)
   revalidatePath("/admin/office")
