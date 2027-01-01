@@ -9,15 +9,17 @@ export type Saved = { owner_name: string; business: string; size: string; revenu
 type Key = keyof Saved
 
 type Q =
-  | { id: string; kind: "text"; key: Key; q: (a: Saved) => string; sub?: string; placeholder: string }
+  | { id: string; kind: "text"; key: Key; q: (a: Saved) => string; sub?: string | ((a: Saved) => string); placeholder: string }
   | { id: string; kind: "one"; key: Key; q: (a: Saved) => string; sub?: string; options: string[] }
   | { id: string; kind: "many"; key: Key; q: (a: Saved) => string; sub?: string; options: string[] }
-  | { id: string; kind: "bring" | "stripe" | "look" | "done"; q: (a: Saved) => string; sub?: string }
+  | { id: string; kind: "hello" | "bring" | "stripe" | "look" | "done"; q: (a: Saved) => string; sub?: string | ((a: Saved) => string) }
 
 const first = (n: string) => n.trim().split(/\s+/)[0] || ""
 const EXISTING = "I have an existing store"
 
 const QS: Q[] = [
+  // When checkout already gave us both the name and the business, this is the first screen instead of asking again.
+  { id: "hello", kind: "hello", q: (a) => `Welcome to Marvberry, ${first(a.owner_name)}.`, sub: (a) => `We're about to build your site for ${a.business}. A few quick questions, and everything is ready for you.` },
   { id: "name", kind: "text", key: "owner_name", q: () => "Welcome to Marvberry. What's your name?", sub: "We're setting up your back office. A few quick questions, and everything is ready for you.", placeholder: "Your name" },
   { id: "business", kind: "text", key: "business", q: (a) => `Welcome to Marvberry${first(a.owner_name) ? `, ${first(a.owner_name)}` : ""}. What's your business called?`, sub: "We're setting up your back office. A few quick questions, and everything is ready for you.", placeholder: "Your business name" },
   { id: "size", kind: "one", key: "size", q: () => "How big is your business?", options: ["Just me", "2 to 5 people", "6 to 20 people", "More than 20"] },
@@ -41,7 +43,15 @@ export default function Welcome({ saved, slug, connect, connected, back }: { sav
   const [a, setA] = useState<Saved>(saved)
   // They typed their name at checkout, so we greet them by it and don't ask again.
   const [knewName] = useState(!!saved.owner_name.trim())
-  const flowFor = (status: string) => QS.filter((x) => (x.id === "from" || x.id === "bring" ? status === EXISTING : x.id === "name" ? !knewName : true))
+  const [knewBusiness] = useState(!!saved.business.trim() && saved.business.trim() !== "My business")
+  // Never ask for what checkout already gave us.
+  const flowFor = (status: string) => QS.filter((x) => {
+    if (x.id === "from" || x.id === "bring") return status === EXISTING
+    if (x.id === "name") return !knewName
+    if (x.id === "business") return !knewBusiness
+    if (x.id === "hello") return knewName && knewBusiness
+    return true
+  })
   const flow = useMemo(() => flowFor(a.status), [a.status])
   const startAt = () => {
     if (back) return Math.max(0, flow.findIndex((q) => q.id === "stripe"))
@@ -94,7 +104,7 @@ export default function Welcome({ saved, slug, connect, connected, back }: { sav
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (help) return
-      if (e.key === "Enter" && !e.shiftKey) { if (q.kind === "text" || q.kind === "many") { e.preventDefault(); next() } return }
+      if (e.key === "Enter" && !e.shiftKey) { if (q.kind === "text" || q.kind === "many" || q.kind === "hello") { e.preventDefault(); next() } return }
       if (q.kind === "one" || q.kind === "many") {
         const i = "ABCDEFG".indexOf(e.key.toUpperCase())
         if (i >= 0 && i < q.options.length && !(e.target instanceof HTMLInputElement)) pick(q.key, q.options[i], q.kind === "many")
@@ -117,7 +127,7 @@ export default function Welcome({ saved, slug, connect, connected, back }: { sav
         <section key={q.id} className={"wf-q " + (dir === 1 ? "up" : "down")} aria-live="polite">
           {q.kind !== "done" && <p className="wf-n">{at + 1}<span aria-hidden>&rarr;</span></p>}
           <h1 className="wf-h">{q.q(a)}</h1>
-          {q.sub && <p className="wf-sub">{q.sub}</p>}
+          {q.sub && <p className="wf-sub">{typeof q.sub === "function" ? q.sub(a) : q.sub}</p>}
 
           {q.kind === "text" && (
             <input ref={input} className="wf-in" value={a[q.key]} placeholder={q.placeholder} autoComplete={q.id === "name" ? "name" : "organization"}
@@ -136,6 +146,10 @@ export default function Welcome({ saved, slug, connect, connected, back }: { sav
                 )
               })}
             </div>
+          )}
+
+          {q.kind === "hello" && (
+            <div className="wf-row"><button type="button" className="wf-btn" onClick={() => go(at + 1)}>Let&rsquo;s begin</button></div>
           )}
 
           {q.kind === "bring" && (
@@ -189,7 +203,7 @@ export default function Welcome({ saved, slug, connect, connected, back }: { sav
 
       <nav className="wf-nav" aria-label="Move between questions">
         <button type="button" onClick={() => go(at - 1)} disabled={at === 0} aria-label="Previous question">&#8963;</button>
-        <button type="button" onClick={next} disabled={at >= flow.length - 1 || q.kind === "bring" || q.kind === "stripe" || q.kind === "look"} aria-label="Next question">&#8964;</button>
+        <button type="button" onClick={next} disabled={at >= flow.length - 1 || q.kind === "hello" || q.kind === "bring" || q.kind === "stripe" || q.kind === "look"} aria-label="Next question">&#8964;</button>
       </nav>
 
       <Help open={help} setOpen={setHelp} topic={help && a.from ? `Bringing my store over from ${a.from}` : undefined} />
