@@ -58,6 +58,32 @@ export async function POST(req: Request) {
       .update({ subscription_status: sub.status })
       .eq("stripe_customer_id", sub.customer as string)
 
+    // Tell the team the moment someone cancels, changes their mind, or their plan ends, store owners and agents alike.
+    try {
+      const prevAttrs = (event.data as { previous_attributes?: Record<string, unknown> }).previous_attributes ?? {}
+      const cancelling = !!(sub.cancel_at_period_end || sub.cancel_at)
+      const changed = "cancel_at_period_end" in prevAttrs || "cancel_at" in prevAttrs
+      const was = !!(("cancel_at_period_end" in prevAttrs ? prevAttrs.cancel_at_period_end : sub.cancel_at_period_end) || ("cancel_at" in prevAttrs ? prevAttrs.cancel_at : sub.cancel_at))
+      const what = event.type === "customer.subscription.deleted" ? "ended" : event.type === "customer.subscription.updated" && changed && cancelling && !was ? "cancelled" : event.type === "customer.subscription.updated" && changed && !cancelling && was ? "stayed" : ""
+      if (what) {
+        let who = "", kind = ""
+        if (sub.metadata?.store_id) {
+          const { data: st } = await admin.from("stores").select("name, owner_email").eq("id", sub.metadata.store_id).maybeSingle()
+          who = `${st?.name ?? "A store"}${st?.owner_email ? ` (${st.owner_email})` : ""}`; kind = "Marvberry Shop"
+        } else {
+          const { data: ag } = await admin.from("agents").select("full_name, business_name").eq("stripe_customer_id", sub.customer as string).maybeSingle()
+          if (ag) { who = ag.full_name || ag.business_name || "An agent"; kind = "Agent plan" }
+        }
+        if (who) {
+          const endTs = sub.cancel_at ?? (sub.items.data[0] as unknown as { current_period_end?: number })?.current_period_end
+          const end = endTs ? new Date(endTs * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : ""
+          const line = what === "cancelled" ? `${who} cancelled their ${kind} plan.${end ? ` It stays on until ${end}.` : ""}` : what === "stayed" ? `${who} changed their mind and is keeping their ${kind} plan.` : `${who}'s ${kind} plan has ended.`
+          const esc = (t: string) => t.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!)
+          await sendEmail({ to: "team@marvberry.com", subject: what === "cancelled" ? `Cancelled: ${who}` : what === "stayed" ? `Staying: ${who}` : `Plan ended: ${who}`, html: `<p>${esc(line)}</p>`, text: line }).catch(() => false)
+        }
+      }
+    } catch (e) { console.error("[cancel notice]", e) }
+
     // Closer plan: the assistant comes with it. Turn it on while they're on
     // Closer, and off when they leave Closer (moving to Agent, or cancelling).
     const onCloser = sub.items.data.some((i) => i.price.id === CLOSER_PRICE_ID)
