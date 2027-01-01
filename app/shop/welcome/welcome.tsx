@@ -15,21 +15,21 @@ type Q =
   | { id: string; kind: "hello" | "bring" | "stripe" | "look" | "done"; q: (a: Saved) => string; sub?: string | ((a: Saved) => string) }
 
 const first = (n: string) => n.trim().split(/\s+/)[0] || ""
-const EXISTING = "I have an existing store"
+const EXISTING = "I'm bringing one over"
 
 const QS: Q[] = [
   // When checkout already gave us both the name and the business, this is the first screen instead of asking again.
-  { id: "hello", kind: "hello", q: (a) => `Welcome to Marvberry, ${first(a.owner_name)}.`, sub: (a) => `We're about to build your site for ${a.business}. A few quick questions, and everything is ready for you.` },
-  { id: "name", kind: "text", key: "owner_name", q: () => "Welcome to Marvberry. What's your name?", sub: "We're setting up your back office. A few quick questions, and everything is ready for you.", placeholder: "Your name" },
-  { id: "business", kind: "text", key: "business", q: (a) => `Welcome to Marvberry${first(a.owner_name) ? `, ${first(a.owner_name)}` : ""}. What's your business called?`, sub: "We're setting up your back office. A few quick questions, and everything is ready for you.", placeholder: "Your business name" },
-  { id: "size", kind: "one", key: "size", q: () => "How big is your business?", options: ["Just me", "2 to 5 people", "6 to 20 people", "More than 20"] },
-  { id: "revenue", kind: "one", key: "revenue", q: () => "What do you expect your business to make this year?", sub: "This stays private.", options: ["Under $50K", "$50K to $250K", "$250K to $1M", "Over $1M"] },
-  { id: "selling", kind: "many", key: "selling", q: () => "What are you setting up?", sub: "Choose as many as you need.", options: ["Shop", "Booking", "Coaching", "Community"] },
-  { id: "status", kind: "one", key: "status", q: () => "Are you new, or do you have an existing store?", options: ["I'm new", EXISTING] },
-  { id: "from", kind: "one", key: "from", q: () => "Where are you bringing your store from?", options: ["Shopify", "Acuity", "Wix", "Calendly", "Somewhere else"] },
-  { id: "bring", kind: "bring", q: (a) => `Let's bring your store over${a.from && a.from !== "Somewhere else" ? ` from ${a.from}` : ""}.` },
-  { id: "stripe", kind: "stripe", q: () => "Connect your Stripe.", sub: "Your customers pay you through Stripe, and the money goes straight to your bank." },
-  { id: "look", kind: "look", q: () => "Choose your look.", sub: "Pick a design, and see your own business in it." },
+  { id: "hello", kind: "hello", q: (a) => `Welcome to Marvberry, ${first(a.owner_name)}.`, sub: (a) => `Let's get your back office set up for ${a.business}. A few quick things about you and your business, and you're in.` },
+  { id: "name", kind: "text", key: "owner_name", q: () => "Welcome to Marvberry. What should we call you?", sub: "Let's get your back office set up. A few quick things about you and your business, and you're in.", placeholder: "Your name" },
+  { id: "business", kind: "text", key: "business", q: (a) => `Welcome to Marvberry${first(a.owner_name) ? `, ${first(a.owner_name)}` : ""}. What's your business called?`, sub: "Let's get your back office set up. A few quick things about you and your business, and you're in.", placeholder: "Your business name" },
+  { id: "size", kind: "one", key: "size", q: () => "Who's running the show with you?", options: ["Just me", "Me and a partner", "A small team", "A full crew"] },
+  { id: "revenue", kind: "one", key: "revenue", q: () => "Where do you hope the business lands this year?", sub: "A rough guess is perfect. This stays private.", options: ["Under $50K", "$50K to $250K", "$250K to $1M", "Over $1M"] },
+  { id: "selling", kind: "many", key: "selling", q: () => "What are we setting up for you?", sub: "Pick everything you'd like to offer.", options: ["Shop", "Booking", "Coaching", "Community"] },
+  { id: "status", kind: "one", key: "status", q: () => "Is this your first store, or are you bringing one over?", options: ["This is my first", EXISTING] },
+  { id: "from", kind: "one", key: "from", q: () => "Love it. Where does it live now?", options: ["Shopify", "Acuity", "Wix", "Calendly", "Somewhere else"] },
+  { id: "bring", kind: "bring", q: (a) => `Let's move your store over${a.from && a.from !== "Somewhere else" ? ` from ${a.from}` : ""}.` },
+  { id: "stripe", kind: "stripe", q: () => "Now let's get you paid.", sub: "Connect your Stripe, and the money from every sale goes straight to your bank." },
+  { id: "look", kind: "look", q: () => "Now the fun part. Pick your look.", sub: "Choose a design, and see your own business in it." },
   { id: "done", kind: "done", q: (a) => `${a.business || "Your business"} is ready.` },
 ]
 
