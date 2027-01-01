@@ -136,6 +136,7 @@ function Block({ s, edit, go, shop, book, products, services }: { s: Section; ed
     case "words":
       return <section className={`ds-words${s.f.view === "center" ? " center" : ""}`}>{t("kicker", "span", "ds-k")}{t("title", "h2")}{t("body", "p", "ds-body")}</section>
     case "split":
+      if (s.f.view === "story") return <Story s={s} edit={edit} pic={pic} t={t} btn={btn} />
       return (
         <section className={`ds-split${s.f.view === "right" ? " flip" : ""}${s.f.morder === "words" ? " m-words" : ""}${noPh("photo")}`}>
           {pic("photo", "ds-split-ph")}
@@ -678,6 +679,29 @@ const CSS = `
 .ds-ph-menu button.rm{color:#A4453A;border-top:1px solid #EFEBE5;border-radius:0 0 9px 9px;margin-top:4px}
 .ds-ph-menu p{margin:6px 12px 2px;font:500 10px Jost,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#8B867E}
 .ds-mover{position:absolute;inset:0;z-index:2;cursor:crosshair;touch-action:none;background:rgba(0,0,0,.18);display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:flex-end;padding-bottom:18px}
+.ds [data-section]>.ds-story{flex:none!important}
+.ds .ds-story{position:relative;height:calc(var(--n,3) * 100vh)!important;max-height:none!important;padding:0!important;overflow:visible!important}
+.ds-story-pin{position:sticky;top:0;height:100vh;display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+.ds-story-pics{position:relative;overflow:hidden}
+.ds-story-pic{position:absolute;inset:0;transform:translateY(100%);transition:transform 1s cubic-bezier(.7,0,.2,1)}
+.ds-story-pic:first-child,.ds-story-pic.in{transform:none}
+.ds-story-pic .ds-story-ph,.ds-story-pic .ds-story-ph img,.ds-story-pic .ds-story-ph video{width:100%;height:100%;object-fit:cover;display:block}
+.ds-story-words{display:flex;flex-direction:column;justify-content:center;padding:clamp(28px,6cqw,96px)}
+.ds-story-stack{display:grid}
+.ds-story-w{grid-area:1/1;opacity:0;transform:translateY(40px);transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.ds-story-w.past{transform:translateY(-40px)}
+.ds-story-w.on{opacity:1;transform:none;pointer-events:auto}
+.ds-story-dots{display:flex;gap:8px;margin-top:28px}
+.ds-story-dots span{width:28px;height:2px;background:currentColor;opacity:.2;transition:opacity .4s}
+.ds-story-dots span.on{opacity:.9}
+@container ds (max-width:699px){.ds-story-pin{grid-template-columns:1fr;grid-template-rows:55vh 1fr}}
+@media (prefers-reduced-motion:reduce){.ds-story-pic,.ds-story-w{transition:none}}
+.ds-story-edit{padding:clamp(28px,5cqw,72px)}
+.ds-story-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:16px 0 24px}
+.ds-story-card{position:relative}
+.ds-story-card .ds-story-ph{position:relative;aspect-ratio:4/5;overflow:hidden;margin-bottom:14px}
+.ds-story-card .ds-story-ph img{width:100%;height:100%;object-fit:cover}
+.ds-story-n{position:absolute;top:10px;left:10px;z-index:3;width:24px;height:24px;border-radius:50%;background:#fff;color:#1A1A1A;display:grid;place-items:center;font:500 12px system-ui}
 .ds-zoom{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.92);color:#1A1A1A;border-radius:999px;padding:6px 14px;font:500 12.5px system-ui;cursor:default}
 .ds-zoom input{width:160px;accent-color:#1A1A1A}
 .ds-mover span{background:rgba(20,19,18,.75);color:#fff;font:400 12px var(--body);padding:6px 12px;border-radius:999px}
@@ -696,3 +720,60 @@ const CSS = `
   .ds-top nav{gap:18px}
 }
 `
+
+// Photo story: up to three photos, each with its own words. On the page it holds still while they scroll:
+// each photo slides up over the last, and its words rise in with it. In the editor the three sit in a row to fill in.
+function Story({ s, edit, pic, t, btn }: { s: Section; edit?: Edit; pic: (k: string, cls: string) => React.ReactNode; t: (k: string, tag?: "h1" | "h2" | "p" | "span" | "blockquote", cls?: string) => React.ReactNode; btn: (k: string) => React.ReactNode }) {
+  const steps = [["photo", "title", "body"], ["photo2", "title2", "body2"], ["photo3", "title3", "body3"]] as const
+  const live = steps.filter(([p, ti, b]) => edit || s.f[p] || s.f[ti] || s.f[b])
+  const box = useRef<HTMLDivElement>(null)
+  const [at, setAt] = useState(0)
+  useEffect(() => {
+    if (edit) return
+    const el = box.current
+    if (!el) return
+    const on = () => {
+      const r = el.getBoundingClientRect()
+      const span = r.height - innerHeight
+      const p = span > 0 ? Math.max(0, Math.min(0.999, -r.top / span)) : 0
+      setAt(Math.floor(p * live.length))
+    }
+    on()
+    // Catch the scroll wherever it happens (the page, or a scrolling box it sits in).
+    document.addEventListener("scroll", on, { passive: true, capture: true }); addEventListener("resize", on)
+    return () => { document.removeEventListener("scroll", on, { capture: true }); removeEventListener("resize", on) }
+  }, [edit, live.length])
+  if (edit) return (
+    <section className="ds-story-edit">
+      {t("kicker", "span", "ds-k")}
+      <div className="ds-story-grid">
+        {steps.map(([p, ti, b], i) => (
+          <div key={p} className="ds-story-card">
+            <span className="ds-story-n">{i + 1}</span>
+            {pic(p, "ds-story-ph")}
+            {t(ti, "h2")}{t(b, "p", "ds-body")}
+          </div>
+        ))}
+      </div>
+      {btn("button")}
+      <p className="ds-note">Add up to three photos, each with its own words. On your page they move through one by one as people scroll.</p>
+    </section>
+  )
+  return (
+    <section className="ds-story" ref={box} style={{ "--n": live.length } as React.CSSProperties}>
+      <div className="ds-story-pin">
+        <div className="ds-story-pics">
+          {live.map(([p], i) => <div key={p} className={"ds-story-pic" + (i <= at ? " in" : "")} style={{ zIndex: i + 1 }}>{pic(p, "ds-story-ph")}</div>)}
+        </div>
+        <div className="ds-story-words">
+          {t("kicker", "span", "ds-k")}
+          <div className="ds-story-stack">
+            {live.map(([, ti, b], i) => <div key={ti} className={"ds-story-w" + (i === at ? " on" : i < at ? " past" : "")}>{t(ti, "h2")}{t(b, "p", "ds-body")}</div>)}
+          </div>
+          {btn("button")}
+          <div className="ds-story-dots" aria-hidden>{live.map((_, i) => <span key={i} className={i === at ? "on" : ""} />)}</div>
+        </div>
+      </div>
+    </section>
+  )
+}
