@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic"
 
 type Row = {
   id: string
-  agent_id: string
+  agent_id: string | null
   agent_email: string | null
   agent_name: string | null
   body: string
@@ -44,11 +44,13 @@ export default async function AdminMessagesPage({
 
   // Group into one thread per agent.
   const threads = new Map<string, { agentId: string; name: string; email: string; msgs: Row[]; unread: number; last: string }>()
+  // Store owners have no agent account: their thread is keyed by their email ("s:" + email).
   for (const r of rows) {
-    let t = threads.get(r.agent_id)
+    const key = r.agent_id ?? `s:${(r.agent_email ?? "").toLowerCase()}`
+    let t = threads.get(key)
     if (!t) {
-      t = { agentId: r.agent_id, name: "", email: "", msgs: [], unread: 0, last: r.created_at }
-      threads.set(r.agent_id, t)
+      t = { agentId: key, name: "", email: r.agent_id ? "" : (r.agent_email ?? ""), msgs: [], unread: 0, last: r.created_at }
+      threads.set(key, t)
     }
     if (!r.from_team) {
       t.name = r.agent_name || t.name
@@ -61,7 +63,7 @@ export default async function AdminMessagesPage({
   const list = [...threads.values()].sort((x, y) => (x.last < y.last ? 1 : -1))
 
   // Threads the team started have no name on the messages yet; fill it in.
-  const nameless = list.filter((t) => !t.name).map((t) => t.agentId)
+  const nameless = list.filter((t) => !t.name && !t.agentId.startsWith("s:")).map((t) => t.agentId)
   if (nameless.length) {
     const { data: ags } = await admin.from("agents").select("id, full_name, business_name").in("id", nameless)
     for (const a of ags ?? []) {
@@ -74,7 +76,7 @@ export default async function AdminMessagesPage({
   let selected = list.find((t) => t.agentId === selectedId)
 
   // Starting a new conversation from a realtor's page: no messages yet.
-  if (!selected && selectedId) {
+  if (!selected && selectedId && !selectedId.startsWith("s:")) {
     const [{ data: ag }, { data: au }] = await Promise.all([
       admin.from("agents").select("full_name, business_name").eq("id", selectedId).maybeSingle(),
       admin.auth.admin.getUserById(selectedId),
@@ -94,11 +96,8 @@ export default async function AdminMessagesPage({
 
   // Opening a thread marks it read.
   if (selected && selected.unread > 0) {
-    await admin
-      .from("support_messages")
-      .update({ read_by_team: true })
-      .eq("agent_id", selected.agentId)
-      .eq("from_team", false)
+    const q = admin.from("support_messages").update({ read_by_team: true }).eq("from_team", false)
+    await (selected.agentId.startsWith("s:") ? q.is("agent_id", null).eq("agent_email", selected.agentId.slice(2)) : q.eq("agent_id", selected.agentId))
   }
 
   return (
@@ -121,11 +120,11 @@ export default async function AdminMessagesPage({
               return (
                 <Link
                   key={t.agentId}
-                  href={`/admin/messages?a=${t.agentId}`}
+                  href={`/admin/messages?a=${encodeURIComponent(t.agentId)}`}
                   className={"block border-b border-[#16151a]/6 px-4 py-3 last:border-0 " + (on ? "bg-white" : "hover:bg-white/60")}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-sm font-semibold text-[#16151a]">{t.name || t.email || "Agent"}</p>
+                    <p className="truncate text-sm font-semibold text-[#16151a]">{t.name || t.email || "Agent"}{t.agentId.startsWith("s:") && <span className="ml-2 rounded-full bg-[#16151a]/6 px-2 py-0.5 text-[10.5px] font-medium text-[#16151a]/60">Store</span>}</p>
                     {t.unread > 0 && (
                       <span className="shrink-0 rounded-full bg-[#D9467A] px-2 py-0.5 text-[11px] font-semibold text-white">{t.unread}</span>
                     )}
