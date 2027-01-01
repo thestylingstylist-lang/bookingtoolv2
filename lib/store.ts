@@ -332,7 +332,15 @@ export function liveNow(store: Store): string | null {
 // What a store's plan includes: shop, community, booking. Set by the Marvberry team. Blank means all three.
 export const PARTS = [["shop", "Shop"], ["community", "Community"], ["booking", "Booking"]] as const
 export type Part = (typeof PARTS)[number][0]
+// What they picked in setup ("What are you building?"), as parts. Coaching runs on booking.
+export const partsFromSelling = (selling?: string | null): Part[] => {
+  const map: Record<string, Part> = { shop: "shop", booking: "booking", coaching: "booking", community: "community" }
+  return [...new Set((selling ?? "").split(",").map((x) => map[x.trim().toLowerCase()]).filter((x): x is Part => !!x))]
+}
 export const storeParts = (page?: Record<string, string> | null): Part[] => {
   const v = (page?.parts ?? "").split(",").filter((p): p is Part => PARTS.some(([k]) => k === p))
-  return v.length ? v : PARTS.map(([k]) => k)
+  if (v.length) return v
+  // Not set by the team: follow what the owner chose in setup, so they only see what their plan includes.
+  const picked = partsFromSelling(page?.ob_selling)
+  return picked.length ? picked : PARTS.map(([k]) => k)
 }
