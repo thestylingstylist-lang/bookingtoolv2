@@ -17,6 +17,16 @@ const usd = (c: number) => "$" + (c % 100 ? (c / 100).toFixed(2) : (c / 100).toL
 export default function PlanCheckout({ stripeKey }: { stripeKey: string }) {
   const stripePromise = useMemo(() => (stripeKey ? loadStripe(stripeKey) : null), [stripeKey])
   const [pick, setPick] = useState<{ plan: string; yearly: boolean } | null>(null)
+  const [prefill, setPrefill] = useState({ name: "", email: "", business: "" })
+
+  // A personal link from a Marvberry email (?checkout=jumpstart&name=&email=&business=) opens checkout straight away, filled in.
+  useEffect(() => {
+    const q = new URLSearchParams(location.search)
+    const plan = q.get("checkout") ?? ""
+    if (!PLANS[plan]) return
+    setPrefill({ name: (q.get("name") ?? "").slice(0, 80), email: (q.get("email") ?? "").slice(0, 120), business: (q.get("business") ?? "").slice(0, 80) })
+    setPick({ plan, yearly: q.get("billing") === "yearly" })
+  }, [])
 
   // Any plan button opens checkout; it slides in from the right like the shop's bag, and fills the screen.
   useEffect(() => {
@@ -75,7 +85,7 @@ export default function PlanCheckout({ stripeKey }: { stripeKey: string }) {
                     fonts: [{ cssSrc: "https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap" }],
                   }}
                 >
-                  <PayForm plan={key} yearly={yearly} label={`Pay ${usd(cents)} and start`} />
+                  <PayForm plan={key} yearly={yearly} label={`Pay ${usd(cents)} and start`} prefill={prefill} />
                 </Elements>
               ) : <p className="pc-err">Payments are being connected. Please check back shortly.</p>}
             </section>
@@ -87,12 +97,12 @@ export default function PlanCheckout({ stripeKey }: { stripeKey: string }) {
   )
 }
 
-function PayForm({ plan, yearly, label }: { plan: string; yearly: boolean; label: string }) {
+function PayForm({ plan, yearly, label, prefill }: { plan: string; yearly: boolean; label: string; prefill: { name: string; email: string; business: string } }) {
   const stripe = useStripe()
   const elements = useElements()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
-  const [f, setF] = useState({ name: "", email: "", business: "" })
+  const [f, setF] = useState(prefill)
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value })
 
   async function submit(e: React.FormEvent) {
