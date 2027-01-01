@@ -5,7 +5,7 @@ import { letterHtml, para, button, esc } from "@/lib/letter"
 
 export async function sendWelcome(to: string, ownerName: string) {
   const first = ownerName.trim().split(/\s+/)[0] || "there"
-  const base = "https://www.marvberry.com/shop/manage"
+  const site = "https://www.marvberry.com"
   const lines = [
     "Of all the places you could have chosen to build your business, you chose Marvberry. That means something to us.",
     "We're here to help you make more of the business you're building. And we want you to know that you don't have to figure everything out on your own.",
@@ -23,12 +23,12 @@ export async function sendWelcome(to: string, ownerName: string) {
     wordmark: true,
     heading: "Welcome to Marvberry",
     body: [para(`Hi ${esc(first)},`), ...lines.map((l) => para(esc(l))),
-      para(`<strong>Support</strong> — ${esc(support)}`), button(`${base}?help=1`, "Get support"),
-      para(`<strong>Feedback</strong> — ${esc(feedback)}`), button(`${base}?feedback=1`, "Share your feedback"),
+      para(`<strong>Support</strong> — ${esc(support)}`), button(`${site}/shop/open?to=help`, "Get support"),
+      para(`<strong>Feedback</strong> — ${esc(feedback)}`), button(`${site}/shop/open?to=feedback`, "Share your feedback"),
       ...close.map((l) => para(esc(l)))].join(""),
     signature: "Camille",
     role: "Marvberry",
   })
-  const text = [`Hi ${first},`, ...lines, `Support — ${support}\n${base}?help=1`, `Feedback — ${feedback}\n${base}?feedback=1`, ...close, "Camille\nMarvberry"].join("\n\n")
+  const text = [`Hi ${first},`, ...lines, `Support — ${support}\n${site}/shop/open?to=help`, `Feedback — ${feedback}\n${site}/shop/open?to=feedback`, ...close, "Camille\nMarvberry"].join("\n\n")
   return sendEmail({ to, subject: "Welcome to Marvberry", html, text, fromName: "Camille at Marvberry", replyTo: "team@marvberry.com" }).catch(() => false)
 }
