@@ -9,6 +9,7 @@ import { ownerStore } from "./owner"
 import { panel, hint } from "./frame"
 import WeekView, { addDays, type WeekItem } from "@/app/calendar/week-view"
 import StartHere, { type Step } from "./start/start-here"
+import ShopTour from "./tour"
 import { siteUrl } from "@/lib/stripe"
 
 const TZ = "America/New_York"
@@ -73,7 +74,12 @@ export default async function Home() {
     appts = a.count ?? 0; people = c.count ?? 0
   }
   const link = `${siteUrl()}/store/${store.slug}`
+  const pg = (store.page ?? {}) as Record<string, string>
+  // Paid and started the welcome questions, but hasn't reached the end yet.
+  const welcomeLeft = pg.onboard === "1"
   const tour: Step[] = [
+    // Setup first: if the welcome questions aren't finished, that's step one of Start here.
+    ...(welcomeLeft ? [{ key: "setup", title: "Finish setting up", text: "Pick up right where you left off. A few quick things, and your store is ready to sell.", button: "Continue setup", href: "/shop/welcome", done: false }] : []),
     { key: "site", title: "This is your website", text: "It\u2019s live right now. This is exactly what your clients see when they open your link.", button: "Open my website", href: `/store/${store.slug}`, newTab: true, done: did.has("site") },
     ...(parts.includes("booking") ? [
       { key: "book", title: "How bookings come in", text: "Book yourself a test appointment, the way a client would. It lands on your schedule here, and you get the same email your clients get.", button: "Book a test appointment", href: `/store/${store.slug}/book`, newTab: true, done: did.has("book") || appts > 0 },
@@ -88,10 +94,7 @@ export default async function Home() {
 
   const low = products.filter((p) => p.active && stockOf(p) != null && stockOf(p)! <= lowAt(p))
   const needCount = needs.length + low.length
-  const pg = (store.page ?? {}) as Record<string, string>
   const first = (pg.owner_name || store.name).split(/\s+/)[0]
-  // Paid and started the welcome questions, but hasn't reached the end yet.
-  const welcomeLeft = pg.onboard === "1"
 
   return (
     <div className="flex flex-col gap-6 p-3 sm:p-4 sm:pl-0">
@@ -109,13 +112,10 @@ export default async function Home() {
           </div>
         </div>
 
-        {welcomeLeft && (
-          <a href="/shop/welcome" className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] bg-white px-7 py-6 no-underline">
-            <span><span className="block font-lux text-[26px] text-lxink">Pick up where you left off.</span><span className="mt-1 block text-[14.5px] text-lxsoft">A few questions, and your store is ready to sell.</span></span>
-            <span className="rounded-full bg-lxink px-6 py-3 text-[14px] text-white">Continue setup</span>
-          </a>
-        )}
-        {showTour && <StartHere name={store.name} steps={tour} />}
+        {/* One guide: Start here. Unfinished setup is its first step. */}
+        {(showTour || welcomeLeft) && <StartHere name={store.name} steps={tour} />}
+        {/* The menu tour plays once, after setup is finished. */}
+        <ShopTour auto={!welcomeLeft} />
 
         <section className={panel + " pb-8 pt-7"}>
           <div className="flex flex-wrap items-baseline justify-between gap-3">

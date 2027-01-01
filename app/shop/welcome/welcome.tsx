@@ -4,8 +4,10 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 import { saveWelcome } from "./actions"
 import Help from "../manage/help"
+import BringOver from "./bring-over"
 
-export type Saved = { owner_name: string; business: string; size: string; revenue: string; selling: string; status: string; from: string; bring: string; at: string }
+export type Saved = { owner_name: string; business: string; size: string; revenue: string; selling: string; status: string; from: string; bring: string; at: string; look: string }
+export type Look = { id: string; name: string; vibe: string; preview: React.ReactNode }
 type Key = keyof Saved
 
 type Q =
@@ -23,33 +25,41 @@ const QS: Q[] = [
   { id: "name", kind: "text", key: "owner_name", q: () => "Welcome to Marvberry. What should we call you?", sub: "Let's get your back office set up. A few quick things about you and your business, and you're in.", placeholder: "Your name" },
   { id: "business", kind: "text", key: "business", q: (a) => `Welcome to Marvberry${first(a.owner_name) ? `, ${first(a.owner_name)}` : ""}. What's your business called?`, sub: "Let's get your back office set up. A few quick things about you and your business, and you're in.", placeholder: "Your business name" },
   { id: "size", kind: "one", key: "size", q: () => "Who's running the show with you?", options: ["Just me", "Me and a partner", "A small team", "A full crew"] },
-  { id: "revenue", kind: "one", key: "revenue", q: () => "Where do you hope the business lands this year?", sub: "A rough guess is perfect. This stays private.", options: ["Under $50K", "$50K to $250K", "$250K to $1M", "Over $1M"] },
-  { id: "selling", kind: "many", key: "selling", q: () => "What are we setting up for you?", sub: "Pick everything you'd like to offer.", options: ["Shop", "Booking", "Coaching", "Community"] },
+  { id: "revenue", kind: "one", key: "revenue", q: () => "Let's talk numbers. Roughly what did your business bring in last year?", sub: "A ballpark is perfect, and it stays private.", options: ["Just getting started", "Under $50K", "$50K to $250K", "$250K to $1M", "Over $1M"] },
+  // What they're building follows the plan they paid for: one part on Jumpstart or Starter, two on Growth, all on Scale.
+  { id: "selling", kind: "many", key: "selling", q: () => "What are you building?", options: ["Shop", "Booking", "Coaching", "Community"] },
   { id: "status", kind: "one", key: "status", q: () => "Is this your first store, or are you bringing one over?", options: ["This is my first", EXISTING] },
   { id: "from", kind: "one", key: "from", q: () => "Love it. Where does it live now?", options: ["Shopify", "Acuity", "Wix", "Calendly", "Somewhere else"] },
   { id: "bring", kind: "bring", q: (a) => `Let's move your store over${a.from && a.from !== "Somewhere else" ? ` from ${a.from}` : ""}.` },
-  { id: "stripe", kind: "stripe", q: () => "Now let's get you paid.", sub: "Connect your Stripe, and the money from every sale goes straight to your bank." },
-  { id: "look", kind: "look", q: () => "Now the fun part. Pick your look.", sub: "Choose a design, and see your own business in it." },
+  { id: "stripe", kind: "stripe", q: () => "Now let's get you paid.", sub: "Connect your Stripe, and the money from every sale goes straight to your bank. Here's how:" },
+  { id: "look", kind: "look", q: () => "Now the fun part. Pick your look.", sub: "Each one is shown with your business name. You'll add your photos and words right after." },
   { id: "done", kind: "done", q: (a) => `${a.business || "Your business"} is ready.` },
 ]
 
-const IMPORT: Record<string, { href: string; how: string; button: string }> = {
+const _IMPORT: Record<string, { href: string; how: string; button: string }> = {
   Shopify: { href: "/shop/manage/products/import", how: "Download your products file from Shopify, then drop it in. Your products, photos, descriptions and prices come straight across.", button: "Bring my products over" },
   Wix: { href: "/shop/manage/products/import", how: "Download your products file from Wix, then drop it in. Your products, photos, descriptions and prices come straight across.", button: "Bring my products over" },
   Acuity: { href: "/shop/manage/services/import", how: "Paste your Acuity booking link. Your services, prices and times come straight across.", button: "Bring my services over" },
 }
 
-export default function Welcome({ saved, slug, connect, connected, back }: { saved: Saved; slug: string; connect: string; connected: boolean; back: "" | "connected" | "again" }) {
+export default function Welcome({ saved, slug, connect, connected, back, plan, looks }: { saved: Saved; slug: string; connect: string; connected: boolean; back: "" | "connected" | "again"; plan: string; looks: Look[] }) {
+  const limit = plan === "scale" ? 4 : plan === "growth" ? 2 : 1
+  const sellQ: Q = limit === 1
+    ? { id: "selling", kind: "one", key: "selling", q: () => "What are you building first?", sub: "Your plan includes one. Pick the one you're starting with.", options: ["Shop", "Booking", "Coaching", "Community"] }
+    : limit === 2
+      ? { id: "selling", kind: "many", key: "selling", q: () => "Which two are you building?", sub: "Your plan includes two. Pick the two you're starting with.", options: ["Shop", "Booking", "Coaching", "Community"] }
+      : { id: "selling", kind: "many", key: "selling", q: () => "What are you building?", sub: "Your plan includes them all. Pick everything you'll use.", options: ["Shop", "Booking", "Coaching", "Community"] }
   const [a, setA] = useState<Saved>(saved)
   // They typed their name at checkout, so we greet them by it and don't ask again.
   const [knewName] = useState(!!saved.owner_name.trim())
   const [knewBusiness] = useState(!!saved.business.trim() && saved.business.trim() !== "My business")
   // Never ask for what checkout already gave us.
-  const flowFor = (status: string) => QS.filter((x) => {
+  const flowFor = (status: string) => QS.map((x) => (x.id === "selling" ? sellQ : x)).filter((x) => {
     if (x.id === "from" || x.id === "bring") return status === EXISTING
     if (x.id === "name") return !knewName
     if (x.id === "business") return !knewBusiness
     if (x.id === "hello") return knewName && knewBusiness
+    if (x.id === "look") return looks.length > 0
     return true
   })
   const flow = useMemo(() => flowFor(a.status), [a.status])
@@ -83,6 +93,7 @@ export default function Welcome({ saved, slug, connect, connected, back }: { sav
   const pick = (key: Key, v: string, many: boolean) => {
     if (many) {
       const set = new Set(a[key].split(",").filter(Boolean))
+      if (!set.has(v) && set.size >= limit) { setErr(`Your plan includes ${limit === 2 ? "two" : limit}. Unpick one to choose this.`); return }
       set.has(v) ? set.delete(v) : set.add(v)
       const val = [...set].join(",")
       setA((x) => ({ ...x, [key]: val }))
@@ -114,7 +125,6 @@ export default function Welcome({ saved, slug, connect, connected, back }: { sav
     return () => removeEventListener("keydown", onKey)
   })
 
-  const imp = IMPORT[a.from]
   const link = `marvberry.com/store/${slug}`
   const progress = Math.round((at / (flow.length - 1)) * 100)
 
@@ -153,21 +163,19 @@ export default function Welcome({ saved, slug, connect, connected, back }: { sav
           )}
 
           {q.kind === "bring" && (
-            <div className="wf-block">
-              <p className="wf-sub">{imp ? imp.how : "Tell us where your store is now, and we'll bring it over with you."}</p>
-              <div className="wf-row">
-                {imp
-                  ? <a className="wf-btn" href={imp.href} onClick={() => save({ bring: "now", at: "stripe" })}>{imp.button}</a>
-                  : <button type="button" className="wf-btn" onClick={() => { save({ bring: "help" }); setHelp(true) }}>Bring it over with us</button>}
-                <button type="button" className="wf-later" onClick={() => { setA((x) => ({ ...x, bring: "later" })); save({ bring: "later" }); go(at + 1) }}>Do it later</button>
-              </div>
-              {imp && <button type="button" className="wf-help" onClick={() => setHelp(true)}>Need help bringing it over?</button>}
-            </div>
+            <BringOver from={a.from} onHelp={() => setHelp(true)} onDone={(how) => { setA((x) => ({ ...x, bring: how })); save({ bring: how }); go(at + 1) }} />
           )}
 
           {q.kind === "stripe" && (
             <div className="wf-block">
               {connected ? <p className="wf-good">&#10003; Your Stripe is connected.</p> : back === "again" ? <p className="wf-sub">Stripe wasn&rsquo;t connected that time. Pick up where you left off.</p> : null}
+              {!connected && (
+                <ol className="wf-steps">
+                  <li><span>1</span>Tap &ldquo;Connect your Stripe&rdquo; below.</li>
+                  <li><span>2</span>Sign in to Stripe. No account yet? You can make one right there.</li>
+                  <li><span>3</span>Approve Marvberry, and you&rsquo;ll come right back here to keep going.</li>
+                </ol>
+              )}
               <div className="wf-row">
                 {connected ? <button type="button" className="wf-btn" onClick={() => go(at + 1)}>Continue</button> : <a className="wf-btn" href={connect}>Connect your Stripe</a>}
                 {!connected && <button type="button" className="wf-later" onClick={() => go(at + 1)}>Do it later</button>}
@@ -176,18 +184,23 @@ export default function Welcome({ saved, slug, connect, connected, back }: { sav
           )}
 
           {q.kind === "look" && (
-            <div className="wf-block">
-              <div className="wf-row">
-                <a className="wf-btn" href="/shop/manage/page" onClick={() => save({ at: "done" })}>Choose my look</a>
-                <button type="button" className="wf-later" onClick={() => go(at + 1)}>Do it later</button>
-              </div>
+            <div className="wf-looks">
+              {looks.map((l) => (
+                <button key={l.id} type="button" className={"wf-look" + (a.look === l.id ? " on" : "")} onClick={() => { setA((x) => ({ ...x, look: l.id })); save({ look: l.id }); setTimeout(() => go(at + 1), 380) }}>
+                  <span className="wf-look-pic" aria-hidden>{l.preview}</span>
+                  <span className="wf-look-name">{l.name}<small>{l.vibe}</small></span>
+                </button>
+              ))}
             </div>
           )}
 
           {q.kind === "done" && (
             <div className="wf-block">
-              <p className="wf-sub">Your store lives at <b>{link}</b>. Everything you set aside is waiting in your back office.</p>
-              <div className="wf-row"><a className="wf-btn" href="/shop/manage">Open my back office</a></div>
+              <p className="wf-sub">Your store lives at <b>{link}</b>. {a.look ? "Next, add your photos and words to your look, and it's yours." : "Now the fun part: pick your look, and see your own business in it."}</p>
+              <div className="wf-row">
+                <a className="wf-btn" href={a.look ? `/shop/manage/page/studio?t=${a.look}` : "/shop/manage/page"}>{a.look ? "Make it mine" : "Choose my look"}</a>
+                <a className="wf-later" href="/shop/manage?tour=1">Open my back office</a>
+              </div>
             </div>
           )}
 
@@ -203,7 +216,7 @@ export default function Welcome({ saved, slug, connect, connected, back }: { sav
 
       <nav className="wf-nav" aria-label="Move between questions">
         <button type="button" onClick={() => go(at - 1)} disabled={at === 0} aria-label="Previous question">&#8963;</button>
-        <button type="button" onClick={next} disabled={at >= flow.length - 1 || q.kind === "hello" || q.kind === "bring" || q.kind === "stripe" || q.kind === "look"} aria-label="Next question">&#8964;</button>
+        <button type="button" onClick={next} disabled={at >= flow.length - 1 || q.kind === "hello" || q.kind === "bring" || q.kind === "stripe"} aria-label="Next question">&#8964;</button>
       </nav>
 
       <Help open={help} setOpen={setHelp} topic={help && a.from ? `Bringing my store over from ${a.from}` : undefined} />
@@ -222,7 +235,8 @@ html,body{margin:0;background:#fff}
 .wf-top img{height:26px;width:auto;display:block}
 .wf-lab{font-size:12px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:#6B655C}
 .wf-stage{flex:1;display:flex;align-items:center;padding:0 clamp(20px,8vw,160px) clamp(80px,12vh,140px);overflow:hidden}
-.wf-q{width:100%;max-width:820px}
+.wf-q{width:100%;max-width:1040px}
+.wf-q>.wf-h,.wf-q>.wf-sub{max-width:820px}
 .wf-q.up{animation:wfUp .6s cubic-bezier(.2,.8,.2,1) both}
 .wf-q.down{animation:wfDown .6s cubic-bezier(.2,.8,.2,1) both}
 @keyframes wfUp{from{opacity:0;transform:translateY(70px)}to{opacity:1;transform:none}}
@@ -248,6 +262,21 @@ html,body{margin:0;background:#fff}
 .wf-later{border:0;background:none;padding:0;font:inherit;font-size:15px;color:#6B655C;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 .wf-later:hover{color:#1A1A1A}
 .wf-help{display:block;margin-top:26px;border:0;background:none;padding:0;font:inherit;font-size:14.5px;color:#1A1A1A;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.wf-steps{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:14px;max-width:620px}
+.wf-steps li{display:flex;gap:14px;align-items:flex-start;font-size:17px;line-height:1.5}
+.wf-steps li span{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#1A1A1A;color:#fff;font-size:13px;font-weight:500}
+.wf-in-sm{margin-top:0;max-width:380px;font-size:20px}
+.wf-drop{display:block;margin-top:32px;max-width:620px;border:1.5px dashed #CFC9BF;border-radius:16px;padding:34px 24px;text-align:center;font-size:16px;color:#6B655C;cursor:pointer}
+.wf-drop:hover{border-color:#1A1A1A;color:#1A1A1A}
+.wf-drop.busy{opacity:.6;cursor:default}
+.wf-drop input{display:none}
+.wf-looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;margin-top:32px;max-width:1040px}
+.wf-look{display:block;border:1px solid #D9D3C9;border-radius:16px;overflow:hidden;background:#fff;padding:0;text-align:left;cursor:pointer;font:inherit;color:#1A1A1A;transition:border-color .2s,transform .2s}
+.wf-look:hover{border-color:#1A1A1A;transform:translateY(-2px)}
+.wf-look.on{border-color:#1A1A1A;box-shadow:0 0 0 2px #1A1A1A}
+.wf-look-pic{display:block;height:190px;overflow:hidden;background:#F3EFE8;border-bottom:1px solid #ECE8E2}
+.wf-look-name{display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px;font-family:"Cormorant Garamond",Georgia,serif;font-size:21px}
+.wf-look-name small{font-family:Jost,system-ui,sans-serif;font-size:12.5px;color:#6B655C;text-transform:capitalize}
 .wf-hint{font-size:13px;color:#8A847A}
 .wf-hint b{font-weight:500;color:#1A1A1A}
 .wf-good{margin:20px 0 0;font-size:17px}

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { ownerStore } from "../manage/owner"
 
-const KEYS = ["owner_name", "business", "size", "revenue", "selling", "status", "from", "bring", "at", "onboard"] as const
+const KEYS = ["owner_name", "business", "size", "revenue", "selling", "status", "from", "bring", "at", "look", "onboard"] as const
 
 export async function saveWelcome(answers: Partial<Record<(typeof KEYS)[number], string>>): Promise<void> {
   const store = await ownerStore()
