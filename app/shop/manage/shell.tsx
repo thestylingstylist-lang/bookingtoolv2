@@ -69,19 +69,19 @@ export default function ShopShell({ name, slug, logo, parts = ["shop", "communit
         {parts.includes("community") && row(`${P}/community`, "Community", "community", path.startsWith(`${P}/community`))}
         {parts.includes("booking") && row(`${P}/booking`, "Booking", "booking", under(BOOK))}
         {row(`${P}/page`, "Design", "design", path.startsWith(`${P}/page`))}
-        <div className="mt-2"><ShopFeedback collapsed={small} /></div>
       </nav>
       {small ? (
         <div className="flex flex-col items-center gap-3">
           {row(`${P}/settings`, "Settings", "settings", path.startsWith(`${P}/settings`))}
-          <button type="button" onClick={() => setHelp(true)} title="Need help?" aria-label="Need help?"><img src="/support-avatar.jpg" alt="" className="h-9 w-9 rounded-full object-cover" /></button>
+          <ShopFeedback collapsed />
+          <button type="button" data-help onClick={() => setHelp(true)} title="Need help?" aria-label="Need help?"><img src="/support-avatar.jpg" alt="" className="h-9 w-9 rounded-full object-cover" /></button>
           <form action="/shop/manage/signout" method="post"><button title="Sign out" aria-label="Sign out" className="grid h-8 w-8 place-items-center text-lxink/45 hover:text-lxink"><Icon k="out" /></button></form>
         </div>
       ) : (
-      // Same as the realtor menu: settings, then "Need help?" to reach us, then sign out.
+      // Settings, then Send feedback, then "Need help?" to reach us, then sign out.
       <div>
-        <div className="mb-5">{row(`${P}/settings`, "Settings", "settings", path.startsWith(`${P}/settings`))}</div>
-        <button type="button" onClick={() => setHelp(true)} className="mb-5 flex w-full items-center gap-3 rounded-full border border-[rgba(194,164,107,.45)] bg-white/60 p-1.5 pr-5 text-left transition-colors hover:bg-white">
+        <div className="mb-5">{row(`${P}/settings`, "Settings", "settings", path.startsWith(`${P}/settings`))}<div className="mt-1"><ShopFeedback /></div></div>
+        <button type="button" data-help onClick={() => setHelp(true)} className="mb-5 flex w-full items-center gap-3 rounded-full border border-[rgba(194,164,107,.45)] bg-white/60 p-1.5 pr-5 text-left transition-colors hover:bg-white">
           <img src="/support-avatar.jpg" alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
           <span className="font-lux text-[17px] text-lxink">Need help?</span>
         </button>
