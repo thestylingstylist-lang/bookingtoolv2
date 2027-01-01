@@ -16,9 +16,9 @@ export default function Plans({ plans, start }: { plans: Plan[]; start: string }
       </div>
       <div className="h6-jump">
         <div>
-          <p className="h6-tag">Business Jumpstart &middot; first 20 stores</p>
+          <p className="h6-tag">Business Jumpstart &middot; New Year special</p>
           <p className="h6-amt">{yearly ? "$109" : "$9.99"}<span>{per}</span></p>
-          <p className="h6-jump-note">Everything in Starter, at the founding price, and we build your store with you. When the 20 spots are gone, Starter is $29.</p>
+          <p className="h6-jump-note">Limited spots.</p>
         </div>
         <a href={start} className="h6-btn h6-btn-lg">Hold my spot</a>
       </div>
@@ -26,11 +26,11 @@ export default function Plans({ plans, start }: { plans: Plan[]; start: string }
         {plans.map((t) => (
           <div key={t.n} className={"h6-tier" + (t.best ? " best" : "")}>
             {t.best && <p className="h6-best">Best value</p>}
-            <p className="h6-tag">{t.n}</p>
-            <h3>{t.goal}</h3>
+            <h3>{t.n}</h3>
             <p className="h6-amt">{yearly ? t.y : t.m}<span>{per}</span></p>
             <p className="h6-yr" aria-live="polite">{yearly ? t.save : "\u00a0"}</p>
             <ul>{t.items.map((i) => <li key={i}>{i}</li>)}</ul>
+            <a href={start} className={"h6-btn h6-tier-btn" + (t.best ? "" : " h6-btn-ink")}>Choose {t.n}</a>
           </div>
         ))}
       </div>
