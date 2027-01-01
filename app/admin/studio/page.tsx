@@ -78,8 +78,8 @@ export default async function TeamStudio({ searchParams }: { searchParams: Promi
       {saved.length ? <div className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{saved.map((t) => <Card key={t.id} t={t} />)}</div> : <p className="mt-2 text-[14px] text-[#16151A]/60">None yet. Make one above, or copy a built-in one below.</p>}
 
       <h2 className="m-0 mt-12 font-lux text-[28px] font-normal">Built in</h2>
-      <p className="m-0 mt-1 text-[14px] text-[#16151A]/60">Always in the gallery. Copy one to make your own version.</p>
-      <div className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{BUILT_IN.map((t) => <Card key={t.id} t={t} built by={saved.find((x) => x.replaces === t.id)} />)}</div>
+      <p className="m-0 mt-1 text-[14px] text-[#16151A]/60">In the gallery until one of yours takes its place. Copy one to make your own version.</p>
+      <div className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{BUILT_IN.filter((t) => !saved.some((x) => x.replaces === t.id && x.published !== false)).map((t) => <Card key={t.id} t={t} built by={saved.find((x) => x.replaces === t.id)} />)}</div>
     </div>
   )
 }

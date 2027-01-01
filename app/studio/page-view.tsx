@@ -241,10 +241,12 @@ function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "
   // How wide the words run, as a share of the page (cqw). The phone keeps its own once she changes it there.
   const dw = s.f[`${k}_w`] ? Number(s.f[`${k}_w`]) : null, mw = s.f[`${k}_mw`] ? Number(s.f[`${k}_mw`]) : null
   // How big the words are, as a share of their usual size. The phone keeps its own once she changes it there.
+  // Which way the words line up: left, centre or right. The phone keeps its own once she changes it there.
+  const al = s.f[`${k}_al`], mal = s.f[`${k}_mal`]
   const fs = s.f[`${k}_fs`] ? Number(s.f[`${k}_fs`]) / 100 : null, mfs = s.f[`${k}_mfs`] ? Number(s.f[`${k}_mfs`]) / 100 : null
   const style = ink || mink || dxy || mxy ? ({ ...(ink ? { color: ink } : {}), ...(mink ? { "--mtc": mink } : {}), ...(dxy ? { transform: `translate(${dxy[0]}cqw, ${dxy[1]}cqw)` } : {}), ...(mxy ? { "--mtx": `${mxy[0]}cqw`, "--mty": `${mxy[1]}cqw` } : {}) } as React.CSSProperties) : undefined
-  const wstyle = { ...(style ?? {}), ...(dw ? { width: `${dw}cqw`, maxWidth: "none" } : {}), ...(mw ? { "--mtw": `${mw}cqw` } : {}), ...(fs ? { zoom: fs } : {}), ...(mfs ? { "--mfs": mfs } : {}) } as React.CSSProperties
-  const pc = [mink && "ds-tc-m", mxy && "ds-tm-m", mw && "ds-tw-m", mfs && "ds-fs-m"].filter(Boolean).join(" ")
+  const wstyle = { ...(style ?? {}), ...(dw ? { width: `${dw}cqw`, maxWidth: "none" } : {}), ...(mw ? { "--mtw": `${mw}cqw` } : {}), ...(fs ? { zoom: fs } : {}), ...(mfs ? { "--mfs": mfs } : {}), ...(al ? { textAlign: al as "left" | "center" | "right" } : {}), ...(mal ? { "--mal": mal } : {}) } as React.CSSProperties
+  const pc = [mink && "ds-tc-m", mxy && "ds-tm-m", mw && "ds-tw-m", mfs && "ds-fs-m", mal && "ds-al-m"].filter(Boolean).join(" ")
   const start = useRef<{ x: number; y: number; dx: number; dy: number; w: number } | null>(null)
   const wide = useRef<{ x: number; w: number; page: number } | null>(null)
   if (!edit) {
@@ -627,7 +629,8 @@ const CSS = `
 .ds-movable{position:relative}
 .ds-mb{display:none}.ds-only-m{display:none}
 @container ds (max-width:699px){.ds .ds-tw-m{width:var(--mtw)!important;max-width:none!important}.ds .ds-tc-m{color:var(--mtc)!important}
-.ds .ds-fs-m{zoom:var(--mfs)!important}.ds .ds-tm-m{transform:translate(var(--mtx,0px),var(--mty,0px))!important}.ds-dk{display:none}.ds-mb{display:inline}.ds-only-m{display:revert}.ds-only-d{display:none}}
+.ds .ds-fs-m{zoom:var(--mfs)!important}
+.ds .ds-al-m{text-align:var(--mal)!important}.ds .ds-tm-m{transform:translate(var(--mtx,0px),var(--mty,0px))!important}.ds-dk{display:none}.ds-mb{display:inline}.ds-only-m{display:revert}.ds-only-d{display:none}}
 .ds-move{position:absolute;left:-26px;top:.15em;width:20px;height:20px;display:grid;place-items:center;font:400 14px/1 system-ui;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:6px;cursor:grab;opacity:0;transition:opacity .2s;user-select:none;touch-action:none;text-shadow:none;letter-spacing:0;text-transform:none}
 .ds-movable:hover>.ds-move,.ds-movable:focus>.ds-move{opacity:1}
 .ds-wgrip{position:absolute;top:0;bottom:0;right:-10px;width:8px;cursor:ew-resize;border-right:2px solid var(--ink,#1A1A1A);opacity:0;transition:opacity .2s;touch-action:none;user-select:none}
