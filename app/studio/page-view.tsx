@@ -531,7 +531,7 @@ const CSS = `
 .ds-link{margin-top:34px;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);background:transparent;color:var(--ink);border-radius:999px;padding:8px 12px;font:400 11px var(--body);letter-spacing:.08em;cursor:pointer}
 .ds-services{padding:var(--pad) clamp(24px,5cqw,72px)}
 .ds-services.v-split{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(32px,6cqw,110px);align-items:start}
-.ds-services.v-split .ds-row{display:block;position:sticky;top:110px}
+.ds-services.v-split .ds-row{display:block;position:sticky;top:calc(var(--ds-stick,0px) + 84px + 26px)}
 .ds-services.v-split>.ds-btn-wrap{grid-column:2}
 .ds-services.v-stack{padding-top:clamp(40px,5cqw,80px)}
 .ds-services.v-stack .ds-row{position:sticky;top:calc(var(--ds-stick,0px) + 84px);z-index:6;background:var(--bg);display:flex;align-items:baseline;gap:18px;padding:18px 0;margin:0}
