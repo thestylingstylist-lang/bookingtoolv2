@@ -1,19 +1,22 @@
 "use server"
 
 import { headers } from "next/headers"
-import { stripe, shopMonthlyPrice } from "@/lib/stripe"
+import { stripe, shopMonthlyPrice, shopPlanPrice, SHOP_PLANS, type ShopPlanKey } from "@/lib/stripe"
 
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export type ShopStarted = { ok: true; clientSecret: string; returnUrl: string } | { ok: false; error: string }
 
 // Marvberry Shop sign-up: a $9.99 monthly subscription. No app account yet; the team sets up each shop.
-export async function startShop(form: { name: string; email: string; business: string; ref?: string }): Promise<ShopStarted> {
+export async function startShop(form: { name: string; email: string; business: string; ref?: string; plan?: string; yearly?: boolean }): Promise<ShopStarted> {
   const name = form.name.trim()
   const email = form.email.trim().toLowerCase()
   const business = form.business.trim()
   if (!name) return { ok: false, error: "Enter your name." }
   if (!emailRe.test(email)) return { ok: false, error: "Enter a valid email address." }
+  // Which plan they picked on the homepage. Anything unknown falls back to the $9.99 monthly Jumpstart.
+  const plan = form.plan && form.plan in SHOP_PLANS ? (form.plan as ShopPlanKey) : null
+  const yearly = !!form.yearly && !!plan
   try {
     const s = stripe()
     // Invited by an owner? Remember whose link it was, so she gets her free month when they pay.
@@ -26,10 +29,10 @@ export async function startShop(form: { name: string; email: string; business: s
     const customer = existing.data[0]?.id ?? (await s.customers.create({ email, name, metadata: { product: "marvberry_shop", business } })).id
     const sub = await s.subscriptions.create({
       customer,
-      items: [{ price: await shopMonthlyPrice(s) }],
+      items: [{ price: plan ? await shopPlanPrice(s, plan, yearly) : await shopMonthlyPrice(s) }],
       payment_behavior: "default_incomplete",
       payment_settings: { save_default_payment_method: "on_subscription" },
-      metadata: { product: "marvberry_shop", business, ...(ref ? { ref } : {}) },
+      metadata: { product: "marvberry_shop", business, plan: plan ?? "jumpstart", billing: yearly ? "yearly" : "monthly", ...(ref ? { ref } : {}) },
       expand: ["latest_invoice.confirmation_secret"],
     })
     const secret = (sub.latest_invoice as { confirmation_secret?: { client_secret?: string } } | null)?.confirmation_secret?.client_secret

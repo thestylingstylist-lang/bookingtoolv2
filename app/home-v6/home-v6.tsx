@@ -10,8 +10,9 @@ import Globe6 from "./globe6"
 import Plans, { type Plan } from "./plans"
 import ProductTabs, { type Tab } from "./product-tabs"
 import PayShip from "./pay-ship"
+import PlanCheckout from "./plan-checkout"
 
-const START = "/shop"
+const START = "#pricing"
 
 const TABS: Tab[] = [
   { k: "Shop", h: "Give your customers something to take home.", line: "The products you recommend and the guides you\u2019ve made, in a shop that feels like part of your business.", img: "shop-grid", alt: "The Maison Ivy Studio shop, with its products" },
@@ -128,10 +129,8 @@ export default function HomeV6() {
         {/* 08 Pricing */}
         <section className="h6-sec bg-ivory" id="pricing">
           <div className="h6-head">
-            <h2>A plan for where your business <em>is today.</em></h2>
-            <p className="h6-lead">Choose the plan that&rsquo;s right for you.</p>
+            <h2>Choose the plan <em>that&rsquo;s right for you.</em></h2>
             <p className="h6-guarantee">100% money-back guarantee.</p>
-            <p className="h6-jump-line">Get started at $9.99 with one of our first 20 introductory spots.</p>
           </div>
           <Plans plans={PLANS} start={START} />
         </section>
@@ -154,6 +153,7 @@ export default function HomeV6() {
         </section>
       </main>
 
+      <PlanCheckout stripeKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""} />
       <footer className="h6-foot bg-charcoal">
         <img src="/marvberry-wordmark.png" alt="Marvberry" />
         <nav aria-label="Footer"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/shop/login">Sign in</a></nav>
@@ -166,7 +166,6 @@ export default function HomeV6() {
 const CSS = `
 .h6{--ink:#1A1A1A;--soft:#6B655C;--line:#ECE9E4;--green:#FCFC04;--green-ink:#1A1A1A;overflow-x:clip;background:#fff;color:var(--ink);font:300 17px/1.65 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .h6{--ivory:#F7F4EF;--charcoal:#1C1B19}
-.h6-sec{padding-bottom:clamp(120px,14vw,208px)}
 .bg-ivory,.bg-charcoal{box-shadow:0 0 0 100vmax var(--b);clip-path:inset(0 -100vmax);background:var(--b)}
 .bg-ivory{--b:var(--ivory)}
 .bg-charcoal{--b:var(--charcoal);color:#fff}
@@ -183,7 +182,7 @@ const CSS = `
 .h6 em,.h6-word{font-style:italic;color:var(--ink)}
 .h6-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .h6-kick{margin:0 0 14px;font-size:12px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--soft)}
-.h6-btn{display:inline-flex;align-items:center;justify-content:center;background:var(--green);color:var(--ink)!important;border-radius:999px;padding:12px 24px;font-size:14.5px;font-weight:400;letter-spacing:.01em;transition:transform .2s,filter .2s}
+.h6-btn{font:inherit;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;background:var(--green);color:var(--ink)!important;border-radius:999px;padding:12px 24px;font-size:14.5px;font-weight:400;letter-spacing:.01em;transition:transform .2s,filter .2s}
 .h6-btn:hover{filter:brightness(.95);transform:translateY(-1px)}
 .h6-btn-ink{background:var(--ink);color:#fff!important}
 .h6-btn-lg{padding:20px 46px;font-size:15px;font-weight:500;letter-spacing:.16em;text-transform:uppercase}.h6-btn-sm{padding:10px 20px;font-size:14px}
@@ -230,7 +229,7 @@ const CSS = `
 .h6-reel-page::after{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(rgba(255,255,255,0),#fff 92%)}
 .h6-reel-track{margin:0 clamp(20px,4vw,64px);height:3px;background:var(--line);border-radius:2px;overflow:hidden}
 .h6-reel-line{height:100%;background:var(--green);transform-origin:left;transform:scaleX(0)}
-.h6-sec{padding:clamp(88px,12vw,168px) clamp(20px,5vw,80px) 0;max-width:1440px;margin:0 auto}
+.h6-sec{padding:clamp(88px,12vw,168px) clamp(20px,5vw,80px) clamp(120px,14vw,208px);max-width:1440px;margin:0 auto}
 .h6-head{max-width:980px;margin:0 auto clamp(56px,7vw,96px);text-align:center}.h6-head.wide{max-width:1100px}
 .h6 h2{font-size:clamp(26px,2.6vw,40px);line-height:1.15;text-wrap:balance}
 .h6 h2 em{display:table;margin:.06em auto 0;font-size:2.1em;line-height:1.02}
@@ -301,7 +300,9 @@ const CSS = `
 .h6-tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;max-width:1240px;margin:0 auto}
 .h6-tier{position:relative;background:#fff;border:1px solid var(--line);border-radius:28px;padding:clamp(28px,3vw,40px)}
 .h6-tier.best{border:1.5px solid var(--ink)}
-.h6-best{position:absolute;top:-13px;left:clamp(28px,3vw,40px);margin:0;background:var(--ink);color:#fff;font-size:11.5px;letter-spacing:.08em;padding:5px 12px;border-radius:999px}
+.h6-tier{display:flex;flex-direction:column}.h6-tier ul{flex:1}
+.h6-tier-btn{margin-top:28px;width:100%}
+.h6-best{position:absolute;top:-13px;left:clamp(28px,3vw,40px);margin:0;background:var(--green);color:var(--ink);font-weight:500;font-size:11.5px;letter-spacing:.08em;padding:5px 12px;border-radius:999px}
 .h6-tier h3{font-size:30px;line-height:1.1;margin-top:10px}
 .h6-amt{margin:20px 0 0;font-family:Jost,system-ui,sans-serif;font-weight:300;font-size:46px;line-height:1;letter-spacing:-.03em;font-variant-numeric:lining-nums tabular-nums}
 .h6-amt span{font-size:15px;letter-spacing:0;color:var(--soft)}
@@ -319,7 +320,7 @@ const CSS = `
 .h6-qs summary::after{content:"+";font-family:Jost,sans-serif;font-weight:300;color:var(--soft)}
 .h6-qs details[open] summary::after{content:"\\2212"}
 .h6-qs details p{margin:12px 0 0;color:var(--soft);max-width:640px}
-.h6-close{text-align:center;padding:clamp(120px,15vw,220px) clamp(20px,5vw,80px) clamp(150px,18vw,260px)}
+.h6-close{text-align:center;padding:clamp(120px,15vw,220px) clamp(20px,5vw,80px)}
 .h6-close h2{font-size:clamp(28px,3.2vw,48px);line-height:1.1}
 .h6-close p{margin:28px 0 40px;font-size:clamp(18px,1.6vw,23px);color:var(--ink)}
 .h6-foot{display:flex;align-items:center;gap:32px;padding:32px clamp(20px,4vw,64px);border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
