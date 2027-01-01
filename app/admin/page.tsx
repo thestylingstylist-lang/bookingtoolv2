@@ -12,6 +12,7 @@ import { formatInTimeZone } from "date-fns-tz"
 import { CHAT_ZOOM } from "@/app/chat/config"
 import DemoCard from "./demo-card"
 import { DEMO_BUSINESS } from "@/lib/demo"
+import { shopNumbers } from "@/lib/shop-numbers"
 
 export const dynamic = "force-dynamic"
 
@@ -52,12 +53,14 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   const weekAgo = new Date(now.getTime() - 7 * 86400000).toISOString()
 
   const admin = createAdminClient()
-  const [agentsRes, usersRes, unreadRes, feedbackRes, goalRes] = await Promise.all([
+  const [agentsRes, usersRes, unreadRes, feedbackRes, goalRes, shop, storesRes] = await Promise.all([
     admin.from("agents").select("id, business_name, full_name, created_at, trial_ends_at, subscription_status").neq("business_name", DEMO_BUSINESS).neq("plan", "card"),
     admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
     admin.from("support_messages").select("id", { count: "exact", head: true }).eq("from_team", false).eq("read_by_team", false),
     admin.from("feedback").select("id", { count: "exact", head: true }).gte("created_at", weekAgo),
     admin.from("admin_settings").select("value").eq("key", goalKey).maybeSingle(),
+    shopNumbers(),
+    admin.from("stores").select("id, owner_email, created_at").limit(5000),
   ])
 
   // Unanswered messages from realtors, newest first, one line per realtor.
@@ -136,12 +139,18 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   const withStatus = agents.map((a) => ({ ...a, st: statusOf(a) }))
   const count = (k: string) => withStatus.filter((a) => a.st.key === k).length
 
-  const paying = count("paying")
-  const mrr = paying * MONTHLY_PRICE
+  const agentsPaying = count("paying")
+  // Marvberry Shop: every store owner's plan, counted with the agents so the numbers add up in one place.
+  const stores = ((storesRes.data ?? []) as { id: string; owner_email: string | null; created_at: string }[]).filter((x) => !isAdminEmail(x.owner_email ?? ""))
+  const storesNew = stores.filter((x) => new Date(x.created_at) >= qStart).length
+  const shopMrr = shop.mrrCents / 100
+  const paying = agentsPaying + shop.paying
+  const mrr = agentsPaying * MONTHLY_PRICE + shopMrr
+  const perCustomer = paying > 0 ? mrr / paying : MONTHLY_PRICE
   const projected = mrr * 3
   const goal = goalRes.data?.value != null ? Number(goalRes.data.value) : null
   const pct = goal && goal > 0 ? Math.min(100, (projected / goal) * 100) : 0
-  const payingNeeded = goal ? Math.ceil(goal / (MONTHLY_PRICE * 3)) : 0
+  const payingNeeded = goal ? Math.ceil(goal / (perCustomer * 3)) : 0
   const moreNeeded = Math.max(0, payingNeeded - paying)
 
   const newThisQuarter = agents.filter((a) => new Date(a.created_at) >= qStart).length
@@ -285,7 +294,8 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
             <p className="text-xs font-semibold uppercase tracking-wider text-[#16151a]/45">Monthly revenue</p>
             <p className="mt-1 text-5xl font-semibold tracking-tight text-[#16151a]">{money(mrr)}</p>
             <p className="mt-1 text-sm text-[#16151a]/55">
-              {paying} paying × {money(MONTHLY_PRICE)}/month
+              {shop.paying} {shop.paying === 1 ? "store" : "stores"} · {money(shopMrr)}/month{agentsPaying > 0 ? ` and ${agentsPaying} ${agentsPaying === 1 ? "agent" : "agents"} · ${money(agentsPaying * MONTHLY_PRICE)}/month` : ""}
+              {!shop.ok && <span className="block text-[#b42318]">Couldn&rsquo;t reach Stripe just now, so stores aren&rsquo;t counted. Refresh in a moment.</span>}
             </p>
           </div>
           <div className="text-right">
@@ -313,16 +323,31 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
             <p className="mt-3 text-sm font-medium text-[#16151a]">
               {moreNeeded === 0
                 ? "You’re on pace to hit it."
-                : `${moreNeeded} more paying ${moreNeeded === 1 ? "agent" : "agents"} gets you there.`}
+                : `About ${moreNeeded} more paying ${moreNeeded === 1 ? "customer" : "customers"} gets you there.`}
             </p>
           </div>
         )}
       </section>
 
+      {/* Marvberry Shop */}
+      <p className="mt-6 text-xs font-semibold uppercase tracking-wider text-[#16151a]/45">Marvberry Shop</p>
+      <div className="mt-2 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <Stat label="Stores" value={stores.length} href="/admin/stores" />
+        <Stat label="Paying stores" value={shop.paying} href="/admin/stores" />
+        <Stat label="Store revenue / month" value={money(shopMrr)} />
+        <Stat label="Payment failed" value={shop.pastDue} href="/admin/stores" accent={shop.pastDue > 0} />
+        <Stat label="Not paying yet" value={Math.max(0, stores.length - shop.paying - shop.pastDue)} href="/admin/office" />
+        <Stat label={`New stores in Q${q}`} value={storesNew} />
+      </div>
+      {Object.keys(shop.byPlan).length > 0 && (
+        <p className="mt-2 text-sm text-[#16151a]/55">{Object.entries(shop.byPlan).map(([k, v]) => `${k}: ${v}`).join(" · ")}</p>
+      )}
+
       {/* Counts */}
-      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <p className="mt-6 text-xs font-semibold uppercase tracking-wider text-[#16151a]/45">Agents</p>
+      <div className="mt-2 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Stat label="Total agents" value={agents.length} href="/admin/agents" />
-        <Stat label="Paying" value={paying} href="/admin/agents" />
+        <Stat label="Paying" value={agentsPaying} href="/admin/agents" />
         <Stat label="On trial" value={count("trial")} href="/admin/agents" />
         <Stat label="Trial ended" value={count("expired")} href="/admin/agents" />
         <Stat label="Canceled" value={count("canceled")} href="/admin/agents" />
