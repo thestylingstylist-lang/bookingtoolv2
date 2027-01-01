@@ -20,8 +20,6 @@ export type Task = {
 }
 
 const QUIET_DAYS = 5
-// Where "Schedule a support call" goes. Swap in the team's booking link once it's set.
-const CALL_LINK = process.env.SUPPORT_CALL_URL || "https://www.marvberry.com/shop/open?to=help"
 const first = (n: string) => n.trim().split(/\s+/)[0] || ""
 const recent = (iso?: string) => !!iso && Date.now() - new Date(iso).getTime() < QUIET_DAYS * 86400000
 
@@ -63,7 +61,7 @@ export async function officeTasks(): Promise<Task[]> {
       id: `${kind}:${s.id}`, who: "Camille", why, to: email, store: s.name, storeId: s.id,
       subject: kind === "card" ? `One last step for ${s.name}` : "We're here to help",
       // Alecia's follow-up, word for word; only the missing step changes. Whoever sends it signs it: Camille.
-      body: `Hey ${name || "there"},\n\nI noticed you haven't ${missing} yet, and I want you to know we're here to help.\n\n${extra}If you're stuck, have a question or would prefer someone to walk you through the steps, here are two ways we can support you:\n\nGet support: ${site}/shop/open?to=help\nSchedule a support call: ${CALL_LINK}\n\nIs there something you wish you could do on Marvberry? Perhaps a feature you love on another platform that you'd like to see here?\n\nShare your feedback: ${site}/shop/open?to=feedback\n\nWe review every suggestion, take your ideas seriously and move quickly to make improvements.\n\nWe're here to help you succeed.\n\nCamille\nMarvberry`,
+      body: `Hey ${name || "there"},\n\nI noticed you haven't ${missing} yet, and I want you to know we're here to help.\n\n${extra}If you're stuck, have a question or would prefer someone to walk you through the steps, here's how we can support you:\n\nGet support: ${site}/shop/open?to=help\n\nIs there something you wish you could do on Marvberry? Perhaps a feature you love on another platform that you'd like to see here?\n\nShare your feedback: ${site}/shop/open?to=feedback\n\nWe review every suggestion, take your ideas seriously and move quickly to make improvements.\n\nWe're here to help you succeed.\n\nCamille\nMarvberry`,
     })
   }))
 
