@@ -1,19 +1,19 @@
-// Marvberry home page (marvberry.com): v5, the SaaS layout. v4 (the storyboard) is in ./home-v4.
+// Marvberry home page (marvberry.com): v6, Marvberry Shop. v5 (the SaaS layout) is kept in ./home-v5.
 import type { Metadata } from "next"
-import HomeV5 from "./home-v5/home-v5"
+import HomeV6 from "./home-v6/home-v6"
 import SiteTracker from "./site-tracker"
 import Clarity from "./clarity"
 
 export const metadata: Metadata = {
-  title: { absolute: "Marvberry | Build a business, not just a website" },
+  title: { absolute: "Marvberry | Give your customers more ways to buy from you" },
   alternates: { canonical: "/" },
-  description: "Your website, booking, shop and community in one place, plus a back office that shows you who your best clients are and what to do next. Built by sales and business people.",
+  description: "You\u2019ve already built a business people love. Now give them more ways to experience it: a shop, booking, coaching and community in one place.",
 }
 
 export default function Home() {
   return (
     <>
-      <HomeV5 />
+      <HomeV6 />
       <SiteTracker />
       <Clarity />
     </>
