@@ -13,6 +13,8 @@ import PayShip from "./pay-ship"
 import PlanCheckout from "./plan-checkout"
 
 const START = "#pricing"
+// Turn on once the 1-minute tour video is in.
+const SHOW_TOUR = false
 
 const TABS: Tab[] = [
   { k: "Shop", h: "Give your customers something to take home.", line: "The products you recommend and the guides you\u2019ve made, in a shop that feels like part of your business.", img: "shop-grid", alt: "The Maison Ivy Studio shop, with its products" },
@@ -76,8 +78,8 @@ export default function HomeV6() {
           <ProductTabs tabs={TABS} />
         </section>
 
-        {/* 03 Product demonstration */}
-        <section className="h6-sec h6-tour bg-charcoal" id="tour">
+        {/* 03 Product demonstration — hidden until the tour video is recorded. */}
+        {SHOW_TOUR && <section className="h6-sec h6-tour bg-charcoal" id="tour">
           <div className="h6-head">
             <h2>See how your next sale <em>comes together.</em></h2>
             <p className="h6-lead">From adding your first product to receiving your first payment, see how everything works together in one place.</p>
@@ -88,7 +90,7 @@ export default function HomeV6() {
           </div>
           <p className="h6-tour-line">One minute. A real store. A real checkout. A real sale.</p>
           <a href="#tour" className="h6-btn h6-btn-lg">Watch the 1-minute tour</a>
-        </section>
+        </section>}
 
         {/* 04 Business intelligence */}
         <section className="h6-sec bg-ivory" id="insights">
