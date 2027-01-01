@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { freeSlug } from "@/lib/my-stores"
 import { ownerCookie } from "@/lib/owner-2fa"
 import { sendEmail } from "@/lib/email"
+import { sendWelcome } from "@/lib/welcome-email"
 
 const DAY = 86400
 
@@ -49,6 +50,7 @@ export async function GET(req: Request) {
         text: `${who} just paid and opened their store.\nPlan: ${plan}\nEmail: ${email}\nThey're answering the welcome questions now.`,
         fromName: "Marvberry",
       }).catch(() => false)
+      await sendWelcome(email, customer.name ?? "")
     }
     const res = NextResponse.redirect(new URL("/shop/welcome", req.url), 303)
     res.cookies.set(...ownerCookie(storeId, email))
