@@ -416,7 +416,7 @@ export default function StudioEditor({ initial, live: wasLive, slug, name: store
             )}
           </div>
         )}
-        {bars.map((b, i) => {
+        {!look && bars.map((b, i) => {
           const s = studio.sections.find((x) => x.id === b.id)
           if (!s) return null
           return (
