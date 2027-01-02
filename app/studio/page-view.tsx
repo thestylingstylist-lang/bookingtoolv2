@@ -245,14 +245,16 @@ function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "
   const al = s.f[`${k}_al`], mal = s.f[`${k}_mal`]
   const fs = s.f[`${k}_fs`] ? Number(s.f[`${k}_fs`]) / 100 : null, mfs = s.f[`${k}_mfs`] ? Number(s.f[`${k}_mfs`]) / 100 : null
   const style = ink || mink || dxy || mxy ? ({ ...(ink ? { color: ink } : {}), ...(mink ? { "--mtc": mink } : {}), ...(dxy ? { transform: `translate(${dxy[0]}cqw, ${dxy[1]}cqw)` } : {}), ...(mxy ? { "--mtx": `${mxy[0]}cqw`, "--mty": `${mxy[1]}cqw` } : {}) } as React.CSSProperties) : undefined
-  const wstyle = { ...(style ?? {}), ...(dw ? { width: `${dw}cqw`, maxWidth: "none" } : {}), ...(mw ? { "--mtw": `${mw}cqw` } : {}), ...(fs ? { zoom: fs } : {}), ...(mfs ? { "--mfs": mfs } : {}), ...(al ? { textAlign: al as "left" | "center" | "right" } : {}), ...(mal ? { "--mal": mal } : {}) } as React.CSSProperties
-  const pc = [mink && "ds-tc-m", mxy && "ds-tm-m", mw && "ds-tw-m", mfs && "ds-fs-m", mal && "ds-al-m"].filter(Boolean).join(" ")
+  const wstyle = { ...(style ?? {}), ...(dw ? { width: `${+(dw * (fs ?? 1)).toFixed(2)}cqw`, maxWidth: "none" } : {}), ...(mw ? { "--mtw": `${+(mw * (mfs ?? fs ?? 1)).toFixed(2)}cqw` } : {}), ...(al ? { textAlign: al as "left" | "center" | "right" } : {}), ...(mal ? { "--mal": mal } : {}) } as React.CSSProperties
+  const pc = [mink && "ds-tc-m", mxy && "ds-tm-m", mw && "ds-tw-m", mal && "ds-al-m"].filter(Boolean).join(" ")
   const start = useRef<{ x: number; y: number; dx: number; dy: number; w: number } | null>(null)
   const wide = useRef<{ x: number; w: number; page: number } | null>(null)
+  // Word size scales only the letters, inside the box, so the box keeps the width she gave it on every browser.
+  const zi = (c: React.ReactNode) => fs || mfs ? <span className={"ds-zi" + (mfs ? " ds-fs-m" : "")} style={{ ...(fs ? { zoom: fs } : {}), ...(mfs ? { "--mfs": mfs } : {}) } as React.CSSProperties}>{c}</span> : c
   if (!edit) {
-    if (mv === undefined || mv === dv) return dv ? <Tag className={[cls, pc].filter(Boolean).join(" ") || undefined} style={wstyle}>{dv}</Tag> : null
+    if (mv === undefined || mv === dv) return dv ? <Tag className={[cls, pc].filter(Boolean).join(" ") || undefined} style={wstyle}>{zi(dv)}</Tag> : null
     // Different words on phones: both are on the page, and the screen size picks one.
-    return <Tag className={[cls, pc, !dv && "ds-only-m", !mv && "ds-only-d"].filter(Boolean).join(" ") || undefined} style={wstyle}><span className="ds-dk">{dv}</span><span className="ds-mb">{mv}</span></Tag>
+    return <Tag className={[cls, pc, !dv && "ds-only-m", !mv && "ds-only-d"].filter(Boolean).join(" ") || undefined} style={wstyle}>{zi(<><span className="ds-dk">{dv}</span><span className="ds-mb">{mv}</span></>)}</Tag>
   }
   // Grab the little handle beside the words to move them around the section. Double-click it to put them back.
   const grip = (
@@ -267,7 +269,7 @@ function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "
   const sizer = (
     <span className="ds-wgrip" contentEditable={false} title="Drag to make the words wider or narrower · double-click to put it back"
       onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); const box = (e.currentTarget as HTMLElement).parentElement as HTMLElement; const page = (box.closest(".ds-wrap") as HTMLElement).offsetWidth; wide.current = { x: e.clientX, w: box.offsetWidth, page }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId) }}
-      onPointerMove={(e) => { const st = wide.current; if (!st) return; const box = (e.currentTarget as HTMLElement).parentElement as HTMLElement; const cq = Math.max(12, Math.min(96, ((st.w + e.clientX - st.x) / st.page) * 100)); box.style.width = `${cq}cqw`; box.style.maxWidth = "none"; box.dataset.w = String(Math.round(cq * 10) / 10) }}
+      onPointerMove={(e) => { const st = wide.current; if (!st) return; const box = (e.currentTarget as HTMLElement).parentElement as HTMLElement; const cq = Math.max(12, Math.min(96, ((st.w + e.clientX - st.x) / st.page) * 100)); box.style.width = `${cq}cqw`; box.style.maxWidth = "none"; box.dataset.w = String(Math.round((cq / ((ph ? mfs ?? fs : fs) ?? 1)) * 10) / 10) }}
       onPointerUp={(e) => { const box = (e.currentTarget as HTMLElement).parentElement as HTMLElement; wide.current = null; if (box.dataset.w) edit.set(s.id, wkey, box.dataset.w) }}
       onDoubleClick={(e) => { e.stopPropagation(); edit.set(s.id, wkey, "") }} />
   )
@@ -285,7 +287,7 @@ function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "
       onBlur={(e) => { const nv = (e.currentTarget as HTMLElement).innerText.replace(/⠿\s*/g, "").replace(/\u200B/g, "").replace(/\n{3,}/g, "\n\n").trim(); if (nv !== v) edit.set(s.id, k, nv) }}
       onKeyDown={(e) => { if (e.key === "Enter" && Tag !== "p" && Tag !== "blockquote") { e.preventDefault(); (e.currentTarget as HTMLElement).blur() } }}
     >
-      {grip}{v || "\u200B"}{sizer}
+      {grip}{zi(v || "\u200B")}{sizer}
     </Tag>
   )
 }
@@ -629,6 +631,7 @@ const CSS = `
 .ds-movable{position:relative}
 .ds-mb{display:none}.ds-only-m{display:none}
 @container ds (max-width:699px){.ds .ds-tw-m{width:var(--mtw)!important;max-width:none!important}.ds .ds-tc-m{color:var(--mtc)!important}
+.ds .ds-zi{display:block}
 .ds .ds-fs-m{zoom:var(--mfs)!important}
 .ds .ds-al-m{text-align:var(--mal)!important}.ds .ds-tm-m{transform:translate(var(--mtx,0px),var(--mty,0px))!important}.ds-dk{display:none}.ds-mb{display:inline}.ds-only-m{display:revert}.ds-only-d{display:none}}
 .ds-move{position:absolute;left:-26px;top:.15em;width:20px;height:20px;display:grid;place-items:center;font:400 14px/1 system-ui;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:6px;cursor:grab;opacity:0;transition:opacity .2s;user-select:none;touch-action:none;text-shadow:none;letter-spacing:0;text-transform:none}
@@ -662,7 +665,10 @@ const CSS = `
 .ds [data-section]{position:relative;display:flex;flex-direction:column}
 .ds [data-section]>*:first-child{flex:1}
 .ds [data-section].ds-hset{height:var(--h);overflow:hidden}
-@container ds (max-width:699px){.ds [data-section].ds-hset{height:auto;overflow:visible}.ds [data-section].ds-mhset{height:var(--mh);overflow:hidden}.ds:not(.editing) .ds-mhide{display:none}.ds.editing .ds-mhide{opacity:.35}}
+/* A section she's made taller or shorter: the section itself fills that height (photo and all, no empty band), and its words sit in the middle so the space above and below stays even. */
+.ds [data-section].ds-hset>*:not(.ds-resize):not(.ds-sec-bar){height:100%;min-height:0!important;box-sizing:border-box}
+.ds [data-section].ds-hset .ds-hero-tx,.ds [data-section].ds-hset .ds-split-tx{align-self:center;padding-top:clamp(24px,4cqw,64px);padding-bottom:clamp(24px,4cqw,64px)}
+@container ds (max-width:699px){.ds [data-section].ds-hset{height:auto;overflow:visible}.ds [data-section].ds-mhset{height:var(--mh);overflow:hidden}.ds [data-section].ds-mhset>*:not(.ds-resize):not(.ds-sec-bar){height:100%;min-height:0!important;box-sizing:border-box}.ds [data-section].ds-mhset .ds-hero-tx,.ds [data-section].ds-mhset .ds-split-tx{align-self:center;padding-top:32px;padding-bottom:32px}.ds:not(.editing) .ds-mhide{display:none}.ds.editing .ds-mhide{opacity:.35}}
 .ds [data-section][style*="--h"]>*:first-child{min-height:0!important;height:auto!important}
 .ds-resize{position:absolute;left:0;right:0;bottom:-6px;height:12px;z-index:12;cursor:ns-resize;touch-action:none;display:flex;justify-content:center;align-items:center}
 .ds-resize::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed transparent}
