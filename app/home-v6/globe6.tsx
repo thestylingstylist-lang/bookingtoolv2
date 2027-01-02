@@ -53,7 +53,7 @@ export default function Globe6() {
           <div className="h6-globe-ball" ref={ball}>
             {spots.map((s, i) => (
               <div key={i} ref={(n) => { tiles.current[i] = n }} className="h6-globe-tile" style={{ transform: `rotateY(${s.lon}deg) translateZ(${R}px)` }}>
-                <img src={`/home/site-${s.img}.webp`} alt="" loading="lazy" width={960} height={600} />
+                <img src={`/home/site-${s.img === 1 ? "vita" : s.img}.webp`} alt="" loading="lazy" width={960} height={600} />
               </div>
             ))}
           </div>
