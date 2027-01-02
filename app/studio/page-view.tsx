@@ -231,8 +231,9 @@ function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "
   // The phone keeps its own words, place and colour once she changes them there; until then it follows the computer.
   const ph = !!edit?.phone
   // The move handle (⠿) once got saved into the words; never show it.
-  const dv = (s.f[k] ?? "").replace(/⠿\s*/g, "")
-  const mv = s.f[`${k}_m`]?.replace(/⠿\s*/g, "")
+  // Safari types "sticky" spaces (no-break spaces) while editing; on the page they stop words from wrapping, so they're read as ordinary spaces.
+  const dv = (s.f[k] ?? "").replace(/⠿\s*/g, "").replace(/\u00A0/g, " ")
+  const mv = s.f[`${k}_m`]?.replace(/⠿\s*/g, "").replace(/\u00A0/g, " ")
   const v = ph ? (mv ?? dv) : dv
   const ink = s.f[`${k}_ink`], mink = s.f[`${k}_mink`]
   const xy = (p: string) => (s.f[p] ? s.f[p].split(",").map(Number) : null)
@@ -284,7 +285,7 @@ function T({ s, k, tag: Tag, cls, edit }: { s: Section; k: string; tag: "h1" | "
       suppressContentEditableWarning
       data-empty={v ? undefined : "1"}
       data-placeholder={`Add ${k === "kicker" ? "a small word" : k}`}
-      onBlur={(e) => { const nv = (e.currentTarget as HTMLElement).innerText.replace(/⠿\s*/g, "").replace(/\u200B/g, "").replace(/\n{3,}/g, "\n\n").trim(); if (nv !== v) edit.set(s.id, k, nv) }}
+      onBlur={(e) => { const nv = (e.currentTarget as HTMLElement).innerText.replace(/⠿\s*/g, "").replace(/\u200B/g, "").replace(/\u00A0/g, " ").replace(/\n{3,}/g, "\n\n").trim(); if (nv !== v) edit.set(s.id, k, nv) }}
       onKeyDown={(e) => { if (e.key === "Enter" && Tag !== "p" && Tag !== "blockquote") { e.preventDefault(); (e.currentTarget as HTMLElement).blur() } }}
     >
       {grip}{zi(v || "\u200B")}{sizer}

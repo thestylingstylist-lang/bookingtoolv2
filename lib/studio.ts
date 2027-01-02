@@ -101,7 +101,7 @@ export function cleanStudio(raw: unknown, name: string): Studio {
     const f: Record<string, string> = {}
     for (const k of Object.keys(SECTIONS[x.type].start(name))) {
       const v = (x.f ?? {})[k]
-      if (typeof v === "string") f[k] = /^photo\d?$/.test(k) ? (/^https:\/\//.test(v) || v.startsWith("/") ? v.slice(0, 600) : "") : k === "link" ? cleanLink(v) : v.replace(/⠿\s*/g, "").slice(0, 1500)
+      if (typeof v === "string") f[k] = /^photo\d?$/.test(k) ? (/^https:\/\//.test(v) || v.startsWith("/") ? v.slice(0, 600) : "") : k === "link" ? cleanLink(v) : v.replace(/⠿\s*/g, "").replace(/\u00A0/g, " ").slice(0, 1500)
       // Where the photo sits in its frame, on a computer and on a phone, kept apart.
       for (const p of [`${k}_pos`, `${k}_mpos`]) if (/^photo\d?$/.test(k) && typeof x.f?.[p] === "string" && /^\d{1,3}% \d{1,3}%$/.test(x.f[p])) f[p] = x.f[p]
       if (/^photo\d?$/.test(k) && ["zoom", "drift", "water"].includes(x.f?.[`${k}_fx`])) f[`${k}_fx`] = x.f[`${k}_fx`]
