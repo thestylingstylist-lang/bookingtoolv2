@@ -116,3 +116,7 @@ const BEAUTY = [
   { id: "s4", name: "Lash fill", category: "Lashes", time: "1 hr", price: "$70", deposit: "$20", desc: "Every two to three weeks." },
 ]
 export const sampleServices = (kind?: string) => (kind === "hair" ? HAIR : BEAUTY)
+
+// What a template shows in its menu while the team makes it, by what it's for. Each owner's own store shows what they sell.
+export const partsForKind = (kind?: string): ("booking" | "shop" | "community")[] =>
+  kind === "shop" ? ["shop"] : kind === "ministry" ? ["community"] : ["booking"]

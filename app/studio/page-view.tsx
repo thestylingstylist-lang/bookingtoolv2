@@ -689,8 +689,8 @@ const CSS = `
 .ds-ph-add{justify-self:start;align-self:start;margin:24px clamp(24px,5cqw,72px) 0;border:1px dashed color-mix(in srgb,var(--ink) 35%,transparent);background:transparent;color:var(--ink);border-radius:999px;padding:10px 18px;font:500 12px Jost,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer}
 .ds-split .ds-ph-add{margin:0}
 .ds-ph-shade{position:fixed;inset:0;z-index:4}
-.ds-ph-menu{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);z-index:5;min-width:190px;max-height:min(70vh,520px);overflow:auto;background:#fff;color:#22201D;border-radius:14px;padding:6px;box-shadow:0 12px 34px -10px rgba(0,0,0,.35);display:grid;text-align:left}
-.ds-ph-menu button{border:0;background:none;font:400 13.5px Jost,system-ui,sans-serif;color:#22201D;text-align:left;padding:10px 12px;border-radius:9px;cursor:pointer}
+.ds-ph-menu{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);z-index:5;min-width:190px;width:min(600px,92cqw);columns:3 170px;column-gap:6px;max-height:none;overflow:visible;background:#fff;color:#22201D;border-radius:14px;padding:6px;box-shadow:0 12px 34px -10px rgba(0,0,0,.35);display:block;text-align:left}
+.ds-ph-menu button{display:block;width:100%;break-inside:avoid;border:0;background:none;font:400 13.5px Jost,system-ui,sans-serif;color:#22201D;text-align:left;padding:10px 12px;border-radius:9px;cursor:pointer}
 .ds-ph-menu button:hover{background:#F3F0EB}
 .ds-ph-menu button.on{font-weight:500}
 .ds-ph-menu button.on::after{content:" ✓";font-size:11px}
@@ -699,7 +699,7 @@ const CSS = `
 .ds .tone-cine{--tf:contrast(1.14) saturate(.8) sepia(.16)}
 .ds .tone-warm{--tf:sepia(.22) saturate(1.12)}
 .ds .tone-mono{--tf:grayscale(1) contrast(1.06)}
-.ds-ph-menu p{margin:6px 12px 2px;font:500 10px Jost,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#8B867E}
+.ds-ph-menu p{break-after:avoid;break-inside:avoid;margin:6px 12px 2px;font:500 10px Jost,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#8B867E}
 .ds-mover{position:absolute;inset:0;z-index:2;cursor:crosshair;touch-action:none;background:rgba(0,0,0,.18);display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:flex-end;padding-bottom:18px}
 .ds [data-section]>.ds-story{flex:none!important}
 .ds .ds-story{position:relative;height:calc(var(--n,3) * 100vh)!important;max-height:none!important;padding:0!important;overflow:visible!important}

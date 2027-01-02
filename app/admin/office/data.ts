@@ -7,6 +7,7 @@ import { siteUrl } from "@/lib/stripe"
 import { shopPlan } from "@/app/shop/manage/settings/billing"
 import { giftFreeUntil } from "@/lib/gifts"
 import { askClaude } from "@/lib/ai"
+import { stripe } from "@/lib/stripe"
 import { lessons, lessonText } from "@/lib/office-lessons"
 
 export type Task = {
@@ -39,7 +40,15 @@ Plain text only. Start with "Hi" and their first name. End with "Camille" on one
 async function ownerFirst(storeId: string, storeName: string) {
   const { data } = await createAdminClient().from("store_staff").select("name").eq("store_id", storeId).order("position").limit(1)
   const n = String(data?.[0]?.name ?? "").trim()
-  return n && n.toLowerCase() !== storeName.trim().toLowerCase() ? first(n) : ""
+  if (n && n.toLowerCase() !== storeName.trim().toLowerCase()) return first(n)
+  // Last place to look: the name on their card at checkout.
+  try {
+    const { data: st } = await createAdminClient().from("stores").select("owner_email").eq("id", storeId).maybeSingle()
+    const email = String(st?.owner_email ?? "")
+    if (!email) return ""
+    const c = (await stripe().customers.list({ email, limit: 5 })).data.find((x) => x.name)
+    return c?.name && c.name.trim().toLowerCase() !== storeName.trim().toLowerCase() ? first(c.name) : ""
+  } catch { return "" }
 }
 
 // Nothing on their store yet: no services and no products.
