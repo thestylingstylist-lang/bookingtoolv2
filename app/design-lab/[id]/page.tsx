@@ -8,7 +8,7 @@ import "@fontsource/jost/400.css"
 import "@fontsource/jost/500.css"
 import { createClient } from "@/lib/supabase/server"
 import { isAdminEmail } from "@/lib/admin"
-import { savedTemplates, forStore, sampleServices } from "@/lib/templates"
+import { savedTemplates, forStore, sampleServices, partsForKind } from "@/lib/templates"
 import StudioEditor from "@/app/shop/manage/page/studio/editor"
 import { saveTemplateStudio, uploadTeamPhoto, teamVideoUrl } from "@/app/admin/studio/actions"
 
@@ -35,7 +35,7 @@ export default async function Lab({ params }: { params: Promise<{ id: string }> 
       initial={forStore(t.studio, NAME)}
       live={t.published !== false}
       slug="maison-ivy" name={NAME} logo={null}
-      products={PRODUCTS} services={sampleServices(t.kind)} parts={["booking", "shop", "members"]}
+      products={PRODUCTS} services={sampleServices(t.kind)} parts={partsForKind(t.kind)}
       team={{ back: "/admin/studio", saveAction: async (json: string, live: boolean) => { "use server"; return saveTemplateStudio(id, json.split(NAME).join("{name}"), live) }, uploadAction: uploadTeamPhoto, videoAction: teamVideoUrl }}
     />
   )
