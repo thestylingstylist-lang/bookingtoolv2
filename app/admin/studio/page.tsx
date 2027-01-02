@@ -20,7 +20,7 @@ function Card({ t, built, by }: { t: Template; built?: boolean; by?: Template })
     <div className="overflow-hidden rounded-[20px] border border-[#DDD8D1] bg-white">
       <div className="relative h-[220px] overflow-hidden border-b border-[#ECE8E2] bg-[#F3EFE8]" aria-hidden>
         <div style={{ width: 1280, transform: "scale(.28)", transformOrigin: "top left", pointerEvents: "none" }}>
-          <StudioView studio={{ ...forStore(t.studio, NAME), motion: "none" }} slug="maison-ivy" name={NAME} logo={null} products={[]} services={sampleServices(t.kind)} parts={partsForKind(t.kind)} />
+          <StudioView studio={{ ...forStore(t.studio, NAME, true), motion: "none" }} slug="maison-ivy" name={NAME} logo={null} products={[]} services={sampleServices(t.kind)} parts={partsForKind(t.kind)} />
         </div>
         <span className={"absolute left-3 top-3 rounded-full px-3 py-1 text-[11.5px] " + (built ? "bg-white text-[#16151A]" : t.published ? "bg-[#DDF5B5] text-[#16151A]" : "bg-[#F8D2BE] text-[#16151A]")}>{built ? (by ? (by.published ? "Owners see your upgrade" : "Upgrade in progress") : "Built in") : t.published ? "In the gallery" : "Hidden"}</span>
       </div>
