@@ -32,7 +32,7 @@ export default async function Lab({ params }: { params: Promise<{ id: string }> 
   if (!t) notFound()
   return (
     <StudioEditor
-      initial={forStore(t.studio, NAME)}
+      initial={forStore(t.studio, NAME, true)}
       live={t.published !== false}
       slug="maison-ivy" name={NAME} logo={null}
       products={PRODUCTS} services={sampleServices(t.kind)} parts={partsForKind(t.kind)}

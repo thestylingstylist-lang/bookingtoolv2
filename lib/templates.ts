@@ -93,10 +93,11 @@ export function needs(t: Studio): string[] {
 export const fits = (t: Studio, parts: string[]) => needs(t).every((p) => parts.includes(p))
 
 // The template, filled in for this owner.
-export function forStore(t: Studio, name: string): Studio {
+// team: the team editing the template itself keeps its own site name and hidden links; owners get theirs.
+export function forStore(t: Studio, name: string, team = false): Studio {
   // A name typed on the template is only for showing it off; each store shows its own name.
   const s = JSON.parse(JSON.stringify(t).split("{name}").join(name.replace(/["\\]/g, ""))) as Studio
-  if (s.menu) { delete s.menu.title; delete s.menu.hide }
+  if (s.menu && !team) { delete s.menu.title; delete s.menu.hide }
   return s
 }
 

@@ -360,7 +360,7 @@ export default function StudioEditor({ initial, live: wasLive, slug, name: store
                 <p className="sd-pop-h">Menu</p>
                 <p className="sd-pop-l">Name on your site</p>
                 <input className="sd-name" maxLength={60} placeholder={storeName} defaultValue={menu.title ?? ""} aria-label="Name on your site"
-                  onBlur={(e) => { const v = e.currentTarget.value.trim(); if (v !== (menu.title ?? "")) setMenu({ title: v || undefined }) }}
+                  onChange={(e) => setMenu({ title: e.currentTarget.value.trim() || undefined })}
                   onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur() }} />
                 <p className="sd-pop-l" style={{ marginTop: 4, opacity: .6 }}>Only changes your site. Your business name in Settings stays the same.</p>
                 <p className="sd-pop-l">Menu links</p>
@@ -370,7 +370,7 @@ export default function StudioEditor({ initial, live: wasLive, slug, name: store
                   return (
                     <div key={key} className="sd-link">
                       <input className="sd-name" style={{ marginBottom: 6, opacity: hidden ? 0.45 : 1 }} maxLength={24} placeholder={label} defaultValue={menu[key] ?? ""} aria-label={`Menu link for ${label}`}
-                        onBlur={(e) => { const v = e.currentTarget.value.trim(); if (v !== (menu[key] ?? "")) setMenu({ [key]: v || undefined } as Partial<Menu>) }}
+                        onChange={(e) => setMenu({ [key]: e.currentTarget.value.trim() || undefined } as Partial<Menu>)}
                         onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur() }} />
                       <button type="button" className="sd-opt sd-link-t" onClick={flip} aria-pressed={!hidden}>{hidden ? "Show" : "Hide"}</button>
                     </div>
